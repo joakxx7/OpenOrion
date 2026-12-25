@@ -2,6 +2,12 @@
 
 Lo que cambió en cada versión. Esta lista también la muestran el instalador y el aviso de actualización.
 
+## 3.5.8
+
+- **No olvida nada tuyo sin tu clic.** En un encargo largo podía quitar recuerdos por su cuenta. Ahora olvidar uno espera siempre tu clic, también con «Sin límites». De la agenda quita sin preguntar solo lo que le pediste quitar o lo que nombraste al contar que ya lo hiciste.
+- Al corregir un recuerdo te muestra qué decía y qué va a decir. Si el dato nuevo no lo dijiste tú, espera tu clic.
+- Puede llamarte «señor» o «señora»: dile «dime señor», o elígelo en *Ajustes → Cómo te hablo*. Viene apagado.
+
 ## 3.5.7
 
 - El micrófono distingue mejor lo que le dices a él de lo que se habla cerca: un ruido ya no deja pasar la frase siguiente, el botón vale para una sola frase, y reconoce más frases en inglés que no son para él.

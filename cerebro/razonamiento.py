@@ -187,13 +187,29 @@ _POCO = 14        # palabras: con menos no explicó qué cambió
 _ULTIMOS = 8      # mensajes que quedan tal cual cuando lo más viejo pasa a ser apuntes
 
 
-def sistema(idioma, pais, personalidad="clasica", detalle="normal", piensa=""):
+_TRATO = " Llámalo «{trato}» al hablarle, con naturalidad y como mucho una vez en cada respuesta, salvo que te haya pedido que le digas de otra forma."
+_ABRE = re.compile(r"(Listo|Hecho|De nada|De acuerdo|Buen día|Buenas tardes|Buenas noches|Hasta luego|Todo bien por acá)([.,:]) ?")
+
+
+def con_trato(frase, trato):
+    """Las frases que ORION dice sin pensar, con el «señor» que eligió el usuario: «Abriendo Discord, señor.»"""
+    if not trato or re.search(r"\bseñora?\b", frase, re.IGNORECASE):
+        return frase
+    abre = _ABRE.match(frase)
+    if abre:
+        resto = frase[abre.end():]
+        return f"{abre[1]}, {trato}{('. ' if abre[2] == '.' else ': ') + resto if resto else '.'}"
+    corta = len(frase) <= 60 and re.fullmatch(r"[^.!?\n\\/]+\.", frase)
+    return f"{frase[:-1]}, {trato}." if corta else frase
+
+
+def sistema(idioma, pais, personalidad="clasica", detalle="normal", piensa="", trato=""):
     """piensa: con qué modelo, para que lo sepa decir."""
     base = SISTEMA.format(caracter=CARACTER[personalidad], largo=LARGO[detalle], piensa=f" y piensa con {piensa}" if piensa else "")
     aprendido = "".join(f"\n- {x}" for x in consejos())
     if aprendido:
         base += f"\n\nLo que aprendiste de tus errores:{aprendido}"
-    return f"{base}\n\nHabla como se habla en {pais}." + (_VOS if idioma in ("es-AR", "es-UY", "es-PY") else "")
+    return f"{base}\n\nHabla como se habla en {pais}." + (_VOS if idioma in ("es-AR", "es-UY", "es-PY") else "") + (_TRATO.format(trato=trato) if trato else "")
 
 
 _LARGO = 1500        # fichas de una respuesta

@@ -1,5 +1,6 @@
 """Tareas, notas, recordatorios, pedidos programados y memoria."""
 
+import json
 import re
 from datetime import datetime
 
@@ -210,16 +211,30 @@ def _codigo(dicho):
     return codigo
 
 
+_PIDE_QUITAR = re.compile(r"\b(?:(?:quit|borr|elimin|cancel|tach|olvid|descart|limpi|vaci)\w*|sac(?:a|alo|ala|alos|alas|ar|arlo|arla|ame|ate|o|as)|termine|terminad[oa]s?|complete|completad[oa]s?|hice|hech[oa]s?)\b")
+_PIDE_VOLVER = re.compile(r"\b(?:desha|volve|volver|vuelve|revert|revier|recuper|arrepent|arrepient)\w*")
+
+
+def _permiso_quitar(codigo, motivo="hecha"):
+    """Un recuerdo se olvida solo con un clic. De la agenda sale sin preguntar lo que el usuario pidió quitar, o lo que nombró al contar que ya lo hizo."""
+    codigo, pedido = _codigo(codigo), trabajo().pedido
+    if re.fullmatch(r"M\d+", codigo):
+        return "olvidar"
+    suyo = _PIDE_QUITAR.search(normal(pedido)) or raices(servicios.memoria.de_agenda(codigo)["texto"]) & raices(pedido)
+    return "agenda" if suyo else "olvidar"
+
+
 def _vista_quitar(codigo, motivo="hecha"):
     codigo, m = _codigo(codigo), servicios.memoria
     if re.fullmatch(r"M\d+", codigo):
         return ["Olvidar: " + "".join(f["texto"] for f in m.filas("SELECT texto FROM recuerdos WHERE id = ?", int(codigo[1:])))]
-    return [_linea(m.de_agenda(codigo)), f"Queda como {motivo}"]
+    fila = m.de_agenda(codigo)
+    return [_linea({**fila, "codigo": codigo}), f"Queda como {motivo if fila['tipo'] == 'tarea' else 'cancelada'}"]
 
 
 @herramienta("Actualizando tu agenda",
              "Da por terminada una tarea, o cancela un recordatorio, algo programado, una nota o un "
-             "recuerdo. Si no tienes el código, míralo antes con ver_guardado.", "agenda", vista=_vista_quitar,
+             "recuerdo. Si no tienes el código, míralo antes con ver_guardado. Nunca quites lo que no te pidieron.", _permiso_quitar, vista=_vista_quitar,
              codigo=texto("El código, por ejemplo T3, R5 o M2"),
              motivo=texto("Si se terminó o se cancela", ["hecha", "cancelada"], opcional=True))
 def quitar_guardado(codigo, motivo="hecha"):
@@ -248,9 +263,13 @@ _QUIEN_ES = raices("hermana hermano madre padre mamá papá novia novio esposa e
                    "compañero profesora profesor")
 
 
+def _lo_dijo(dato):
+    return lo_dijo_el_usuario(dato, 0.3 if _PARA_SIEMPRE.search(normal(trabajo().pedido)) else 0.6)
+
+
 def _confirmado(dato):
     """Un hecho confirmado es el que dijo el usuario en esta charla. Lo demás es una suposición."""
-    return not trabajo().ajeno and lo_dijo_el_usuario(dato, 0.3 if _PARA_SIEMPRE.search(normal(trabajo().pedido)) else 0.6)
+    return not trabajo().ajeno and _lo_dijo(dato)
 
 
 @herramienta("Guardando en mi memoria",
@@ -291,19 +310,42 @@ def buscar_recuerdos(texto):
     return "Recuerdos:\n" + ("\n".join(recuerdos) or "ninguno") + "\nCharlas:\n" + ("\n".join(charlas) or "ninguna")
 
 
-@herramienta("Corrigiendo mi memoria", "Cambia un recuerdo que está mal o desactualizado.", "memoria",
-             codigo=texto("El código del recuerdo, por ejemplo M4"), dato=texto("El dato correcto y completo"))
-def corregir_recuerdo(codigo, dato):
+def _numero(codigo):
     numero = re.sub(r"\D", "", codigo)
     if not numero:
         raise ValueError("falta el código del recuerdo")
-    antes = servicios.memoria.corregir(int(numero), dato, confirmado=_confirmado(dato))
+    return int(numero)
+
+
+def _vista_corregir(codigo, dato):
+    antes = servicios.memoria.filas("SELECT texto FROM recuerdos WHERE id = ?", _numero(codigo))
+    return [*(f"Decía: {f['texto']}" for f in antes), f"Va a decir: {dato}"]
+
+
+@herramienta("Corrigiendo mi memoria", "Cambia un recuerdo que está mal o desactualizado.",
+             lambda codigo, dato: "memoria" if _lo_dijo(dato) else "olvidar", vista=_vista_corregir,  # pisar un recuerdo con algo que no dijo el usuario es olvidarlo
+             codigo=texto("El código del recuerdo, por ejemplo M4"), dato=texto("El dato correcto y completo"))
+def corregir_recuerdo(codigo, dato):
+    numero = _numero(codigo)
+    antes = servicios.memoria.corregir(numero, dato, confirmado=_confirmado(dato))
     return Resultado(f"M{numero} ahora dice: {dato}", True, {"con": "recuerdo", "fila": antes})
 
 
 # ---------- Deshacer ----------
 
-@herramienta("Deshaciendo lo último", "Deshace la última acción de ORION que se pueda revertir.", "agenda")
+def _permiso_deshacer():
+    """Deshacer un «me acuerdo» también es olvidar: si no lo pidió el usuario, se le pregunta."""
+    filas = servicios.memoria.filas("SELECT deshacer FROM acciones WHERE id = ?", servicios.registro.ultima_deshacible())
+    olvida = bool(filas) and json.loads(filas[0]["deshacer"]).get("con") in ("olvidar", "recuerdo", "agenda", "tareas")
+    return "olvidar" if olvida and not _PIDE_VOLVER.search(normal(trabajo().pedido)) else "agenda"
+
+
+def _vista_deshacer():
+    id = servicios.registro.ultima_deshacible()
+    return [f"Deshacer: {servicios.registro.una(id)['resultado']}"] if id else []
+
+
+@herramienta("Deshaciendo lo último", "Deshace la última acción de ORION que se pueda revertir.", _permiso_deshacer, vista=_vista_deshacer)
 def deshacer_ultimo():
     id = servicios.registro.ultima_deshacible()
     if id is None:

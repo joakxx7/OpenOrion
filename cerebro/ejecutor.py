@@ -271,7 +271,7 @@ class Ejecutor:
         if id:
             self._registro.terminar(id, "hecho" if r.ok else "falló", r.texto, r.comprobado, r.deshacer)
         trabajo.emitir("hecho" if r.ok else "fallo", texto=accion, comprobado=r.comprobado)
-        if h.categoria == "agenda" and not h.lee:
+        if (h.categoria == "agenda" or h.nombre in ("quitar_guardado", "deshacer_ultimo")) and not h.lee:
             trabajo.emitir("agenda")  # la ventana la vuelve a pedir
         if r.comprobado is False:
             r.texto += " (No pude comprobar que haya quedado hecho.)"

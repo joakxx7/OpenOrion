@@ -296,7 +296,7 @@ class Orion:
             self.oido.cerrar()
         if self.privacidad.sin_pantalla:
             self.ensenanza.cortar("entraste en modo privado")
-        otra = self.memoria.guarda() != guardaba or clave in ("personalidad", "detalle") and self.cerebro.con_claude
+        otra = self.memoria.guarda() != guardaba or clave in ("personalidad", "detalle", "trato") and self.cerebro.con_claude
         if otra:  # lo de una charla privada no pasa a la siguiente, ni al revés
             self.cerebro.charla_nueva()
         self.avisar({"tipo": "ajustes", "ajustes": self.ajustes.editables(), "charla_nueva": otra})
@@ -327,7 +327,8 @@ class Orion:
             apaga = self.privacidad.que_apaga()
             que = ": " + (f"{', '.join(apaga[:-1])} y {apaga[-1]}" if len(apaga) > 1 else apaga[0]) if apaga else ""
             return f"Modo privado{que}. Para salir, escribe «salir del modo privado» o toca la marca de arriba."
-        return {"bolita.cuando": {"siempre": "Listo, la bolita queda siempre a la vista cuando mi ventana no lo está.", "nunca": "Listo, la bolita no sale más. Para que vuelva, dime «mostrá la bolita».",
+        return {"trato": {"señor": "Como diga, señor.", "señora": "Como diga, señora.", "": "Listo, sin tratamientos."},
+                "bolita.cuando": {"siempre": "Listo, la bolita queda siempre a la vista cuando mi ventana no lo está.", "nunca": "Listo, la bolita no sale más. Para que vuelva, dime «mostrá la bolita».",
                                   "hablar": "Listo, la bolita aparece cuando me hablas con mi ventana en segundo plano."},
                 "silencio": {True: "De acuerdo, te contesto solo por escrito.", False: "Listo, vuelvo a hablar."},
                 "personalidad": {"clasica": "Listo, vuelvo a ser el de siempre.", "profesional": "Entendido. Desde ahora, tono profesional.",

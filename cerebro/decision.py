@@ -168,6 +168,9 @@ _MODOS = [
     (rf"{_SACAR}{_CALLADO}|volve a hablar(?:me)?|ya podes hablar(?:me)?|habla(?:me)? (?:de nuevo|otra vez|en voz alta)", "silencio", False),
     (rf"(?:{_PONER}(?:modo|personalidad|tono|estilo)(?: mas)?|{_QUE_SEA}) (?P<x>clasic|profesional|relajad|tecnic)(?:[oa])?|"
      rf"{_PONER}(?:personalidad|tono|estilo)(?: mas)? (?P<y>gam)(?:ing|er)", "personalidad", _CARACTERES),
+    (r"(?:(?:de ahora en (?:mas|adelante)|a partir de (?:ahora|hoy)|desde (?:ahora|hoy)|siempre) )?(?:(?:quiero|quisiera|me gustaria) que )?(?:me |te )?"
+     r"(?:deci|di|trata|llama|habla|dirigi|dirige|digas|trates|llames|hables|dirijas)(?:me|te)?(?: a mi)?(?: (?:de|como|con|por))? (?P<x>senora|senor)(?: (?:siempre|de ahora en (?:mas|adelante)))?", "trato", {"senor": "señor", "senora": "señora"}),
+    (r"(?:no me (?:digas|llames|trates)|deja de (?:decirme|llamarme|tratarme))(?: mas)?(?: (?:de|como))? senora?(?: mas)?", "trato", ""),
     (r"(?:(?:quiero|dame) )?respuestas (?:mas )?(?:cortas|breves)|(?:habla|contesta|responde)(?:me)?(?: siempre)? (?:mas )?(?:corto|cortito|breve)|se mas breve|"
      r"habla menos", "detalle", "breve"),
     (r"(?:(?:quiero|dame) )?respuestas (?:mas )?(?:largas|detalladas|completas)|(?:contesta|responde)(?:me)? siempre con (?:mas )?detalles?", "detalle", "detallado"),

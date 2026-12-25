@@ -13,7 +13,7 @@ from pathlib import Path
 import mudanza
 from cerebro import nubes
 
-VERSION = "3.5.7"
+VERSION = "3.5.8"
 AQUI = Path(__file__).parent
 CARPETA = Path(os.environ.get("ORION_HOME") or mudanza.carpeta())
 OIDO = Path(os.environ.get("ORION_OIDO") or CARPETA / "oido")  # el programa y los modelos de voz
@@ -30,6 +30,7 @@ _REGLAS = {
     "temperatura": [0.0, 0.2, 0.4, 0.7],
     "pensar": ["nunca", "auto", "siempre"],
     "personalidad": ["clasica", "profesional", "relajada", "tecnica", "gaming"],
+    "trato": ["", "señor", "señora"],
     "detalle": ["auto", "breve", "normal", "detallado"],
     "silencio": bool,
     "recordar": bool,

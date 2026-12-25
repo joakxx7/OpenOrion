@@ -66,6 +66,8 @@ CATEGORIAS = {
     "cerrar": Categoria("Cerrar programas", "Puede haber cambios sin guardar", PREGUNTAR, riesgo="medio", vuelta="Lo que no esté guardado se pierde"),
     "borrar": Categoria("Borrar", "Archivos a la Papelera y botones que eliminan", PREGUNTAR, True, riesgo="medio",
                         vuelta="Los archivos quedan en la Papelera"),
+    "olvidar": Categoria("Olvidar lo que guardaste", "Recuerdos tuyos, y tareas, notas o avisos que no me pediste quitar", PREGUNTAR, True,
+                         vuelta="Se deshace con un clic en Registro"),
     "instalar": Categoria("Instalar y desinstalar programas", "Con winget o con el instalador de su página oficial",
                           PREGUNTAR, True, riesgo="medio", vuelta="Se puede desinstalar o volver a instalar después"),
     "sistema": Categoria("Cambiar el sistema", "Apagar, reiniciar y configuración de Windows",

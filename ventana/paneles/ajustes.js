@@ -9,6 +9,7 @@ import {COLORES, ESTILOS} from "../orbe.js";
 import {modelos} from "./modelos.js";
 
 const CARACTERES = [["clasica", "Clásica"], ["profesional", "Profesional"], ["relajada", "Relajada"], ["tecnica", "Técnica"], ["gaming", "Gaming"]];
+const TRATOS = [["", "Sin tratamiento"], ["señor", "Señor"], ["señora", "Señora"]];
 const LARGOS = [["auto", "Según el caso"], ["breve", "Breves"], ["normal", "Normales"], ["detallado", "Detalladas"]];
 const CUANDO = [["hablar", "Cuando me hablas"], ["siempre", "Siempre"], ["nunca", "Nunca"]];
 const dicho = (opciones, valor) => opciones.find(([v]) => v === valor)?.[1] || "";
@@ -240,6 +241,7 @@ function habla(caja, {datos, voz}, guardar) {
   caja.append(
     bloque("Qué te digo", [
       opcion("Personalidad", "Cambia cómo te hablo, no lo que sé hacer.", elegir(CARACTERES, a.personalidad, guardar("personalidad"))),
+      opcion("Trato", "Cómo te llamo al hablarte.", elegir(TRATOS, a.trato, guardar("trato"))),
       opcion("Respuestas", "", elegir(LARGOS, a.detalle, guardar("detalle")))]),
     bloque("En voz alta o por escrito", [
       opcion("Responder en voz alta", "", elegir([["siempre", "Siempre"], ["voz", "Solo si me hablas"], ["nunca", "Nunca"]], gustos.hablar, v => { gustos.hablar = v; })),

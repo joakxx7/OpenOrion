@@ -18,6 +18,7 @@
   "temperatura": 0.2,
   "pensar": "auto",
   "personalidad": "clasica",
+  "trato": "",
   "detalle": "auto",
   "silencio": false,
   "recordar": true,

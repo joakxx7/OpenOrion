@@ -200,6 +200,32 @@ class MemoriaPersistente(unittest.TestCase):
         self.lab.registro.deshacer(self.lab.registro.ultima_deshacible())
         self.assertEqual(len(self.m.recuerdos("hermana")), 1)
 
+    def test_no_olvida_nada_sin_un_clic(self):
+        """Un encargo de programar «limpió la agenda» por su cuenta, y se llevó tres recuerdos."""
+        lab = Laboratorio(respuesta="no")
+        ids = [lab.memoria.recordar(x) for x in ("El usuario vive en Rosario", "El usuario quiere aprender a programar")]
+        tarea = lab.memoria.agendar("tarea", "Comprar cajas")
+        lab.permisos.poner_autonomia("sin limites")  # ni así
+        lab.nuevo("intenta hacerlo")
+        for args in ({"codigo": f"M{ids[0]}", "motivo": "hecha"}, {"codigo": f"M{ids[1]}"}, {"codigo": f"T{tarea}"}):
+            self.assertIn("no dio permiso", lab.usar("quitar_guardado", **args).texto, args)
+        self.assertIn("no dio permiso", lab.usar("corregir_recuerdo", codigo=f"M{ids[0]}", dato="Hecho").texto)
+        lab.nuevo("Borrá lo que sabes de Rosario")
+        self.assertIn("no dio permiso", lab.usar("quitar_guardado", codigo=f"M{ids[0]}").texto)
+        self.assertEqual([x["texto"] for x in reversed(lab.memoria.recuerdos())], ["El usuario vive en Rosario", "El usuario quiere aprender a programar"])
+        self.assertEqual(len(lab.memoria.agenda("tarea")), 1)
+
+    def test_lo_que_pidio_quitar_no_se_pregunta(self):
+        for dicho in ("Ya compré las cajas", "Tachá eso de la lista", "sacala"):
+            lab = Laboratorio(respuesta="no")
+            tarea = lab.memoria.agendar("tarea", "Comprar cajas")
+            lab.nuevo(dicho)
+            self.assertTrue(lab.usar("quitar_guardado", codigo=f"T{tarea}").ok, dicho)
+        lab.nuevo("sigue con el proyecto")
+        self.assertIn("no dio permiso", lab.usar("deshacer_ultimo").texto)  # y volver atrás la agenda, tampoco por su cuenta
+        lab.nuevo("deshacé eso")
+        self.assertTrue(lab.usar("deshacer_ultimo").ok)
+
     def test_no_guarda_secretos(self):
         r = self.lab.usar("recordar_dato", dato="Mi contraseña es Pepito123", tipo="dato")
         self.assertFalse(r.ok)

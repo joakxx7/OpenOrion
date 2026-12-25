@@ -125,7 +125,7 @@ class Cerebro:
             piensa = f"{motor.ficha['nombre']} con el modelo {motor.ficha['modelo']}, {'en esta PC' if nubes.en_esta_pc(motor.ficha['url']) else 'por internet'}"
         else:
             piensa = ""
-        return razonamiento.sistema(self._idioma, self._pais, self._ajustes["personalidad"], self._ajustes["detalle"], piensa)
+        return razonamiento.sistema(self._idioma, self._pais, self._ajustes["personalidad"], self._ajustes["detalle"], piensa, self._ajustes["trato"])
 
     def _sigue_estudiando(self, pedido):
         """Lo último que estudió, desde donde quedó. None si no pide eso, o si todavía no estudió nada."""
@@ -260,9 +260,13 @@ class Cerebro:
     def _al_instante(self, t, que, dicho, turno):
         """que: una o varias de (herramienta, argumentos), o de (None, lo que hay que contestar)."""
         bien, notas, que = [], [x for h, x in que if h is None], [x for x in que if x[0]]
+        trato = self._ajustes["trato"] if t.origen == "charla" else ""
+
+        def decir(frase):
+            dicho.decir(razonamiento.con_trato(frase, "" if dicho.texto else trato))  # una vez por respuesta
         avisado = len(que) == 1 and que[0][0] == "abrir_programa" and bool(t.datos.get("voz")) and not t.simulado
         if avisado:  # un programa puede tardar en aparecer: que se sepa enseguida que lo entendió
-            dicho.decir(f"Abriendo {que[0][1]['nombre']}.")
+            decir(f"Abriendo {que[0][1]['nombre']}.")
         for n, (herramienta, args) in enumerate(que):
             llamada = Llamada(herramienta, args, f"call_{t.id}_{n}" if n else f"call_{t.id}")
             r = self._ejecutor.ejecutar(llamada, t)
@@ -271,11 +275,11 @@ class Cerebro:
             if salio and len(que) + len(notas) > 1:
                 bien.append((herramienta, args))
             elif not (salio and avisado):
-                dicho.decir(r.dicho or _en_una_frase(herramienta, args, r))
+                decir(r.dicho or _en_una_frase(herramienta, args, r))
         if bien:
-            dicho.decir(ordenes.contar(bien))
+            decir(ordenes.contar(bien))
         for x in notas:
-            dicho.decir(x)
+            decir(x)
         turno.append(Mensaje("orion", dicho.texto))
 
     def _aunque_falte_claude(self, t, dicho, turno):

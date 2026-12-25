@@ -882,7 +882,7 @@ class DePuntaAPunta(unittest.TestCase):
     def test_confirmar_hablando(self):
         lab = Laboratorio(respuesta=None, guion=[])
         lab.memoria.recordar("El usuario vive en Rosario")
-        t = Trabajo("x", id=77, avisar=lab.avisar)
+        t = Trabajo("ahora el usuario vive en Funes", id=77, avisar=lab.avisar)
         t.ajeno = "una página"
         resultado = []
 
@@ -894,7 +894,7 @@ class DePuntaAPunta(unittest.TestCase):
             time.sleep(0.01)
         [pregunta] = lab.permisos.pendientes()
         self.assertEqual((pregunta["accion"], pregunta["vista"]),
-                         ("Corregir mi memoria", ["Codigo: M1", "Dato: El usuario vive en Funes"]))
+                         ("Corregir mi memoria", ["Decía: El usuario vive en Rosario", "Va a decir: El usuario vive en Funes"]))
         self.assertEqual(lab.pedir("sí"), {"respuesta": ""})
         hilo.join(3)
         self.assertTrue(resultado[0].ok)

@@ -201,6 +201,29 @@ class ComoHabla(unittest.TestCase):
                 vistos.add(s)
         self.assertEqual(len(vistos), 20)
 
+    def test_le_dice_senor(self):
+        s = razonamiento.sistema("es-AR", "Argentina", trato="señor")
+        self.assertIn("«señor»", s)
+        self.assertNotIn("señor", razonamiento.sistema("es-AR", "Argentina"))
+        for frase, espera in {"Abriendo Discord.": "Abriendo Discord, señor.", "De nada.": "De nada, señor.", "Buen día. ¿Qué necesitas?": "Buen día, señor. ¿Qué necesitas?",
+                              "Listo, cerré Steam.": "Listo, señor: cerré Steam.", "Listo.": "Listo, señor.", "¿Quieres que abra Steam?": "¿Quieres que abra Steam?",
+                              "Está en C:\\Juegos.": "Está en C:\\Juegos.", "Como diga, señor.": "Como diga, señor."}.items():
+            self.assertEqual(razonamiento.con_trato(frase, "señor"), espera)
+            self.assertEqual(razonamiento.con_trato(frase, ""), frase)
+        for dicho, valor in {"decime señor": "señor", "Dime señor": "señor", "ORION, tratame de señor": "señor", "quiero que me digas señor": "señor", "llamame señora": "señora",
+                             "de ahora en más decime señor": "señor", "quiero que te dirijas a mí como señor": "señor", "no me digas más señor": "", "deja de decirme señor": ""}.items():
+            self.assertEqual(decision.modo(dicho), ("trato", valor), dicho)
+        for no in ("decile al señor que ya voy", "¿qué quiere decir señor?", "buscá El señor de los anillos"):
+            self.assertIsNone(decision.modo(no), no)
+
+    def test_el_senor_se_nota_en_el_momento(self):
+        with Ensayo(CASA / uuid.uuid4().hex[:8], guion=["Hola."]) as e:
+            self.assertEqual(e.pedir_y_esperar("gracias").respuesta, "De nada.")
+            self.assertEqual(e.pedir("decime señor")["respuesta"], "Como diga, señor.")
+            self.assertEqual(e.pedir_y_esperar("gracias").respuesta, "De nada, señor.")
+            e.pedir_y_esperar("Hola, ¿todo bien por ahí?")
+            self.assertIn("Llámalo «señor»", e.modelo.pedidos[-1].sistema)
+
     def test_se_cambia_hablando(self):
         for dicho, espera in {
                 "Activá el modo privado": ("privado.activo", True), "ORION, modo privado": ("privado.activo", True), "poné el modo privado, por favor": ("privado.activo", True),

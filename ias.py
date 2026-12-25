@@ -439,7 +439,7 @@ class Ias:
 
     def _sistema(self, f, pregunta):
         if f["cerebro"]:
-            return razonamiento.sistema(self._idioma, self._pais, self._ajustes["personalidad"], self._ajustes["detalle"], f"el modelo {self.modelo(f)}, que corre aquí mismo con llama.cpp")
+            return razonamiento.sistema(self._idioma, self._pais, self._ajustes["personalidad"], self._ajustes["detalle"], f"el modelo {self.modelo(f)}, que corre aquí mismo con llama.cpp", self._ajustes["trato"])
         sabe = self.lo_que_sabe(f, pregunta)
         return (f"Eres {f['nombre']}, una IA que corre en la PC de quien te habla. Sirves para esto: {f['para']}.{f' {x}' if (x := f['caracter']) else ''}\n"
                 f"Contestas en español{f', como se habla en {self._pais}' if self._pais else ''}, claro y directo. Si no lo sabes, lo dices: no inventes datos."
