@@ -434,11 +434,30 @@ class Versiones(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "no hay una dirección"):
             actualizar.buscar("")
 
+    def test_avisa_una_sola_vez(self):
+        guardado, avisos, ajustes = {}, [], {"actualizaciones_url": "", "avisos.versiones": True}
+        memoria = mock.Mock(meta=lambda c, v=None: guardado.get(c) if v is None else guardado.setdefault(c, v))
+        self.assertIn("joakxx7/OpenOrion", actualizar.direccion(ajustes))
+        anuncio = {"version": "99.1", "url": "https://ejemplo.com/x.exe", "sha256": "A" * 64, "notas": "- Más rápido"}
+        with Sitio(lambda *_: en_json(anuncio)) as s:
+            ajustes["actualizaciones_url"] = s.url
+            vigia = actualizar.Vigia(memoria, ajustes, mock.Mock(activo=False), avisos.append)
+            vigia.mirar()
+            vigia.mirar()
+        self.assertEqual(avisos, [{"tipo": "version_nueva", "version": "99.1", "notas": "- Más rápido"}])
+        vigia.mirar()  # el sitio ya no contesta: no molesta
+        with mock.patch.object(vigia, "mirar") as mirar:
+            vigia._desde = 0
+            ajustes["avisos.versiones"] = False
+            vigia.revisar()
+            self.assertEqual((mirar.called, guardado.get("version_dia")), (False, None))
+        self.assertEqual(self.abiertos, [])  # nunca instala por su cuenta
+
     def test_solo_abre_el_instalador_anunciado(self):
         with de_a_partes(cortes=[1_000_000]) as s:
             datos = {"url": s.url, "sha256": hashlib.sha256(DATOS).hexdigest()}
             actualizar.instalar(datos, lambda b, t: None, threading.Event())
-            self.assertEqual(self.abiertos.pop()[1:], ["/SILENT", "/SUPPRESSMSGBOXES", "/NORESTART", "/ABRIR=1"])
+            self.assertEqual(self.abiertos.pop()[1:], ["/SILENT", "/SUPPRESSMSGBOXES", "/NORESTART", "/FORCECLOSEAPPLICATIONS", "/ABRIR=1"])
             actualizar._BAJADO.unlink()
             with self.assertRaisesRegex(ErrorComponente, "llegó dañado"):
                 actualizar.instalar({**datos, "sha256": "0" * 64}, lambda b, t: None, threading.Event())

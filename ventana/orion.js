@@ -132,8 +132,32 @@ $("texto").addEventListener("keydown", e => {
 });
 botonDeHablar($("micro"), voz, () => escena.callarse());
 $("siempre").onclick = () => { gustos.siempre = !gustos.siempre; voz.revisar(); };
-$("lugar").addEventListener("pointerdown", () => orbe.tocar());
-$("lugar").onclick = () => { if (!cortarPausa() && !escena.interrumpir()) voz.atento ? voz.dejar() : voz.frase(); };
+// La bola mira al mouse, y se la puede hacer girar arrastrándola: eso no cuenta como un clic.
+let agarre = null, giraba = false;
+addEventListener("pointermove", e => {
+  orbe.apuntar(e.clientX, e.clientY);
+  if (!agarre) return;
+  const dx = e.clientX - agarre.x, dy = e.clientY - agarre.y;
+  if (!giraba && Math.hypot(dx, dy) < 6) return;
+  giraba = true;
+  Object.assign(agarre, {x: e.clientX, y: e.clientY});
+  orbe.arrastrar(dx, dy);
+}, {passive: true});
+document.documentElement.addEventListener("pointerleave", () => orbe.irse());
+$("lugar").addEventListener("pointerdown", e => {
+  giraba = false;
+  if (e.button) return;
+  agarre = {x: e.clientX, y: e.clientY};
+  $("lugar").setPointerCapture(e.pointerId);
+  orbe.apuntar(e.clientX, e.clientY);
+  orbe.golpear();
+  orbe.tocar();
+});
+for (const fin of ["pointerup", "pointercancel"]) $("lugar").addEventListener(fin, () => { agarre = null; });
+$("lugar").onclick = e => {
+  if (giraba && e.detail) return;  // con el teclado nunca se arrastra
+  if (!cortarPausa() && !escena.interrumpir()) voz.atento ? voz.dejar() : voz.frase();
+};
 $("detener").onclick = () => intentar("detener");
 $("reanudar").onclick = () => intentar("reanudar");
 const ponerAtajo = () => { $("detener").title = `Corta todo al instante. También con ${datos.ajustes.atajo_parada.toUpperCase().replaceAll("+", " + ")}`; };
@@ -212,5 +236,8 @@ if (Date.now() - gustos.saludo > 3600000 && !datos.trabajos.length && !datos.par
   await pausa(900);  // las voces tardan un momento en cargarse
   const hoy = datos.agenda.proximos.filter(x => new Date(x.cuando).toDateString() === new Date().toDateString()).length, pendientes = datos.agenda.tareas.length + datos.agenda.proyectos.reduce((n, q) => n + q.tareas.length, 0);
   const cosas = [hoy && `${hoy} ${hoy === 1 ? "aviso" : "avisos"} para hoy`, pendientes && `${pendientes} ${pendientes === 1 ? "tarea pendiente" : "tareas pendientes"}`].filter(Boolean);
-  escena.decir(`${datos.saludo}${datos.nombre ? `, ${datos.nombre}` : ""}. ${cosas.length ? `Hay ${cosas.join(" y ")}.` : "¿En qué te ayudo?"}`);
+  const quien = datos.ajustes.trato || datos.nombre, cortados = datos.sin_ver.filter(x => x.cortado).length;
+  const saludo = `${datos.saludo}${quien ? `, ${quien}` : ""}.`;
+  if (cortados) escena.decir(`${saludo} ${cortados === 1 ? "Quedó un encargo a medias: tú dices si lo sigo." : `Quedaron ${cortados} encargos a medias: tú dices si los sigo.`}`);
+  else escena.decir(`${saludo} ${cosas.length ? `Hay ${cosas.join(" y ")}.` : "¿En qué te ayudo?"}`);
 }

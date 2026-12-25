@@ -375,6 +375,8 @@ class PorSuCuenta(Base):
         lab.memoria.cerrar()
         lab = Laboratorio(guion=[], carpeta=lab.carpeta)
         lab.trabajos.despachar()
+        self.assertEqual((lab.trabajos.uno(id)["estado"], "C" in hechas), ("en pausa", False))  # hasta que el usuario diga
+        lab.trabajos.seguir(id)
         self.assertEqual(lab.termino(id)["estado"], "hecho")
         self.assertEqual(hechas[0], "A")
         self.assertEqual((hechas.count("A"), hechas[-1]), (1, "C"))  # lo que ya estaba hecho no se repite
@@ -414,7 +416,8 @@ class PorSuCuenta(Base):
         """Con opacidad cero no se ve en los monitores a los que Windows les convierte los colores."""
         dibujo = (Path(decision.__file__).parent.parent / "ventana" / "orbe.js").read_text("utf-8")
         salidas = re.findall(r"\bsale = (\w+)\(", dibujo)
-        self.assertEqual(salidas, ["luciente"] * 4)
+        self.assertEqual(salidas, ["luciente"] * 6)
+        self.assertEqual(len(re.findall(r"\bout vec4 sale;", dibujo)), 6)  # lo que se arma antes de mostrarse usa otro nombre
 
     def test_el_circulo_hablando(self):
         for dicho, que in {"Poné el círculo azul": ("circulo.color", "azul"), "quiero que tu círculo sea verde": ("circulo.color", "verde"), "cambiá el color del círculo a violeta": ("circulo.color", "violeta"),

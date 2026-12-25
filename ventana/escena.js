@@ -121,6 +121,7 @@ export class Escena {
     this.voz.boca.callar();
     this.voz.conversa = voz;
     try {
+      if (texto && !soloCallar) this.orbe.recibir();
       if (pasados.length) this.pasados = pasados;  // los muestra el pedido, cuando empiece
       const r = await api("pedir", {texto, voz, oido, suelto, ...(pasados.length && {adjuntos: pasados.map(x => x.id)})});
       if (!r.respuesta) {

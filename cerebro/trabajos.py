@@ -28,15 +28,18 @@ class Ocupado(ValueError):
 FINALES = ("hecho", "parcial", "bloqueado", "falló", "cancelado", "interrumpido", "en pausa")
 # Quién pasa primero cuando dos trabajos necesitan el modelo.
 PRIORIDAD = {"charla": 0, "rutina": 1, "programada": 1, "mision": 2, "estudio": 3, "interno": 4}
-DE_FONDO = ("mision", "estudio")  # esperan su turno en la cola y se retoman solos
+DE_FONDO = ("mision", "estudio")  # esperan su turno en la cola y van por su cuenta
 URGENCIA = {"alta": 1, "normal": 2, "baja": 3}  # de las misiones, en las palabras del usuario
 PEDIDA = "me lo pediste"  # por qué salió una rutina, cuando no salió sola
 _LARGO = 120  # segundos: lo que se pidió en la charla y ya lleva más, sigue por su cuenta después de un corte
 _CIERRE = "se cerró ORION"
 PRIVADO = "[privado]"  # lo que queda escrito de un pedido hecho en modo privado
 SIN_INTERNET = "se cortó internet"
+CORTADO = "quedó a medias cuando se cerró ORION: dime si sigo"  # un encargo no vuelve a empezar solo: lo decide el usuario
 AL_DEJAR_DE_JUGAR = "lo hago cuando termines de jugar"
 SIGUEN_SOLAS = ("modo gaming", _CIERRE, SIN_INTERNET)  # las pausas que no pidió el usuario: al volver, se retoman sin preguntar
+_DESHACIBLES = ("(SELECT count(*) FROM acciones a WHERE a.trabajo = trabajos.id AND a.deshacer IS NOT NULL AND a.deshecho IS NULL "
+                "AND a.estado = 'hecho') deshacibles")
 _COLUMNAS = {
     "motivo": "TEXT", "tiempos": "TEXT", "modelo": "TEXT", "velocidad": "REAL", "herramientas": "TEXT",
     "habilidad": "INTEGER", "rutina": "INTEGER", "valor": "INTEGER", "nota": "TEXT",
@@ -252,10 +255,14 @@ class Trabajos:
         self._despues_de_un_corte()
 
     def _despues_de_un_corte(self):
-        """ORION se apagó a mitad de algo: lo que iba por su cuenta vuelve a la cola; lo demás queda anotado."""
+        """ORION se apagó a mitad de algo. Un estudio, que solo lee, vuelve a la cola; un encargo espera a que el usuario diga si sigue; lo demás queda anotado."""
         m = self._memoria
         m.ejecutar("UPDATE trabajos SET origen = 'mision', prioridad = ? WHERE origen = 'charla' AND plan IS NOT NULL AND simulado = 0 AND "
                    "(estado = 'en curso' AND usados > ? OR estado = 'en pausa' AND motivo = ?)", PRIORIDAD["mision"], _LARGO, _CIERRE)
+        for f in m.filas("SELECT id, plan FROM trabajos WHERE origen = 'mision' AND (estado IN ('en curso', 'en cola') OR estado = 'en pausa' AND "
+                         f"motivo IN ({', '.join('?' * len(SIGUEN_SOLAS))}))", *SIGUEN_SOLAS):
+            if not _solo_espera(f["plan"]):
+                m.ejecutar("UPDATE trabajos SET estado = 'en pausa', motivo = ?, visto = 0 WHERE id = ?", CORTADO, f["id"])
         suyos = f"origen IN ({', '.join('?' * len(DE_FONDO))})"
         m.ejecutar(f"UPDATE trabajos SET estado = 'en pausa', motivo = 'se cortó varias veces en el mismo lugar' "
                    f"WHERE estado = 'en curso' AND retomas >= 3 AND {suyos}", *DE_FONDO)
@@ -416,6 +423,9 @@ class Trabajos:
         with self._candado:
             return list(self._activos.values())
 
+    def andando(self, id):
+        return any(t.id == id for t in self.activos())
+
     def cancelar(self, id=None):
         """Cancela uno, esté andando o esperando; o todos los que están andando si no se dice cuál."""
         elegidos = [t for t in self.activos() if id in (None, t.id)]
@@ -423,7 +433,7 @@ class Trabajos:
             t.cancelar()
         if id is None or elegidos:
             return len(elegidos)
-        n = self._memoria.ejecutar("UPDATE trabajos SET estado = 'cancelado', terminado = ? WHERE id = ? AND estado IN "
+        n = self._memoria.ejecutar("UPDATE trabajos SET estado = 'cancelado', terminado = ?, motivo = '' WHERE id = ? AND estado IN "
                                    "('en cola', 'en pausa')", ahora(), id).rowcount
         self._avisar({"tipo": "misiones"})
         return n
@@ -468,7 +478,7 @@ class Trabajos:
         if id and not filas[0]["se_puede_seguir"]:
             raise ValueError("eso no se puede retomar: pídemelo de nuevo")
         for f in filas:
-            self._memoria.ejecutar("UPDATE trabajos SET estado = 'en cola', terminado = NULL, visto = 0 WHERE id = ?", f["id"])
+            self._memoria.ejecutar("UPDATE trabajos SET estado = 'en cola', terminado = NULL, motivo = '', visto = 0 WHERE id = ?", f["id"])
         if filas:
             self._avisar({"tipo": "misiones"})
             self.despachar()
@@ -494,17 +504,24 @@ class Trabajos:
     def historial(self, limite=50, *origenes):
         donde = f"WHERE origen IN ({', '.join('?' * len(origenes))})" if origenes else ""
         return [_para_ver(f) for f in self._memoria.filas(
-            f"SELECT * FROM trabajos {donde} ORDER BY id DESC LIMIT ?", *origenes, limite)]
+            f"SELECT *, {_DESHACIBLES} FROM trabajos {donde} ORDER BY id DESC LIMIT ?", *origenes, limite)]
 
     def sin_ver(self):
         """Lo último que terminó por su cuenta y el usuario todavía no vio."""
-        return self._memoria.filas(
+        filas = self._memoria.filas(
             "SELECT id, pedido, origen, estado, motivo, respuesta, terminado FROM trabajos WHERE visto = 0 AND simulado = 0 AND "
             "origen NOT IN ('charla', 'interno') AND (terminado IS NOT NULL OR estado = 'en pausa') AND estado != 'cancelado' "
             "ORDER BY id DESC LIMIT 20")[::-1]
+        return [{**f, "cortado": f["estado"] == "en pausa" and f["motivo"] == CORTADO} for f in filas]
 
     def marcar_vistos(self):
         self._memoria.ejecutar("UPDATE trabajos SET visto = 1 WHERE visto = 0 AND estado NOT IN ('en curso', 'en cola')")
+
+
+def _solo_espera(plan):
+    """Si lo que falta es esperar algo y avisar: seguir con eso no cambia nada en la PC."""
+    faltan = [p for p in json.loads(plan)["pasos"] if p.get("estado") in (None, "pendiente", "en curso", "falló", "omitido")] if plan else []
+    return bool(faltan) and all(p.get("tipo") in ("esperar", "decir") for p in faltan)
 
 
 def _simples(datos):

@@ -51,6 +51,7 @@ CREATE TABLE IF NOT EXISTS acciones (
   herramienta TEXT NOT NULL, detalle TEXT NOT NULL, argumentos TEXT NOT NULL,
   permiso TEXT NOT NULL, estado TEXT NOT NULL, resultado TEXT NOT NULL,
   comprobado INTEGER, deshacer TEXT, deshecho TEXT);
+CREATE INDEX IF NOT EXISTS acciones_por_trabajo ON acciones(trabajo);
 CREATE TABLE IF NOT EXISTS meta (clave TEXT PRIMARY KEY, valor TEXT NOT NULL);
 """ + indice("recuerdos") + indice("mensajes")
 

@@ -5,8 +5,9 @@ import re
 from datetime import datetime
 
 from fechas import MESES, REPETIR, dice_cuando, en_dia, en_palabras, interpretar
-from herramientas.base import MalPedido, Resultado, herramienta, lista, lo_dijo_el_usuario, servicios, texto, trabajo
+from herramientas.base import MalPedido, Resultado, herramienta, lista, lo_dijo_el_usuario, servicios, si_no, texto, trabajo
 from memoria import LETRAS, TIPOS, normal, raices
+from seguridad.registro import en_palabras as como_volvio
 from seguridad.registro import reversion
 
 _CUANDO = texto("Cuándo, con palabras, sin sacar la cuenta: «en 20 minutos», «mañana a las 9», «una hora antes del jueves a las 15». "
@@ -333,22 +334,39 @@ def corregir_recuerdo(codigo, dato):
 
 # ---------- Deshacer ----------
 
-def _permiso_deshacer():
-    """Deshacer un «me acuerdo» también es olvidar: si no lo pidió el usuario, se le pregunta."""
+def _ultimo_trabajo():
+    """El último pedido que dejó algo para deshacer."""
+    id = servicios.registro.ultima_deshacible()
+    return servicios.registro.una(id)["trabajo"] if id else None
+
+
+def _permiso_deshacer(todo=False):
+    """Deshacer un «me acuerdo» también es olvidar: si no lo pidió el usuario, se le pregunta. Un encargo entero se muestra siempre antes."""
+    if todo:
+        return "borrar"
     filas = servicios.memoria.filas("SELECT deshacer FROM acciones WHERE id = ?", servicios.registro.ultima_deshacible())
     olvida = bool(filas) and json.loads(filas[0]["deshacer"]).get("con") in ("olvidar", "recuerdo", "agenda", "tareas")
     return "olvidar" if olvida and not _PIDE_VOLVER.search(normal(trabajo().pedido)) else "agenda"
 
 
-def _vista_deshacer():
+def _vista_deshacer(todo=False):
+    if todo:
+        cosas = [a["detalle"] for a in servicios.registro.deshacibles(_ultimo_trabajo())]
+        return [f"Deshacer: {x}" for x in cosas[:12]] + ([f"y {len(cosas) - 12} más"] if len(cosas) > 12 else [])
     id = servicios.registro.ultima_deshacible()
     return [f"Deshacer: {servicios.registro.una(id)['resultado']}"] if id else []
 
 
-@herramienta("Deshaciendo lo último", "Deshace la última acción de ORION que se pueda revertir.", _permiso_deshacer, vista=_vista_deshacer)
-def deshacer_ultimo():
+@herramienta("Deshaciendo lo último", "Deshace la última acción de ORION que se pueda revertir, o todo lo del último encargo.", _permiso_deshacer, vista=_vista_deshacer,
+             todo=si_no("Sí: todo lo que hizo ORION en ese encargo, y no solo lo último", opcional=True))
+def deshacer_ultimo(todo=False):
     id = servicios.registro.ultima_deshacible()
     if id is None:
         raise ValueError("no hay nada para deshacer")
+    if todo:
+        bien, mal = servicios.registro.deshacer_trabajo(_ultimo_trabajo())
+        if not bien:
+            raise ValueError(como_volvio(bien, mal))
+        return Resultado(como_volvio(bien, mal), None if mal else True, dicho=f"{como_volvio(bien, mal)}.")
     accion = servicios.registro.una(id)["detalle"]
     return Resultado(f"Deshecho «{accion}»: {servicios.registro.deshacer(id)}", True)

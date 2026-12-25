@@ -37,6 +37,7 @@ from laboratorio.evaluaciones import TIPOS as EVALUACIONES
 from memoria import LETRAS, ahora, normal
 from modelos import como_entra, uso_por_dia
 from seguridad.permisos import CATEGORIAS, DURACIONES, TIPOS
+from seguridad.registro import en_palabras
 from web import catalogos, paginas
 from windows import abrir, carpetas, credenciales, dialogos, equipo, inicio, medicion, salud, ventanas
 
@@ -973,6 +974,19 @@ class Api:
         return {"texto": self.j.registro.deshacer(id)}
 
     @ruta
+    def deshacibles(self, trabajo):
+        """Qué se desharía de un encargo entero, para mostrarlo antes."""
+        return {"acciones": [a["detalle"] for a in self.j.registro.deshacibles(int(trabajo))]}
+
+    @ruta
+    def deshacer_trabajo(self, trabajo):
+        if self.j.trabajos.andando(int(trabajo)):
+            raise ValueError("todavía lo estoy haciendo: cancélalo primero")
+        texto = en_palabras(*self.j.registro.deshacer_trabajo(int(trabajo)))
+        self.canal.avisar({"tipo": "misiones"})
+        return {"texto": texto}
+
+    @ruta
     def permisos(self):
         abiertos = {v.exe: v.programa for v in ventanas.ventanas()}
         return {"categorias": self.j.permisos.lista(), "autonomia": self.j.permisos.autonomia(), "libre": self.j.permisos.libre(), "reglas": self.j.permisos.reglas(), "tipos": TIPOS, "duraciones": DURACIONES,
@@ -1417,11 +1431,11 @@ class Api:
 
     @ruta
     def actualizar_buscar(self):
-        return {**actualizar.buscar(self.j.ajustes["actualizaciones_url"]), "actual": VERSION}
+        return {**actualizar.buscar(actualizar.direccion(self.j.ajustes)), "actual": VERSION}
 
     @ruta
     def actualizar_instalar(self):
-        datos, titulo = actualizar.buscar(self.j.ajustes["actualizaciones_url"]), "Actualizar ORION"
+        datos, titulo = actualizar.buscar(actualizar.direccion(self.j.ajustes)), "Actualizar ORION"
         if not datos["hay"]:
             raise ValueError("ya tienes la última versión")
 

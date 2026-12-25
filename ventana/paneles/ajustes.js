@@ -1,6 +1,6 @@
 // Ajustes: la lista de apartados, agrupados, y el que esté abierto. Con lugar se ven los dos a la vez; si no, de a uno. El buscador llega a cualquier ajuste.
 
-import {tarjeta} from "../avisos.js";
+import {ofrecerVersion} from "../avisos.js";
 import {avisar, boton, botonSeguro, conFormato, cuando, el, emitir, frase, gustos, icono, intentar, llano, mayuscula, numero, peso} from "../nucleo.js";
 import {barra, bloque, buscador, campo, campoAtajo, deslizador, elegir, enlace, estado, fila, grupo, hilera, hileras, interruptor, lista, nota, opcion, punteada, rotulado, sinNada} from "../piezas.js";
 import {FORMAS_DE_LA_BOLITA} from "../formas.js";
@@ -34,7 +34,7 @@ const APARTADOS = {
   inteligencia: ["chip", "Inteligencia", ({datos: {ajustes: a}}) => a.motor === "local" ? "Pienso en esta PC, gratis y en privado" : a.motor === "claude" ? "Piensa Claude, por internet" : "Piensa otra IA por internet",
     ["Quién piensa", "Con qué busco en internet", "Cuánto recuerdo de la charla", "Pensar antes de contestar", "Otras IA por internet", "ChatGPT (OpenAI)", "Gemini (Google)", "DeepSeek", "Groq (rápido y gratis)", "Mistral", "OpenRouter (muchos modelos)", "Grok (xAI)", "Together", "Kimi (Moonshot)", "Qwen (Alibaba)", "GLM (Z.ai)", "MiniMax", "Cerebras", "NVIDIA NIM", "Hugging Face (muchos modelos)", "Fireworks", "Cohere", "SambaNova", "Ollama Cloud", "LM Studio (en esta PC)", "Jan (en esta PC)", "Conectar otra IA"], inteligencia],
   modelos: ["descargar", "Modelos de IA", ({datos: {ajustes: a}}) => a["modelos.principal"],
-    ["Modelo principal", "Modelo en modo gaming", "Modelo para mirar la pantalla", "Modelo para planes difíciles", "Sumar otro", "Elegir otra carpeta", "Buscar modelos mejores por mi cuenta"], losModelos],
+    ["Modelo principal", "Modelo en modo gaming", "Modelo para mirar la pantalla", "Modelo para programar y encargos", "Sumar otro", "Elegir otra carpeta", "Buscar modelos mejores por mi cuenta"], losModelos],
   especialistas: ["habilidades", "Qué sé hacer", ({datos: {ajustes: a}}) => { const n = a.especialistas_apagados.length; return !n ? "Todo activo" : n === 1 ? "Un grupo apagado" : `${n} grupos apagados`; }, [], especialistas],
   programas: ["lanzar", "Tus programas", ({datos: {ajustes: a}}) => { const n = a["programas.propios"]?.length; return !n ? "Los que no están en el menú Inicio" : n === 1 ? "Uno sumado" : `${n} sumados`; },
     ["Buscar en una carpeta"], programas, ({datos: {ajustes: a}}) => `exe juegos abrir instalados portables ${(a["programas.propios"] || []).map(x => `${x.nombre} ${x.ruta}`).join(" ")}`],
@@ -550,7 +550,8 @@ function actualizaciones(caja, p, guardar) {
   const dato = (que, cual) => el("div", {}, el("dt", {}, que), el("dd", {}, cual));
   caja.append(bloque("Tu versión", [el("div", {}, `ORION ${datos.version}`, el("small", {}, "Al actualizar, tus datos quedan como están.")), barra(boton("Buscar una versión nueva", buscarVersion, {icono: "girar"}, "boton fuerte"))]), guardadas,
     bloque("Esta PC", [el("dl.datos-pc", {}, dato("Procesador", ficha.cpu.replace(/ \d+-Core Processor/, "")), dato("Placa de video", ficha.gpu || "sin placa NVIDIA"), dato("Memoria", `${numero(ficha.ram)} GB`), dato("Windows", ficha.windows))]),
-    bloque("Dónde busco", [rotulado("Dirección de actualizaciones", campo(datos.ajustes.actualizaciones_url, guardar("actualizaciones_url"), {placeholder: "Dirección donde buscar versiones nuevas"}))]));
+    bloque("Dónde busco", [opcion("Avisarme cuando salga una versión nueva", "Miro una vez por día y no mando ningún dato tuyo. Se instala solo si tocas Actualizar.", interruptor(datos.ajustes["avisos.versiones"], guardar("avisos.versiones"))),
+      rotulado("Dirección de actualizaciones", campo(datos.ajustes.actualizaciones_url, guardar("actualizaciones_url"), {placeholder: "El GitHub de OpenOrion"}))]));
   intentar("versiones_guardadas").then(r => r?.versiones.length && guardadas.replaceChildren(bloque("Versiones anteriores", hileras(r.versiones.map(v => hilera({titulo: `Versión ${v.version}`, detalle: `Instalada: ${cuando(v.momento).toLowerCase()}`},
     botonSeguro("Volver a esta", "¿Seguro? Tus datos quedan", () => intentar("version_volver", {version: v.version}), "boton")))))));
 }
@@ -559,6 +560,5 @@ async function buscarVersion() {
   const r = await intentar("actualizar_buscar");
   if (!r) return;
   if (!r.hay) return avisar(`Ya tienes la última versión, la ${r.actual}.`);
-  const t = tarjeta("info", `Hay una versión nueva: ${r.version}`, conFormato(mayuscula(r.notas || "")),
-    [boton("Instalar", () => { intentar("actualizar_instalar"); t.remove(); }, {}, "boton fuerte"), boton("Ahora no", () => t.remove())]);
+  ofrecerVersion(r);
 }

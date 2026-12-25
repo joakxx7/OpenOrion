@@ -28,7 +28,7 @@ Un pedido, una misión, una rutina y un estudio son lo mismo por dentro: un `Tra
 | `herramientas/` | Lo que sabe hacer, un archivo por especialidad |
 | `seguridad/` | Permisos, comandos permitidos, modo privado, registro y parada de emergencia |
 | `windows/` | Todo lo que habla con Windows, sin bibliotecas de terceros salvo `comtypes` |
-| `web/` | Buscadores, lectura de páginas y videos, y un navegador propio separado del tuyo |
+| `web/` | Buscadores, lectura de páginas y videos, un navegador propio separado del tuyo, y la prueba de las páginas que programa (`prueba.py`) |
 | `laboratorio/` | Banco de pruebas, el Windows y el internet simulados, evaluaciones y evolución |
 | `ventana/` | La interfaz: HTML, CSS y JavaScript, sin dependencias |
 | `instalador/` | Lo que arma `ORION.exe` y `ORION-Setup.exe` |

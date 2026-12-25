@@ -44,6 +44,23 @@ class Circulo(unittest.TestCase):
             self.assertEqual(de_que[nombre], modo, nombre)
 
 
+class Consola(unittest.TestCase):
+    def test_el_error_se_lee(self):
+        """PowerShell manda los errores envueltos en XML: al modelo y al usuario les llega lo que dicen."""
+        crudo = ('Antes\n#< CLIXML\n<Objs Version="1.1.0.1" xmlns="http://schemas.microsoft.com/powershell/2004/04"><Obj S="progress" RefId="0"><MS><S N="Activity">Barra</S></MS></Obj>'
+                 '<S S="Error">Compress-Archive : El archivo ya existe &amp; no se pisa._x000D__x000A_</S><S S="Error">En l\u00ednea: 1_x000D__x000A_</S></Objs>')
+        self.assertEqual(consola.legible(crudo), "Antes\nCompress-Archive : El archivo ya existe & no se pisa.\nEn línea: 1")
+        self.assertEqual(consola.legible(crudo[:-30]), "Antes\nCompress-Archive : El archivo ya existe & no se pisa.")
+        self.assertEqual(consola.legible("Todo bien"), "Todo bien")
+
+    def test_no_insiste_por_lo_mismo_con_otros_datos(self):
+        lab = Laboratorio(guion=[])
+        t = lab.nuevo("borrá mis recuerdos viejos")
+        dichos = [lab.usar("quitar_guardado", t, codigo=f"M{n}").texto for n in range(900, 906)]
+        self.assertTrue(all("no existe" in x and "ya lo intentaste" not in x for x in dichos[:3]), dichos)
+        self.assertTrue(all("ya lo intentaste" in x for x in dichos[3:]), dichos)
+
+
 class Fechas(unittest.TestCase):
     AHORA = datetime(2026, 12, 22, 10, 15)  # martes
 

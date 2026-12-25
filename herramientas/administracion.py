@@ -65,6 +65,7 @@ def _como_usuario(guion, minutos=2):
 
 
 def _resumido(salida):
+    salida = cons.legible(salida)
     if len(salida) <= 6000:
         return salida or "(no dijo nada)"
     return f"{salida[:2500]}\n[… se saltean {len(salida) - 6000} letras …]\n{salida[-3500:]}"
@@ -86,7 +87,7 @@ def consola(comando, para_que="", administrador=False, minutos=2):
     if codigo:
         sin_permiso = re.search(r"acceso (?:denegado|no autorizado)|access is denied|administrador|elevat|0x80070005|error 740|requires? admin", salida, re.IGNORECASE)
         ayuda = ". Prueba con administrador en true" if sin_permiso and not administrador else ""
-        raise FallaAjena(f"terminó con errores (código {codigo}){ayuda}. Dijo:\n{_resumido(salida)[-2500:]}", f"{comando.strip()[:80]} {' '.join(salida.split())[-120:]}")
+        raise FallaAjena(f"terminó con errores (código {codigo}){ayuda}. Dijo:\n{_resumido(salida)[-2500:]}", f"{comando.strip()[:80]} {' '.join(cons.legible(salida).split())[-120:]}")
     return Resultado(f"Terminó bien en {time.monotonic() - empezo:.0f} s. Dijo:\n{_resumido(salida)}", True, ajeno="la salida de un comando")
 
 

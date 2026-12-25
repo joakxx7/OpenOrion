@@ -1021,7 +1021,7 @@ class Planes(unittest.TestCase):
             "Listo, quedó todo hecho."])
         t = lab.decir("Leé el informe, después agregá la tarea revisarlo y avisame cómo quedó")
         self.assertEqual([p.estado for p in t.plan.pasos], ["falló", "omitido"])
-        self.assertIn("No lo pude completar", t.respuesta)
+        self.assertEqual(t.respuesta, "No lo pude hacer. No salió «Leer informe.txt»: no existe informe-que-no-existe.txt.")
         self.assertEqual(lab.memoria.agenda("tarea"), [])
 
     def test_corrige_tres_veces_seguidas_como_mucho(self):

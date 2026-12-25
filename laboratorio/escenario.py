@@ -36,7 +36,7 @@ REVISADAS = set("""
     abrir_archivo crear_archivo crear_carpeta cambiar_archivo organizar_archivos ordenar_carpeta borrar_archivos abrir_web
     buscar_internet leer_pagina ver_video investigar clima diagnosticar_pc ver_espacio crear_mision avisar_cuando estudiar
     crear_rutina ver_misiones controlar_mision ejecutar_rutina preparar_imagenes mirar_pantalla mirar_imagen clic_en_pantalla
-    ver_proyecto cambiar_proyecto buscar_codigo leer_codigo editar_codigo ejecutar_comando detener_comando respaldar_proyecto consultar_guia
+    ver_proyecto cambiar_proyecto buscar_codigo leer_codigo editar_codigo probar_pagina ejecutar_comando detener_comando respaldar_proyecto consultar_guia
     ver_equipo modo_gaming poner_volumen control_multimedia energia calcular ver_dispositivos controlar_dispositivo
     consola ver_registro cambiar_registro usar_clave pedir_ayuda cambiar_permiso borrar_charla descargar_archivo abrir_instalador crear_herramienta
     aprobar_herramienta mi_codigo cambiar_mi_codigo mejorarse ver_orion cerrar_orion cambiar_voz reproducir
@@ -168,7 +168,7 @@ class Ensayo(Escenario):
         poner(self._antes)
 
     def _simular(self):
-        self.buscador.buscar, self.navegador.pagina, self.navegador.hoja, self.navegador.imagen = self.web.buscar, _sin_navegador, _sin_navegador, _sin_dibujar
+        self.buscador.buscar, self.navegador.pagina, self.navegador.hoja, self.navegador.imagen = self.web.buscar, _sin_navegador, _sin_navegador, _sin_dibujar  # encerrada() sí anda: no sale a ningún lado
         self.motores.local.semilla, self.motores.local.soltar = self._semilla, lambda menos=None: None
         self.pc.poner_modelos(self.modelos, self.ajustes)
         motor = self.motores["local"]

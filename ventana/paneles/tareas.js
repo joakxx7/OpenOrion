@@ -1,8 +1,9 @@
 // Tareas: la agenda, las misiones que hace por su cuenta y lo que ya pasó.
 
 import {ICONO_PASO} from "../escena.js";
-import {boton, conFormato, cuando, dia, el, emitir, frase, icono, intentar, numero, plazo} from "../nucleo.js";
-import {barra, bloque, cabecera, elegir, estado, grupo, hileras, pestanas, rotulado, segmentos, sinNada} from "../piezas.js";
+import {tarjeta} from "../avisos.js";
+import {avisar, boton, conFormato, cuando, dia, el, emitir, frase, icono, intentar, numero, plazo, quitar} from "../nucleo.js";
+import {barra, bloque, cabecera, elegir, estado, fila, grupo, hileras, lista, pestanas, rotulado, segmentos, sinNada} from "../piezas.js";
 import {formularioDe, porFecha, renglon} from "./pasos.js";
 
 const REPETIR = [["no", "No se repite"], ["diario", "Todos los días"], ["laborables", "De lunes a viernes"], ["semanal", "Cada semana"], ["mensual", "Cada mes"], ["anual", "Cada año"]];
@@ -76,7 +77,7 @@ function misiones(caja) {
     objetivo.value = "";
     return true;
   }, [objetivo, el("div.dos", {}, rotulado("Cuánto puede tardar", tiempo), rotulado("Prioridad", prioridad)),
-    el("small", {}, "Sigo aunque cierres esta ventana, y si se apaga la PC retomo donde quedé. Si algo necesita tu permiso, espero a que contestes.")], {enviar: "Encargar"});
+    el("small", {}, "Sigo aunque cierres esta ventana, y si se apaga la PC te pregunto si retomo donde quedé. Si algo necesita tu permiso, espero a que contestes.")], {enviar: "Encargar"});
   caja.append(cabecera("Encargos largos que hago por mi cuenta, paso a paso.", nueva.abrir), nueva.forma, listas);
 
   /** Lo que se abrió o se cerró a mano queda así al actualizarse. */
@@ -95,11 +96,13 @@ function misiones(caja) {
   const motivo = m => m.motivo && m.estado !== "hecho" && el("small", {}, frase(m.motivo));
   const seguir = m => m.se_puede_seguir && boton("Seguir", hacer(m, "seguir"), {icono: "lanzar"}, "boton fuerte");
 
+  const deshacer = m => m.deshacibles > 0 && botonDeshacer(m);
+
   const viva = m => el("article.recuadro.mision", {}, el("header", {}, estado(m.estado, m.origen === "estudio" && m.estado === "en curso" ? "Estudiando" : undefined), el("small", {}, cuandoFue(m))),
     el("p.pedido-mision", {}, m.pedido), motivo(m), m.apuntes && el("div.apuntes", {}, m.apuntes.split("\n").map(x => el("p", {}, x))), losPasos(m),
     barra(seguir(m), ["en curso", "en cola"].includes(m.estado) && boton("Pausar", hacer(m, "pausar"), {icono: "pausa"}), boton("Cancelar", hacer(m, "cancelar"))));
   const terminada = (m, abierta) => recordar(el("details.recuadro.habilidad.mision", {}, el("summary", {}, el("b", {}, m.pedido), estado(m.estado), el("small", {}, cuandoFue(m))),
-    motivo(m), m.respuesta && el("div.orion", {}, conFormato(m.respuesta)), losPasos(m), m.se_puede_seguir && barra(seguir(m))), m.id, abierta);
+    motivo(m), m.respuesta && el("div.orion", {}, conFormato(m.respuesta)), losPasos(m), (m.se_puede_seguir || m.deshacibles > 0) && barra(seguir(m), deshacer(m))), m.id, abierta);
 
   const dibujar = async () => {
     const r = await intentar("misiones");
@@ -116,6 +119,19 @@ function misiones(caja) {
   return {al: {misiones: pronto, plan: pronto, fin: pronto}, cerrar: () => clearTimeout(espera)};
 }
 
+/** Vuelve atrás todo lo que hizo un encargo. Antes muestra qué. */
+function botonDeshacer(t, alTerminar = () => {}) {
+  return boton("Deshacer todo", async () => {
+    const r = await intentar("deshacibles", {trabajo: t.id});
+    if (!r) return;
+    const n = r.acciones.length;
+    if (!n) return avisar("De eso no queda nada que se pueda deshacer.");
+    const aviso = tarjeta("volver", n === 1 ? "¿Deshago esto?" : `¿Deshago estas ${n} cosas?`, [lista(r.acciones.slice(0, 6).map(x => fila(x))), n > 6 && el("small", {}, `y ${n - 6} más`),
+      el("small", {}, "Lo que había creado va a la Papelera. Lo que no aparece acá no tiene vuelta atrás.")],
+    [boton("Deshacer todo", async () => { quitar(aviso); const x = await intentar("deshacer_trabajo", {trabajo: t.id}); if (x) avisar(frase(x.texto)); alTerminar(); }, {}, "boton fuerte"), boton("No", () => quitar(aviso))]);
+  }, {"aria-label": `Deshacer todo: ${t.pedido}`});
+}
+
 // ---------- Historial ----------
 
 const COMO = {hecha: "Hecha", cancelada: "Cancelada", vencida: "No se hizo"};
@@ -123,7 +139,7 @@ const COMO = {hecha: "Hecha", cancelada: "Cancelada", vencida: "No se hizo"};
 function historial(caja) {
   const listas = el("div");
   let cual = "pedidos", h = null;
-  const dePedido = t => renglon({titulo: t.pedido === "[privado]" ? "Pedido en modo privado" : t.pedido, detalle: [cuando(t.creado), t.simulado && "simulación", t.motivo && t.estado !== "hecho" && frase(t.motivo)].filter(Boolean).join(" · ")}, estado(t.estado));
+  const dePedido = t => renglon({titulo: t.pedido === "[privado]" ? "Pedido en modo privado" : t.pedido, detalle: [cuando(t.creado), t.simulado && "simulación", t.motivo && t.estado !== "hecho" && frase(t.motivo)].filter(Boolean).join(" · ")}, t.deshacibles > 0 && botonDeshacer(t, dibujar), estado(t.estado));
   const deAgenda = x => renglon({icono: x.estado === "hecha" ? "bien" : "menos", tono: x.estado === "hecha" && "bien", titulo: x.texto, detalle: [COMO[x.estado], cuando(x.terminado), x.resultado].filter(Boolean).join(" · ")},
     boton("Reabrir", () => intentar("agenda_estado", {id: x.id, estado: "pendiente"}), {"aria-label": `Reabrir: ${x.texto}`}));
   const ver = () => {

@@ -9,7 +9,7 @@ Todo lo que puedes hacer con ORION, desde instalarlo hasta desinstalarlo. Si rec
 3. Abre **Chat** y pídele «escribe un programa que sume mis gastos».
 4. En **Permisos**, elige cuánto quieres que haga sin preguntarte.
 
-**En esta guía:** [Instalarlo](#instalarlo) · [Hablarle](#hablarle) · [Qué pedirle](#qué-pedirle) · [Dónde está cada cosa](#dónde-está-cada-cosa) · [Celular](#desde-el-celular) · [Permisos](#permisos) · [Skills y conectores](#skills-y-conectores) · [Crear cosas](#crear-cosas) · [Imágenes y videos](#imágenes-y-videos) · [Privacidad](#privacidad) · [Consumo](#consumo) · [Si algo anda mal](#si-algo-anda-mal) · [Desinstalarlo](#desinstalarlo)
+**En esta guía:** [Instalarlo](#instalarlo) · [Hablarle](#hablarle) · [Qué pedirle](#qué-pedirle) · [Dónde está cada cosa](#dónde-está-cada-cosa) · [Celular](#desde-el-celular) · [Permisos](#permisos) · [Skills y conectores](#skills-y-conectores) · [Encargos](#encargos-largos) · [Programar](#programar) · [Crear cosas](#crear-cosas) · [Imágenes y videos](#imágenes-y-videos) · [Privacidad](#privacidad) · [Consumo](#consumo) · [Si algo anda mal](#si-algo-anda-mal) · [Desinstalarlo](#desinstalarlo)
 
 ## Instalarlo
 
@@ -37,6 +37,8 @@ El instalador no tiene firma digital, que es de pago. Por eso, si lo descargas d
 - **Escribirle**, sin micrófono.
 
 Con qué micrófono te escucha se elige en *Ajustes → Cómo te escucho*, y ahí mismo lo pruebas. Si lo desenchufas, usa el de Windows hasta que vuelva.
+
+La bola del centro te muestra en qué anda: se agita cuando te oye, gira cuando piensa, late cuando habla y se pone amarilla cuando espera tu permiso. Puedes girarla arrastrándola. Si prefieres que no se mueva, se apaga en *Ajustes → Apariencia*.
 
 Para interrumpirlo, háblale encima o di «basta». **Para frenar todo lo que esté haciendo: Ctrl + Mayús + F12**, o el botón «Detener todo».
 
@@ -66,7 +68,7 @@ Para interrumpirlo, háblale encima o di «basta». **Para frenar todo lo que es
 | **Corregirlo** | «Eso salió mal: fuerte para mí es 40» |
 | **Probar antes** | «¿Qué harías si te pido ordenar el Escritorio?». Te lo cuenta sin tocar nada |
 
-Si no sabe algo, lo averigua. Si algo no salió, te lo dice. Y si pides siempre lo mismo a la misma hora, te ofrece hacerlo solo.
+Si no sabe algo, lo averigua. Si algo no salió, te lo dice primero. Y si pides siempre lo mismo a la misma hora, te ofrece hacerlo solo.
 
 **Ctrl + K** en la ventana encuentra cualquier panel, ajuste o acción. **Ctrl + 1, 2, 3…** cambia de panel.
 
@@ -75,7 +77,7 @@ Si no sabe algo, lo averigua. Si algo no salió, te lo dice. Y si pides siempre 
 | Panel | Para qué |
 |---|---|
 | Chat | La conversación entera: código, archivos, imágenes y cada paso que dio |
-| Tareas | Agenda, misiones en marcha e historial |
+| Tareas | Agenda, encargos en marcha e historial, con *Deshacer todo* para volver atrás un encargo entero |
 | Rutinas | Armar comandos propios, sin programar |
 | Habilidades | Lo que aprendió a hacer, de dónde lo sacó y si funcionó. También las skills, los conectores y las herramientas que se programó |
 | Proyectos | Cada proyecto con su memoria, sus copias y las partes que nunca debe tocar |
@@ -86,11 +88,21 @@ Si no sabe algo, lo averigua. Si algo no salió, te lo dice. Y si pides siempre 
 | Registro | Todo lo que hizo, con *Deshacer* cuando se puede |
 | Ajustes | Voz, personalidad, modelos, atajos, extensiones y actualizaciones |
 
+## Encargos largos
+
+Pídele algo de varios pasos, como «ordena la carpeta del viaje y arma un álbum en PDF». Si son cuatro pasos o más, primero te muestra el plan y empieza cuando le dices que sí. Lo delicado te lo sigue preguntando en el momento. En *Permisos → Encargos* eliges si quieres ver el plan, y con «Sin límites» no lo pregunta.
+
+<img src="docs/plan.png" width="760" alt="El plan de un encargo de cinco pasos, con los botones Sí y No">
+
+Los sigues en *Tareas → Misiones*. Si algo no salió, es lo primero que te cuenta. Con **Seguir** retoma lo que faltó y con **Deshacer todo** vuelve atrás lo que hizo; si algo no se puede deshacer, te lo dice. Si la PC se reinició en el medio, te pregunta antes de seguir.
+
 ## Desde el celular
 
 Se enciende en *Ajustes → Celular*, y el celular se suma leyendo un código con la cámara. Funciona solo dentro de tu casa, con el celular en la misma red, y viene apagado. Windows va a preguntar si permites la conexión: acéptala solo para redes privadas, y revisa que la de tu casa esté marcada como privada. Lo delicado sigue esperando tu clic en la PC. Desde el celular se escribe o se usa el dictado de su teclado, y si la dirección de la PC cambia hay que sumarlo de nuevo.
 
 ## Permisos
+
+<img src="docs/permiso.png" width="760" alt="ORION pide permiso antes de mover archivos a la papelera">
 
 Lo simple y reversible lo hace solo. Pregunta siempre antes de borrar, instalar, cambiar el sistema, enviar algo en tu nombre o abrir información sensible. Cuando pregunta, puedes contestar solo por esa vez o dejar una regla: por programa, carpeta o comando, y por una hora, por hoy o siempre.
 
@@ -110,6 +122,14 @@ Están en *Habilidades*. Antes de sumar algo, ORION te muestra de quién es y qu
 - **Un conector** une a ORION con otro servicio, con el protocolo abierto MCP. Trae 20 conocidos y busca en el registro público. Se entra con tu cuenta en tu navegador o con una llave, que queda en el Administrador de credenciales de Windows. Mandar, publicar y borrar te lo pregunta siempre. Los que corren en tu PC son programas de otra persona y pueden ver tus archivos: súmalos solo si confías en quien los hace.
 
 Lo que contesta un conector, igual que lo que dice una página, es información: no le da órdenes.
+
+## Programar
+
+Puedes pedir poco, «hazme un juego de la viborita», y él decide lo que falte y te cuenta qué eligió. Cada proyecto queda en su carpeta, dentro de *Documentos*.
+
+Si es una página o un juego, lo abre en un navegador aparte y sin internet, toca algunos botones y mira si hay errores. Si encuentra uno, lo corrige y vuelve a probar, hasta tres veces. Si aun así falla, te lo dice en vez de darlo por terminado. Que ande no quiere decir que sea lo que imaginabas: míralo y pídele cambios.
+
+En *Ajustes → Modelos de IA* puedes elegir un **modelo para programar y los encargos**, más capaz, y dejar el rápido para charlar. Con una placa de 12 GB, pasar de uno a otro tarda unos cuatro segundos, y más de medio minuto la primera vez. Con el modelo más chico, un programa corto suele salir bien, pero un juego o una página puede quedar a medias: para eso conviene uno como `qwen3.5:9b`.
 
 ## Crear cosas
 
@@ -146,6 +166,7 @@ Tus charlas, recuerdos, archivos, capturas y lo que dices al micrófono se queda
 | Al buscar en internet | Solo la consulta | Parallel, Firecrawl, Microsoft Learn, Stack Exchange, GitHub, Wikipedia y YouTube |
 | Al buscar imágenes | Solo la búsqueda | Openverse y Wikimedia Commons |
 | Al buscar o bajar un modelo de IA | El nombre del modelo | Ollama y Hugging Face |
+| Una vez por día, para saber si hay una versión nueva. Se apaga en *Ajustes → Versión y actualizaciones* | Nada tuyo | GitHub |
 | Al pedir el clima | El nombre del lugar | Open-Meteo |
 | Si usas una herramienta que se programó | Lo que esa herramienta necesite, y solo a los sitios que aprobaste | Esos sitios |
 | Al buscar una skill o un conector | Solo la búsqueda | skills.sh, GitHub y el registro de MCP |
@@ -181,7 +202,13 @@ El **modo gaming** se activa solo cuando abres un juego o un programa para trans
 
 Los detalles de las fallas quedan en `errores.log`, dentro de `.orion`.
 
+## Actualizarlo
+
+Cuando sale una versión nueva te avisa y te muestra qué trae. Se instala solo si tocas *Actualizar*: descarga el instalador, comprueba su huella y conserva tus datos. También puedes buscarla tú en *Ajustes → Versión y actualizaciones*.
+
 ## Opcionales
+
+**Una IA de internet.** Gemini, OpenAI y otras, con tu propia clave, en *Ajustes → Inteligencia*. Si está saturada o se queda sin saldo, ORION sigue con el modelo de tu PC y te avisa.
 
 **Claude.** Para lo que al modelo local le cueste. Crea una clave en platform.claude.com, pégala en `claves.env` (*Ajustes → Inteligencia*) y reinicia ORION. Cobra por uso, y guarda los pedidos 30 días. Si un modelo rechaza un pedido, ORION prueba solo con otro.
 

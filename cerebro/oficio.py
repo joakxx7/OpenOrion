@@ -12,9 +12,9 @@ METODO = """Para programar, trabaja así:
 2. Busca la causa, no tapes el síntoma. Cambia lo justo y no rompas ni saques lo que ya anda.
 3. Escribe el código entero y listo para usar: sin «aquí va el resto», sin funciones vacías y sin inventar librerías ni funciones. Si dudas de una, mírala en su documentación con buscar_internet.
 4. Piensa en lo que puede salir mal: datos vacíos, archivos que no están, texto donde va un número. Nunca dejes claves escritas en el código.
-5. Pruébalo: si termina solo, córrelo con ejecutar_comando; si falla, lee el error, corrige y vuelve a probar. Si no lo pudiste probar, dilo.
+5. Pruébalo: una página o un juego .html, con probar_pagina; si termina solo, córrelo con ejecutar_comando; si falla, lee el error, corrige y vuelve a probar. Si no lo pudiste probar, dilo.
 6. Al final cuenta con palabras simples qué hiciste, por qué, y cómo se abre o se usa. Los archivos ya quedaron guardados: no le pidas que copie el código ni que lo guarde.
-Para algo nuevo de varios archivos: cambiar_proyecto con «crear», y después cada archivo con editar_codigo. Una página o un juego simple puede ir en un solo index.html."""
+Para algo nuevo de varios archivos: cambiar_proyecto con «crear», y después cada archivo con editar_codigo. Una página o un juego simple puede ir en un solo index.html. En un juego, cada paso va por tiempo (uno cada 120 ms), no uno por cuadro."""
 # Quien pide «haceme un juego de la viborita» no quiere contestar un cuestionario: quiere verlo andando.
 DECIDE = """Lo que no te dijo, lo decides tú: no le preguntes el lenguaje, el nombre, los colores ni qué debe tener. Imagina a alguien que usa la mejor versión de eso todos los días y hazla:
 - Completa de entrada: lo que cualquiera esperaría que tenga, más dos o tres detalles que la hagan destacar. Linda, clara y sin partes de adorno que no funcionen.
@@ -114,6 +114,19 @@ def pide_armar(pedido):
         return False
     return bool(lenguajes(pedido)) or m[1] in ("app", "aplicacion", "script", "bot", "landing", "calculadora", "videojuego") or (
         m[1] in ("pagina", "sitio") and bool(re.match(r" para (?:mi|un|una) (?!cuaderno|libro|revista|carpeta)", t[m.end():])) or m[1] in ("programa", "programita") and bool(re.match(r" (?:que|para) (?!(?:entren|adelgaz|estudi|bajar de peso|el gimnasio))", t[m.end():])))
+
+
+def donde_iria(pedido):
+    """Dónde conviene escribirlo: «viborita/index.html». El modelo chico copia el ejemplo que se le da, así que tiene que salir de lo que pidió. «» si no se sabe."""
+    t = normal(pedido)
+    juego, cosa = _UN_JUEGO.search(t) and re.search(_JUEGOS, t), _ARMAR.search(t)
+    if not juego and not cosa:
+        return ""
+    que = juego[0] if juego else cosa[1]
+    suyos = lenguajes(pedido)
+    extension = LENGUAJES[suyos[0]][2].split()[0] if suyos else ".py" if que in ("script", "bot", "programa", "programita", "proyecto") else ".html"
+    nombre = re.sub(r"\W+", "-", que)
+    return f"{nombre}/{'index' if extension == '.html' else nombre}{extension}"
 
 
 def _guia(id):

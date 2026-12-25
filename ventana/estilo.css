@@ -110,6 +110,7 @@ button, select, summary, input[type=range], input[type=checkbox] { cursor: point
 button { background: none; border: 0; padding: 0; }
 button:disabled { opacity: .5; cursor: default; }
 :focus-visible { outline: 2px solid var(--tinte); outline-offset: 2px; }
+#lugar:focus-visible { outline: none; background: radial-gradient(circle closest-side, transparent calc(100% - 3px), var(--tinte) calc(100% - 2px), var(--tinte) calc(100% - 1px), transparent 100%); }  /* un aro, como la bola */
 .boton, .segmento, .redondo, .marca { display: inline-flex; align-items: center; justify-content: center; gap: 8px; transition: background .15s, border-color .15s, color .15s, scale .5s var(--salto); }
 .boton { min-height: 38px; padding: 6px 16px; background: var(--alza); border: 1px solid var(--linea); border-radius: 10px; }
 .boton:hover:enabled { background: #2e191c; border-color: #57303a; }

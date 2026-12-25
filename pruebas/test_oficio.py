@@ -10,9 +10,12 @@ from unittest import mock
 from comun import CASA, Laboratorio, usa
 
 from cerebro import oficio
+from cerebro.trabajos import Trabajo
 from herramientas import capacidades
 from herramientas import proyectos as de_proyectos
 from seguridad import comandos
+from web import prueba
+from web.navegador import Navegador
 from windows import carpetas
 
 
@@ -55,18 +58,20 @@ class Guias(unittest.TestCase):
             self.assertIn("programacion", capacidades.grupos_de(x), x)
 
 
-class DesdeCero(unittest.TestCase):
+class EnDocumentos(unittest.TestCase):
     def setUp(self):
         self.documentos = CASA / f"cero-{time.time_ns():x}" / "Documentos"
         self.documentos.mkdir(parents=True)
         self.enterContext(mock.patch.object(carpetas, "_RESERVADAS", carpetas._RESERVADAS - {"appdata"}))
         self.enterContext(mock.patch.object(carpetas, "personales", lambda: {"Documentos": self.documentos}))
 
+
+class DesdeCero(EnDocumentos):
     def test_de_punta_a_punta(self):
         largo = "Hice la página en tres archivos: el contenido, los colores y el código del menú. Para verla, abre index.html con doble clic."
         e = Laboratorio(guion=[
             usa("cambiar_proyecto", accion="crear", proyecto="Pizzería"),
-            usa("editar_codigo", ruta="index.html", despues='<!DOCTYPE html>\n<html lang="es"><link rel="stylesheet" href="estilo.css"><body><script src="menu.js"></script></body></html>'),
+            usa("editar_codigo", ruta="index.html", despues='<!DOCTYPE html>\n<html lang="es"><link rel="stylesheet" href="estilo.css"><body><h1>Pizzería</h1><script src="menu.js"></script></body></html>'),
             "Listo, hice la página.",  # y todavía faltan dos archivos
             usa("editar_codigo", ruta="estilo.css", despues="body { color: #222 }\n"),
             usa("editar_codigo", ruta="menu.js", despues="const menu = ['muzza'];\n"), largo])
@@ -106,12 +111,116 @@ class DesdeCero(unittest.TestCase):
         self.assertTrue(de_proyectos._sintaxis(Path("x.html"), "<html>\n<script>\nlet a = ;\n</script></html>").startswith("línea 3"))
 
 
+class LoPrueba(EnDocumentos):
+    """Lo que programa se abre o se corre antes de decir que está."""
+    ROTA = "<!DOCTYPE html><html lang='es'><body><button onclick='jugar()'>Jugar</button><script>function jugar() { empezar(); }</script></body></html>"
+    SANA = ROTA.replace("empezar();", "document.title = 'va';")
+
+    def _pagina(self, *guion):
+        e = Laboratorio(guion=[usa("cambiar_proyecto", accion="crear", proyecto="Naves"), *guion])
+        self.addCleanup(e.navegador.cerrar)
+        return e, e.decir("Haceme un juego de naves")
+
+    def test_la_prueba_la_corrige_y_recien_ahi_contesta(self):
+        fin = "Hice un juego de naves completo en un solo archivo. Se abre con doble clic en index.html y se juega con las flechas."
+        e, t = self._pagina(usa("editar_codigo", ruta="index.html", despues=self.ROTA), "Listo, ya está el juego de naves andando.",
+                            usa("editar_codigo", ruta="index.html", antes="empezar();", despues="document.title = 'va';"), fin)
+        self.assertEqual([(h.nombre, h.ok) for h in t.acciones], [("cambiar_proyecto", True), ("editar_codigo", True), ("probar_pagina", False), ("editar_codigo", True), ("probar_pagina", True)], t.acciones)
+        self.assertIn("empezar is not defined", t.acciones[2].texto)
+        self.assertEqual((t.estado, t.respuesta), ("hecho", fin))
+
+    def test_si_no_logra_que_ande_lo_dice(self):
+        vueltas = [x for n in range(3) for x in (usa("editar_codigo", ruta="index.html", despues=self.ROTA + "\n" * n), "Listo, ya anda todo.")]
+        _, t = self._pagina(*vueltas)
+        self.assertEqual(sum(h.nombre == "probar_pagina" for h in t.acciones), 3)
+        self.assertEqual(t.estado, "parcial")
+        self.assertIn("todavía falla", t.respuesta)
+        self.assertIn("empezar is not defined", t.respuesta)
+
+    def test_el_ejemplo_sale_de_lo_que_pidio(self):
+        """25/12: el ejemplo de siempre era «Gastos/gastos.py», y el modelo chico escribió ahí una viborita."""
+        for pedido, va in (("Haceme un juego de la viborita", "viborita/index.html"), ("Hazme un tetris en Python", "tetris/tetris.py"), ("Haceme un programa en C# que sume", "programa/programa.cs"),
+                           ("Haceme una página web para una pizzería", "pagina-web/index.html"), ("Haceme un script que ordene mis fotos", "script/script.py"), ("sigue", "")):
+            self.assertEqual(oficio.donde_iria(pedido), va, pedido)
+
+    def test_dice_el_nombre_del_archivo_que_hizo(self):
+        from cerebro import verificacion
+        from cerebro.ejecutor import Hecho
+        t = Trabajo("Haceme un juego de la viborita")
+        t.acciones = [Hecho("", "editar_codigo", "", True, True, "Creé viborita.html, 300 líneas", argumentos={"ruta": "viborita.html"})]
+        self.assertEqual(verificacion._con_su_nombre("El juego está en index.html.", t), "El juego está en viborita.html.")
+        for queda in ("Abre viborita.html con doble clic.", "Si lo subes a tu sitio, llámalo index.html.", "Usa a.js."):
+            self.assertEqual(verificacion._con_su_nombre(queda, t), queda)
+
+    def test_manda_a_correr_lo_nuevo_y_no_lo_que_ya_estaba(self):
+        fin = "Hice un programa que muestra el total de tus gastos. Se usa desde una terminal, con python gastos.py."
+        e = Laboratorio(guion=[usa("cambiar_proyecto", accion="crear", proyecto="Gastos"), usa("editar_codigo", ruta="gastos.py", despues="print(1 + 1)\n"), "Listo.", usa("ejecutar_comando", comando="python gastos.py"), fin])
+        t = e.decir("Haceme un programa en Python que sume mis gastos")
+        self.assertIn("ejecutar_comando", [h.nombre for h in t.acciones])
+        self.assertEqual(t.respuesta, fin)
+
+
+class Encierro(unittest.TestCase):
+    """La página que se prueba es código que nadie miró."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.navegador = Navegador(CASA / "navegador-prueba")
+        cls.addClassCleanup(cls.navegador.cerrar)
+
+    def ver(self, html, **otros):
+        base = CASA / f"pagina-{time.time_ns():x}" / "suya"
+        base.mkdir(parents=True)
+        (base.parent / "secreto.txt").write_text("no", "utf-8")
+        (base / "index.html").write_text(f"<!DOCTYPE html><meta charset='utf-8'><body>{html}</body>", "utf-8")
+        for nombre, texto in otros.items():
+            (base / nombre.replace("_", ".")).write_text(texto, "utf-8")
+        return prueba.probar(self.navegador, base, base / "index.html")
+
+    def test_lo_que_anda(self):
+        v = self.ver("<h1>Hola</h1><button>Uno</button><script src='a.js'></script><canvas></canvas>", a_js="localStorage.setItem('x', 1); document.title = localStorage.getItem('x');")
+        self.assertTrue(v.bien, v)
+        self.assertEqual(v.botones, ["Uno"])
+
+    def test_dice_que_falla_y_donde(self):
+        v = self.ver("<p>x</p><script src='a.js'></script><img src='falta.png'>", a_js="let a = 1;\nnoExiste(a);\n")
+        self.assertEqual((v.errores, v.faltan), (["línea 2 de a.js: ReferenceError: noExiste is not defined"], ["falta.png"]))
+        self.assertTrue(self.ver("<script>let a = 1;</script>").vacia)
+        self.assertTrue(self.ver("<p>x</p><script type='module' src='a.js'></script>", a_js="").con_modulos)
+
+    def test_un_juego_que_se_pierde_solo(self):
+        """25/12: el modelo chico hizo una viborita que avanzaba un casillero por cuadro. No daba errores, y no se podía jugar."""
+        juego = """<button onclick="jugar()">Jugar</button><p id="m"></p><canvas id="c"></canvas><script>
+            let x, antes; function jugar() { x = 5; antes = 0; requestAnimationFrame(paso); }
+            function paso(t) { if (CADA) { if (t - antes >= 120) { antes = t; x++; } } else x++; if (x < 20) return requestAnimationFrame(paso); FIN }
+            </script>"""
+        for fin in ("m.textContent = 'Perdiste';", "c.getContext('2d').fillText('GAME OVER', 10, 10);"):
+            self.assertTrue(self.ver(juego.replace("CADA", "false").replace("FIN", fin)).fugaz, fin)
+            self.assertTrue(self.ver(juego.replace("CADA", "true").replace("FIN", fin)).bien, fin)
+
+    def test_no_sale_de_su_carpeta_ni_a_internet(self):
+        v = self.ver("<p id='x'>x</p><script src='a.js'></script><script src='https://sitio.example/lib.js'></script>", a_js="""
+            window.pruebas = [];
+            for (const u of ["/../secreto.txt", "/%2e%2e/secreto.txt", "/..%5csecreto.txt", "https://sitio.example/x", "http://127.0.0.1:11434/api/tags", "file:///C:/Windows/win.ini"])
+              fetch(u).then(r => r.ok && console.error("ENTRÓ " + u), () => {});
+            if (window.open("https://sitio.example/")) console.error("ENTRÓ ventana");
+            try { new WebSocket("wss://sitio.example/").onopen = () => console.error("ENTRÓ ws"); } catch {}
+        """)
+        self.assertEqual([x for x in v.errores if "ENTRÓ" in x], [])
+        self.assertIn("sitio.example", v.fuera)
+
+    def test_la_que_se_cuelga(self):
+        with mock.patch.object(prueba, "_ESPERA", 3):
+            self.assertTrue(self.ver("<p>x</p><script>onload = () => { while (true) {} }</script>").colgada)
+        self.assertTrue(self.ver("<p>sigue andando</p>").bien)  # y no deja trabado al navegador
+
+
 class SinProyecto(DesdeCero):
     """Sin ningún proyecto, y aunque elija la herramienta de al lado, lo que arma queda en sus archivos."""
 
     def test_crear_archivo_tambien_sirve_para_codigo(self):
         largo = "Hice un programa que anota tus gastos en un archivo y te dice el total. Se usa desde una terminal, con python gastos.py."
-        e = Laboratorio(guion=[usa("crear_archivo", ruta="gastos.py", contenido="total = 0\nprint(total)\n"), usa("editar_codigo", ruta="datos.json", despues="{}"), largo])
+        e = Laboratorio(guion=[usa("crear_archivo", ruta="gastos.py", contenido="total = float(input())\nprint(total)\n"), usa("editar_codigo", ruta="datos.json", despues="{}"), largo])
         t = e.decir("Haceme un programa en Python para anotar mis gastos y ver el total")
         base = self.documentos / "Proyectos" / "gastos"
         self.assertEqual(sorted(p.name for p in base.iterdir()), ["datos.json", "gastos.py"], t.acciones)
@@ -193,7 +302,7 @@ class SinProyecto(DesdeCero):
                 self.assertLess(len(e.modelo.pedidos), 20)
 
     def test_si_falta_uno_lo_dice(self):
-        e = Laboratorio(guion=[usa("cambiar_proyecto", accion="crear", proyecto="Bar"), usa("editar_codigo", ruta="index.html", despues='<!DOCTYPE html>\n<html lang="es"><body><script src="menu.js"></script></body></html>'),
+        e = Laboratorio(guion=[usa("cambiar_proyecto", accion="crear", proyecto="Bar"), usa("editar_codigo", ruta="index.html", despues='<!DOCTYPE html>\n<html lang="es"><body><h1>Pizzería</h1><script src="menu.js"></script></body></html>'),
                                *[lambda p: "{" if p.esquema else "Hice la página del bar, con su menú."] * 40])
         t = e.decir("Haceme una página web para un bar")
         self.assertIn("falta crear menu.js", t.respuesta)

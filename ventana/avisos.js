@@ -1,6 +1,6 @@
 // Las tarjetas de arriba a la derecha: recordatorios, lo que terminó por su cuenta, descargas en curso y problemas.
 
-import {$, al, api, avisar, boton, conFormato, el, frase, gustos, icono, intentar, peso, quitar} from "./nucleo.js";
+import {$, al, api, avisar, boton, conFormato, el, frase, gustos, icono, intentar, mayuscula, peso, quitar} from "./nucleo.js";
 import {estado, fila, lista} from "./piezas.js";
 
 /** Se queda hasta que el usuario la cierre. */
@@ -8,6 +8,12 @@ export function tarjeta(dibujo, titulo, cuerpo, botones, datos = {role: "status"
   const t = el("div.aviso.fijo", datos, el("header", {}, icono(dibujo), el("strong", {}, titulo)), el("div", {}, cuerpo), el("div.botones", {}, botones));
   $("avisos").prepend(t);
   return t;
+}
+
+/** Una versión nueva. Se instala solo con ese clic. */
+export function ofrecerVersion(r) {
+  const t = tarjeta("info", `Hay una versión nueva: ${r.version}`, conFormato(mayuscula(r.notas || "")),
+    [boton("Actualizar", () => { intentar("actualizar_instalar"); quitar(t); }, {}, "boton fuerte"), boton("Ahora no", () => quitar(t))]);
 }
 
 const reloj = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
@@ -30,6 +36,8 @@ export function conectarAvisos(datos, voz, paneles) {
     const t = tarjeta("ojo", e.titulo, e.texto, [e.panel && ver(e.panel, e.vista, () => quitar(t)), boton("Listo", () => quitar(t))].filter(Boolean));
     voz.campana(660, 520);
   });
+
+  al("version_nueva", ofrecerVersion);
 
   al("habito", e => {  // algo que pide siempre a la misma hora
     const contestar = async acepta => {
@@ -77,10 +85,21 @@ export function conectarAvisos(datos, voz, paneles) {
     hablar(e.estado === "hecho" ? `Terminé esto: ${e.pedido}.` : `Esto no salió del todo: ${e.pedido}.`);
   });
 
+  /** Un encargo que se cortó al cerrarse ORION no sigue solo: lo decide el usuario. */
+  function aMedias(x) {
+    const decidir = accion => async () => { if (await intentar("mision", {id: x.id, accion}) === null) return; quitar(t); misiones.delete(t); if (!misiones.size) intentar("vistos"); };
+    const t = tarjeta("ojo", "Quedó a medias", [el("span", {}, x.pedido.length > 160 ? `${x.pedido.slice(0, 160)}…` : x.pedido), el("small", {}, "Se cerró ORION mientras lo hacía. ¿Sigo desde donde quedé?")],
+      [boton("Seguir", decidir("seguir"), {}, "boton fuerte"), boton("Dejarlo así", decidir("cancelar")), ver("tareas", "misiones", quitarlas)]);
+    misiones.add(t);
+  }
+
   /** Lo que pasó mientras el usuario no estaba, junto y sin repetir las tarjetas sueltas. */
-  function resumen(titulo, trabajos) {
-    if (!trabajos.length || paneles.id === "tareas") return;
+  function resumen(titulo, todos) {
+    if (!todos.length || paneles.id === "tareas") return;
     quitarlas();
+    const trabajos = todos.filter(x => !x.cortado);
+    for (const x of todos.filter(x => x.cortado).slice(-3)) aMedias(x);
+    if (!trabajos.length) return;
     mostrar(titulo, [lista(trabajos.slice(-4).map(x => { const f = fila(x.pedido); f.append(estado(x.estado)); return f; })), trabajos.length > 4 && el("small", {}, `y ${trabajos.length - 4} más`)], "reloj",
       trabajos.some(x => ["mision", "estudio"].includes(x.origen)) ? "misiones" : "historial");
   }

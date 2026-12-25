@@ -1,5 +1,6 @@
 """El único camino por el que ORION actúa: valida, pide permiso, ejecuta, comprueba y registra."""
 
+import itertools
 import json
 import logging
 import re
@@ -20,6 +21,8 @@ from seguridad.permisos import BLOQUEADA, CATEGORIAS, PREGUNTAR, Bloqueo
 from windows import credenciales
 
 _HACE_MUCHO = 600  # segundos: después, abrir de nuevo un programa que ya había abierto no es repetir
+_POR_LO_MISMO = 3    # con otros datos, y siempre el mismo motivo
+_YA_VARIAS = "Error: ya lo intentaste "
 _CAMBIAN_LA_PC = {"instalar_programa", "descargar_archivo", "abrir_instalador", "cambiar_registro", "consola", "instalar_modelo", "desinstalar_programa", "actualizar_windows", "liberar_espacio", "instalar_skill", "conectar_servicio"}
 
 
@@ -98,7 +101,7 @@ _CLASES = {c: re.compile(es) for c, es in {
     "anota": "agregar_|planear_|guardar_nota|crear_(?:recordatorio|mision|rutina)|programar_",
     "recuerda": "buscar_recuerdos|recordar_|corregir_recuerdo|ver_guardado",
     "crea": "crear_(?!herramienta)|correr_programa",
-    "programa": "crear_herramienta|editar_codigo",
+    "programa": "crear_herramienta|editar_codigo|probar_pagina",
     "dibuja": "hacer_|preparar_imagenes|editar_imagen",
     "instala": "instalar_|abrir_instalador|preparar_programas|actualizar_windows",
     "descarga": "descargar_",
@@ -216,6 +219,10 @@ class Ejecutor:
         trabajo.emitir("fallo", texto=accion, motivo=motivo)
         return _No(f"{motivo}. No lo intentes de otra forma: explícaselo al usuario", False, impedido=True)
 
+    def libre(self):
+        """Si el usuario eligió «Sin límites»: no quiere que lo frenen para mirar."""
+        return bool(self._permisos.libre())
+
     def preguntar(self, texto, vista, trabajo):
         """Una pregunta de sí o no de una rutina o una misión. Si nadie contesta, queda en pausa."""
         contesto = self._permisos.preguntar(texto, vista, trabajo)
@@ -311,6 +318,11 @@ class Ejecutor:
         if fallas >= 2:
             return Resultado("Error: esto ya falló dos veces igual. Prueba otra forma o cuéntale al "
                              "usuario qué pasó.", ok=False)
+        # Lo mismo con otros datos, uno tras otro y siempre por el mismo motivo: tampoco avanza.
+        seguidas = list(itertools.takewhile(lambda x: x.nombre == h.nombre and not x.ok, reversed([x for x in ultimas if not x.texto.startswith(_YA_VARIAS)])))
+        if len(seguidas) >= _POR_LO_MISMO and len({x.texto for x in seguidas[:_POR_LO_MISMO]}) == 1:
+            return Resultado(f"{_YA_VARIAS}{len(seguidas)} veces con datos distintos y siempre falla por lo mismo: {seguidas[0].texto}. No sigas "
+                             "probando: mira primero qué hay de verdad, o cuéntale al usuario.", ok=False)
         if buenos and not h.lee and not h.repetible and time.monotonic() - buenos[-1].momento < _HACE_MUCHO:
             primera = next(x for x in trabajo.acciones if x.clave == clave and x.ok)
             return Resultado(f"Eso ya está hecho en este pedido, no lo repetí: {primera.texto}")

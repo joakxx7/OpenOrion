@@ -160,7 +160,7 @@ class Misiones(Base):
         otro = Laboratorio(guion=[], carpeta=lab.carpeta)
         self.assertEqual(otro.trabajos.uno(charla)["estado"], "interrumpido")  # lo que pidió hablando no se rehace solo
         self.assertEqual(hechas, [])  # nada arranca hasta que ORION termina de abrirse
-        otro.trabajos.despachar()
+        otro.trabajos.seguir(mision)
         self.assertEqual((otro.termino(mision)["estado"], hechas), ("hecho", ["tres", "cuatro"]))  # «dos» ya estaba hecho
 
     def test_si_no_se_sabe_si_se_hizo_pregunta(self):
@@ -175,7 +175,7 @@ class Misiones(Base):
                 t.id = id
                 lab.registro.empezar(t, "probar", "Probando dos", {"que": "dos"}, "automático")  # y se cortó
                 otro = Laboratorio(respuesta, guion=[], carpeta=lab.carpeta)
-                otro.trabajos.despachar()
+                otro.trabajos.seguir(id)
                 self.assertEqual((otro.termino(id)["estado"], hechas), ("hecho", espera))
                 self.assertIn("no sé si llegó", otro.preguntas[0]["vista"][0])
 

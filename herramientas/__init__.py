@@ -31,7 +31,7 @@ TITULOS = {
     "crear_archivo": "Crear un archivo", "crear_carpeta": "Crear una carpeta", "cambiar_archivo": "Cambiar un archivo",
     "organizar_archivos": "Mover o copiar archivos", "ordenar_carpeta": "Ordenar una carpeta", "borrar_archivos": "Mandar archivos a la Papelera",
     "ver_proyecto": "Ver un proyecto", "cambiar_proyecto": "Actualizar los datos de un proyecto", "buscar_codigo": "Buscar en el código",
-    "leer_codigo": "Leer código", "consultar_guia": "Repasar cómo se hace", "editar_codigo": "Cambiar código", "ejecutar_comando": "Ejecutar un comando de un proyecto",
+    "leer_codigo": "Leer código", "consultar_guia": "Repasar cómo se hace", "editar_codigo": "Cambiar código", "probar_pagina": "Probar una página", "ejecutar_comando": "Ejecutar un comando de un proyecto",
     "detener_comando": "Detener un comando", "respaldar_proyecto": "Hacer una copia de un proyecto",
     "agregar_tarea": "Anotar una tarea", "guardar_nota": "Guardar una nota", "crear_recordatorio": "Crear un recordatorio",
     "programar_tarea": "Programar algo para después", "ver_guardado": "Ver la agenda y lo guardado", "quitar_guardado": "Marcar como hecho o quitar de la agenda",

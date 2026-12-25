@@ -5,6 +5,7 @@ import re
 import threading
 import time
 
+import actualizar
 import herramientas
 import propio
 import red
@@ -31,7 +32,7 @@ from cerebro.programador import Programador
 from cerebro.proyectos import Proyectos
 from cerebro.resumen import Resumen
 from cerebro.rutinas import Rutinas
-from cerebro.trabajos import AL_DEJAR_DE_JUGAR, SIN_INTERNET, Trabajos
+from cerebro.trabajos import AL_DEJAR_DE_JUGAR, CORTADO, SIN_INTERNET, Trabajos
 from conectores import Conectores
 from creador import Creador
 from cuaderno import Cuaderno
@@ -120,6 +121,7 @@ class Orion:
         self.gaming.al_cambiar(self.boca.reducir)
         self.mediciones = Mediciones(self.memoria, carpeta, self.gaming)
         self.guardia = Guardia(self.memoria, self.ajustes, self.gaming, avisar)
+        self.versiones = actualizar.Vigia(self.memoria, self.ajustes, self.gaming, avisar)
         self.extensiones = Extensiones(self.memoria, carpeta, avisar)
         self.taller = Taller(self.memoria, self.motores, carpeta, avisar)
         self.skills = self.cerebro.skills = Skills(self.memoria, self.motores, carpeta, avisar)
@@ -183,6 +185,7 @@ class Orion:
                 self.navegador.descansar()
                 self.conectores.descansar()
                 self.guardia.revisar()
+                self.versiones.revisar()
                 self.bienestar.revisar()
                 self.resumen.revisar()
                 self.lo_de_despues_de_jugar()
@@ -409,6 +412,9 @@ class Orion:
             return {"respuesta": ""}  # un «no, no» suelto cerca del micrófono no pide nada
         if datos.pop("suelto", False) and not self.rutinas.por_frase(texto) and not self.cerebro.es_para_mi(texto, decision.pregunto(ultimo.get("respuesta"))):
             return {"respuesta": "", "ajeno": True}  # alguien habla cerca del micrófono, y no con él
+        if decision.que_siga(texto) and not lejos and self.trabajos.en_pausa(CORTADO):
+            n = self.trabajos.seguir(motivo=CORTADO)
+            return {"respuesta": "Sigo con lo que quedó a medias." if n == 1 else f"Sigo con los {n} encargos que quedaron a medias."}
         if decision.que_siga(texto) and ultimo.get("pedido") and ultimo["estado"] in ("cancelado", "interrumpido"):
             texto = ultimo["pedido"]
         if decision.pide_resumen(texto):

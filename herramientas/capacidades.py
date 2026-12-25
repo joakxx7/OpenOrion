@@ -56,7 +56,7 @@ GRUPOS = {
         r"(?:pon(?:e|eme|er|me|gas)?|escuchar) (?:(?:un|el|algun) tema|(?:una|la|alguna) cancion|musica|algo|temas|canciones) de\b|escuchar a\b"),
     "programacion": _grupo(
         "proyectos de programación del usuario: leer, escribir y probar código, y correr sus comandos; y tus guías de programación y ciberseguridad",
-        "ver_proyecto cambiar_proyecto buscar_codigo leer_codigo editar_codigo ejecutar_comando detener_comando respaldar_proyecto consultar_guia",
+        "ver_proyecto cambiar_proyecto buscar_codigo leer_codigo editar_codigo probar_pagina ejecutar_comando detener_comando respaldar_proyecto consultar_guia",
         r"proyecto|codigo|program(?:ar|acion|ador|emos|es|ame)\b|funcion\b|script|python|javascript|typescript|html\b|css\b|java\b|rust\b|sql\b|bugs?\b|compil|"
         r"c\+\+|c#|\bcsharp|kotlin|\bphp\b|golang|\blua\b|\bflutter|\breact\b|\bdjango|\bflask\b|\bunity\b|\bgodot\b|arduino|\broblox\b|\bapi\b|backend|frontend|powershell|"
         r"\b(?:cre|hac|hag|haz|arm|desarroll|escrib)\w* .*\b(?:app|aplicacion|juego|bot|pagina web|sitio|calculadora|plugin|extension)\b|"

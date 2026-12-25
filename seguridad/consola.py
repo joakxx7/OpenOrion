@@ -6,6 +6,7 @@ apagan protecciones, borran el rastro o los respaldos, y las que esconden lo que
 """
 
 import base64
+import html
 import json
 import os
 import re
@@ -301,6 +302,17 @@ _DESPUES = "\n$bien=$?;if($LASTEXITCODE){exit $LASTEXITCODE};if(!$bien){exit 1}"
 
 def codificado(texto):
     return base64.b64encode((_ANTES + texto + _DESPUES).encode("utf-16-le")).decode()
+
+
+def legible(salida):
+    """Los errores de PowerShell llegan envueltos en XML, con el avance de cada barra: queda solo lo que dicen."""
+    if "#< CLIXML" not in salida:
+        return salida
+    def dicho(m):
+        letras = "".join(re.findall(r'<S S="(?:Error|Warning)">(.*?)</S>', m[0], re.DOTALL))
+        return re.sub(r"_x([0-9A-Fa-f]{4})_", lambda x: chr(int(x[1], 16)), html.unescape(letras)).replace("\r\n", "\n")
+    limpia = re.sub(r"#< CLIXML\s*(?:<Objs\b.*?(?:</Objs>|\Z))?", dicho, salida, flags=re.DOTALL)
+    return re.sub(r"\n{3,}", "\n\n", limpia).strip()
 
 
 def en_claro(codigo):

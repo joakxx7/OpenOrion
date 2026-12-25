@@ -366,10 +366,20 @@ def atendido(faltan, respuesta):
                                    and not reconoce_problemas(respuesta) and not da_por_hecho(respuesta))
 
 
+def _no_anda(trabajo):
+    """Lo primero que falla en la página que programó, si la última vez que se probó no andaba."""
+    ultima = next((h for h in reversed(trabajo.acciones) if h.nombre == "probar_pagina"), None)
+    if not ultima or ultima.ok or "La probé y falla" not in ultima.texto:
+        return ""
+    return ultima.texto.partition("\n- ")[2].split("\n")[0].strip(" .")[:200]
+
+
 def sin_contar(trabajo, dicho=""):
     """Si algo que había que hacer falló o quedó sin hacer y ORION no lo dijo, la frase que falta."""
     if trabajo.datos.get("sin_usar") and "usa los cambios" not in normal(dicho):
         return "Ojo, ese cambio está en una copia: todavía no lo uso. Dime «usá los cambios» y lo pruebo."
+    if (falla := _no_anda(trabajo)) and not reconoce_problemas(dicho):
+        return f"Ojo, la probé y todavía falla: {falla}."
     if reconoce_problemas(dicho):
         return ""
     fallas = _sin_resolver(trabajo, dicho)
@@ -394,6 +404,8 @@ def como_termino(t):
         motivo, algo = f"{faltan[0].que}: {para_el_usuario(faltan[0].nota) or 'no se hizo'}", len(faltan) < len(t.plan.pasos)
     else:
         faltan, motivo = _sin_resolver(t, t.respuesta), t.datos.get("limite", "")
+        if not faltan and not motivo and (falla := _no_anda(t)):
+            return "parcial", f"la probé y todavía falla: {falla}"
         if not faltan and not motivo:
             if t.acciones and not any(h.ok or h.interno and pregunta(t.respuesta) for h in t.acciones):
                 return "falló", _por_que(t.acciones)
@@ -408,10 +420,23 @@ def como_termino(t):
     return "parcial" if algo else "falló", motivo
 
 
+def _con_su_nombre(frase, trabajo):
+    """«Está en index.html», cuando el único archivo que hizo se llama viborita.html: se dice el que es."""
+    hechos = {re.split(r"[\\/]", str(h.argumentos.get("ruta") or ""))[-1] for h in trabajo.acciones if h.ok and h.nombre in ("editar_codigo", "crear_archivo")}
+    suyo = hechos.pop() if len(hechos) == 1 else ""
+    if "." not in suyo or re.search(r"\b(?:llam|nombr|renombr)", normal(frase)):
+        return frase
+    vistos = normal(" ".join([trabajo.pedido, *(f"{h.argumentos} {h.texto}" for h in trabajo.acciones if h.ok)]))
+    return re.sub(rf"(?<![\w./\\-])[\w-]+{re.escape(suyo[suyo.rindex('.'):])}\b", lambda m: m[0] if normal(m[0]) in vistos else suyo, frase)
+
+
 def comienzo(frase):
     """Cómo empieza: sus dos primeras palabras. «Vos querés» y «vos cerraste» son el mismo comienzo."""
     dos = re.findall(r"\w+", normal(frase))[:2]
     return dos[0] if dos and dos[0] in ("vos", "usted") else " ".join(dos)
+
+
+_TODO_BIEN = re.compile(r"\b(?:sali(?:o|eron)|quedo|quedaron|esta|fue|anduvo)\b(?: \w+){0,2} (?:bien|perfect\w+|complet\w+|sin problemas|a la perfeccion|con exito|exitos\w+)\b|\bcomplete tod\w+|\btodo listo\b|\bcon exito\b|\bexitosamente\b|\bpedido (?:cumplido|completado|terminado)\b")
 
 
 class Dicho:
@@ -437,6 +462,7 @@ class Dicho:
         self.dichas = frozenset()  # oraciones con las que hace poco contestó otra cosa
         self.arranques = frozenset()  # cómo empezó varias de las últimas respuestas
         self.repetida = False  # acaba de decir una de esas
+        self.a_medias = False  # ya contó que algo no salió: «¡salió todo bien!» no se dice
         self._pensando = False
 
     @property
@@ -533,6 +559,7 @@ class Dicho:
         if not self.texto and not self._espera:
             limpia = self._sin_vueltas(limpia)
         limpia = _DEL_USUARIO.sub(lambda m: ("Tu" if m[0][0].isupper() else "tu") + "s" * bool(m["varios"]) + " " + m["que"], limpia)
+        limpia = _con_su_nombre(limpia, self._trabajo)
         limpia = self._al_usuario(limpia)  # antes de revisar si miente: «entré en Ajustes» es un paso mal dicho
         self._pensando = bool(_PIENSA.search(limpia) or self._pensando and _SIGUE_PENSANDO.search(limpia))
         if self._pensando or self.texto and not _ARRANQUE.sub("", limpia):  # «Entiendo.» en el medio tampoco dice nada
@@ -544,6 +571,8 @@ class Dicho:
         if hizo and decision.ordena(self._trabajo.pedido):
             limpia = en_primera(limpia)
         llana = _ENFASIS.sub("", limpia)  # se revisa lo que dice, sin las negritas
+        if self.a_medias and _TODO_BIEN.search(normal(llana)):
+            return self._separar(separa)
         if self.texto and (self._trabajo.acciones or _quiere_pasos(self._trabajo.pedido)) and self._no_agrega(llana):
             return self._separar(separa)
         self.repetida = self.repetida or self._ya_dicha(llana, hizo)

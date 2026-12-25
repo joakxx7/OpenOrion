@@ -698,6 +698,19 @@ class Nube(ConSitio):
         self.assertEqual(self.decir("y contame algo de Marte", "prueba").respuesta, "Otra vez yo.")  # hace poco no podía: prueba una sola vez, y no repite el aviso
         self.assertEqual(len(self.pedidos("/chat/completions")), 3)
 
+    def test_sin_saldo_tambien_sigue_el_de_esta_pc(self):
+        """25/12: Gemini se quedó sin saldo y cada pedido terminaba en un error."""
+        self.una_nube()
+        self.respuestas += [en_json({"error": {"message": "Your prepayment credits are depleted."}}, 429), en_lineas({"message": {"content": "Acá sigo yo."}}, {"done": True})]
+        t = self.decir("contame algo de la Luna", "prueba")
+        self.assertEqual(t.estado, "hecho", t.respuesta)
+        self.assertTrue(t.respuesta.startswith("Acá sigo yo."), t.respuesta)
+        self.assertIn("se quedó sin saldo: te contesté con el modelo de esta PC", t.respuesta)
+        self.assertEqual(len(self.pedidos("/chat/completions")), 1)  # insistir no lo arregla
+        self.respuestas += [en_json({"error": {"message": "You exceeded your current quota, please check your plan and billing details."}}, 429), en_lineas({"message": {"content": "Otra."}}, {"done": True})]
+        self.lab.cerebro._avise_relevo = -1e9
+        self.assertIn("al límite de uso", self.decir("y contame algo de Marte", "prueba").respuesta)  # ir muy seguido no es quedarse sin saldo
+
     def test_no_le_manda_todas_las_herramientas(self):
         self.una_nube()
         self.respuestas.append(de_openai("Hola."))

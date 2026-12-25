@@ -24,7 +24,9 @@ from herramientas.base import FallaAjena, MalPedido, Resultado, entero, herramie
 from memoria import normal
 from seguridad import comandos
 from seguridad.permisos import Alcance
+from red import SinRed
 from seguridad.registro import reversion
+from web import prueba
 from windows import carpetas, equipo, hijos
 
 _MAXIMO = 2 * 2**20
@@ -598,6 +600,37 @@ def editar_codigo(ruta, despues, antes=""):
         t.datos.update(sin_usar=True, a_medias="empezar a usarlo: llama a mi_codigo con «usar cambios»")
         dicho += ". Está solo en la copia: cuando no quede nada por cambiar, llama a mi_codigo con «usar cambios»"
     return Resultado(dicho, _abrir(donde)[0] == nuevo and not (error and not roto), deshacer)
+
+
+@herramienta("Probando {ruta}",
+             "Abre una página o un juego .html de un proyecto en un navegador oculto y sin internet, aprieta sus botones y dice qué errores da. Úsala después de escribirla o cambiarla.",
+             _categoria_lectura, lee=True, repetible=True, requiere=_hay, alcance=lambda ruta: _alcance(ruta), ruta=texto("La página, por ejemplo index.html"))
+def probar_pagina(ruta):
+    p, donde = _ubicar(ruta)
+    if donde.is_dir():
+        donde = donde / "index.html"
+    if donde.suffix.lower() not in (".html", ".htm") or not donde.is_file():
+        raise ValueError(f"{donde.name} no es una página que se pueda abrir. Un programa se prueba con ejecutar_comando")
+    try:
+        v = prueba.probar(servicios.navegador, Path(p["carpeta"]), donde, trabajo())
+    except (SinRed, RuntimeError, OSError) as e:
+        return Resultado(f"No la pude probar: {e}. Si lo cuentas, di que no está probada", None, ajeno=f"la página {donde.name}")
+    trabajo().datos["probada"] = v.bien and not v.fuera
+    if v.fuera and not (v.colgada or v.con_modulos or v.faltan):  # sin lo que trae de internet falla sola: esos errores no dicen nada
+        return Resultado(f"No la pude probar entera: usa cosas de internet ({', '.join(v.fuera)}) y acá se abre sin conexión. Si puede andar sin eso, mejor; si no, di que hace falta internet", None, ajeno=f"la página {donde.name}")
+    mal = [f"No existe {x}, y la página lo usa" for x in v.faltan[:5]] + v.errores[:6]
+    if v.con_modulos:
+        mal.append("Carga su código con type=\"module\" desde otro archivo: con doble clic el navegador no lo deja. Usa <script src> común, o ponlo todo en la página")
+    if v.fugaz:
+        mal.append("El juego se pierde solo en menos de un segundo, sin tocar nada: así no se puede jugar. Seguro da un paso por cada cuadro: que lo dé según el tiempo, uno cada 120 ms más o menos")
+    if v.colgada:
+        mal.append("Se queda colgada: algo da vueltas sin terminar nunca")
+    elif v.vacia:
+        mal.append("Se abre y no se ve nada")
+    toque = f" Apreté {', '.join(f'«{x}»' for x in v.botones)}." if v.botones else ""
+    if mal:
+        return Resultado(f"La probé y falla:\n- " + "\n- ".join(mal) + f"\n{toque}".rstrip(), True, ajeno=f"la página {donde.name}", ok=False)
+    return Resultado(f"La abrí y no dio errores.{toque} Eso no prueba que el juego o las cuentas estén bien, solo que carga y responde", True, ajeno=f"la página {donde.name}")
 
 
 # ---------- Ejecutar comandos ----------

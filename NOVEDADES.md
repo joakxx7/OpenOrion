@@ -2,6 +2,21 @@
 
 Lo que cambió en cada versión. Esta lista también la muestran el instalador y el aviso de actualización.
 
+## 3.5.9
+
+- **La bola es nueva.** Un núcleo con rayos, partículas y anillos que cambia según lo que hace: escucha, piensa, habla, programa, pide permiso o termina. Sigue el mouse, la puedes girar arrastrándola, y si la PC anda justa baja sola la calidad.
+- **Prueba lo que programa.** Abre la página o el juego que hizo en un navegador aparte y sin internet, toca algunos botones y mira si falla, o si el juego se pierde solo apenas empieza. Si encuentra un error lo corrige y vuelve a probar, y si no lo consigue te lo dice.
+- **Te muestra el plan antes de un encargo largo.** Con cuatro pasos o más ves qué va a hacer y empieza con tu clic. Se apaga en *Permisos*.
+- **Deshacer un encargo entero** con un botón, en *Tareas*. Lo que no se pueda volver atrás, te lo dice.
+- **Primero lo que no salió.** Si un encargo quedó a medias, empieza por contarte qué faltó y por qué.
+- Si la PC se reinició en medio de un encargo, te pregunta antes de seguirlo.
+- **Te avisa cuando hay una versión nueva** y la instalas con un clic. Mira una vez por día y no manda ningún dato tuyo. Se apaga en *Ajustes → Versión y actualizaciones*.
+- Puedes elegir un modelo más capaz solo para programar y para los encargos, y dejar el rápido para charlar.
+- Si tu IA de internet se queda sin saldo, sigue con el modelo de tu PC y te avisa. Antes cada pedido terminaba en un error.
+- Los errores de PowerShell se leen: antes llegaban envueltos en un código ilegible. Y si algo falla tres veces por lo mismo, deja de insistir y te cuenta.
+- Los modelos chicos ya no guardan tu programa con el nombre de otro, y al terminar te dice cómo se llama el archivo de verdad.
+- El saludo también te dice «señor» o «señora», si lo elegiste.
+
 ## 3.5.8
 
 - **No olvida nada tuyo sin tu clic.** En un encargo largo podía quitar recuerdos por su cuenta. Ahora olvidar uno espera siempre tu clic, también con «Sin límites». De la agenda quita sin preguntar solo lo que le pediste quitar o lo que nombraste al contar que ya lo hiciste.

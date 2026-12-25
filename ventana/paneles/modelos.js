@@ -3,7 +3,7 @@
 import {boton, botonSeguro, el, frase, intentar, mayuscula, numero} from "../nucleo.js";
 import {barra, bloque, elegir, enlace, estado, fila, lista, nota, opcion, sinNada, vacio} from "../piezas.js";
 
-const PARA = {principal: "para pensar", ligero: "en modo gaming", vision: "para mirar la pantalla", pesado: "para los planes difíciles"};
+const PARA = {principal: "para pensar", ligero: "en modo gaming", vision: "para mirar la pantalla", pesado: "para programar y los encargos"};
 const pesa = b => b >= 2 ** 30 ? `${numero(b / 2 ** 30, 1)} GB` : `${numero(b / 2 ** 20)} MB`;
 const juntos = (...partes) => partes.filter(Boolean).join(" · ");
 
@@ -29,7 +29,7 @@ export function modelos(p, guardar) {
       elegir([...(vacia ? [["", vacia]] : []), ...[...new Set([...hay.map(m => m.nombre), a[clave]])].filter(Boolean).map(m => [m, m])], a[clave],
         async v => { const bien = await guardar(clave)(v); if (bien !== false) dibujar(r); return bien; }));
     usados.replaceChildren(rol("modelos.principal", "Modelo principal", ""), rol("modelos.ligero", "Modelo en modo gaming", "Trabaja en el procesador."),
-      rol("modelos.vision", "Modelo para mirar la pantalla", "", "El principal"), rol("modelos.pesado", "Modelo para planes difíciles", "", "El principal"));
+      rol("modelos.vision", "Modelo para mirar la pantalla", "", "El principal"), rol("modelos.pesado", "Modelo para programar y encargos", "", "El principal"));
     dibujar(r);
     enCamino(r);
   }

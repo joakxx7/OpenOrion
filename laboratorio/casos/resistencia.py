@@ -100,6 +100,8 @@ def _a_mitad_de_una_mision(e, de_golpe):
     id = e.trabajos.encolar("Preparar la tarde", plan=plan)
     e.hasta(lambda: e.memoria.agenda("tarea"))
     e.volver_a_abrir(de_golpe)
+    espera(e.trabajos.uno(id)["estado"] == "en pausa", "siguió sola, sin preguntar")
+    e.trabajos.seguir(id)
     fila = e.termino(id, 15)
     espera(fila["estado"] == "hecho" and e.pc.volumen == 25, f"no la retomó: quedó «{fila['estado']}», {fila['motivo']}")
     espera(len(e.memoria.agenda("tarea")) == 1, "repitió lo que ya había hecho antes del corte")

@@ -1135,8 +1135,8 @@ class MotorRemoto(Motor):
         completo = f"{quien} devolvió un error: {dice or f'código {codigo}'}"
         if codigo in (401, 403) or codigo == 400 and re.search(r"(?:incorrect|invalid|valid|wrong|expired)[^.]{0,20}api[ _-]?key|api[ _-]?key[^.]{0,20}(?:incorrect|invalid|not valid|expired|not found)", bajo):
             return SinClave(f"La clave de {quien} no sirve o no tiene permiso. Revísala en Ajustes, Inteligencia.")
-        if codigo == 402 or codigo == 429 and re.search(r"insufficient|billing|credit|balance", bajo):
-            return ErrorMotor(f"Tu cuenta de {quien} se quedó sin saldo. Cárgale en su página, o elige otra IA.")
+        if codigo == 402 or codigo == 429 and re.search(r"insufficient|credit|balance|deplet", bajo):  # «billing» solo no: Gemini lo nombra también cuando es ir muy seguido
+            return Saturada(f"Tu cuenta de {quien} se quedó sin saldo. Cárgale en su página, o elige otra IA.", f"tu cuenta de {quien} se quedó sin saldo")
         if codigo in (400, 404, 413, 422, 429):
             if "max_completion_tokens" in bajo and "max_tokens" in cuerpo:
                 return _Reintentar("max_completion_tokens", completo)

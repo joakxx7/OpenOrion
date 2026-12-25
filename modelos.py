@@ -32,7 +32,7 @@ from web.catalogos import AQUI_MISMO, OLLAMA
 from windows import energia, entrada, equipo
 
 # Para qué puede usar cada uno, y cómo se dice.
-PAPELES = {"principal": "para pensar", "ligero": "en modo gaming", "vision": "para mirar la pantalla", "pesado": "para los planes difíciles"}
+PAPELES = {"principal": "para pensar", "ligero": "en modo gaming", "vision": "para mirar la pantalla", "pesado": "para programar y los encargos"}
 COMPARAR = "comparar"    # en lugar de un papel: probarlo contra el de ahora, y quedarse con el que ande mejor
 _INSISTIR = 90           # segundos antes de volver a probar, si se cortó internet
 _CADA = 7                # días entre una búsqueda y otra de algo mejor, por su cuenta

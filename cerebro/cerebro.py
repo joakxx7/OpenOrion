@@ -317,6 +317,8 @@ class Cerebro:
                     herramientas = self._herramientas(motor, reducido, grupos)
                     c = Charla(t, motor, self._sistema(motor), herramientas, [*self._historial(motor), turno[0]], fijas=capacidades.fijas(herramientas),
                                pensar=self._conviene_pensar(t.pedido) and not reducido)
+                    if motor.local and not reducido and self._ajustes["modelos.pesado"] and (t.origen == "mision" or "programacion" in grupos and decision.ordena(t.pedido)):
+                        c.rol = "pesado"  # programar y los encargos: ahí un modelo chico se equivoca de más
                     if not motor.local and not self._motores.local.suspendido:
                         aca = self._motores.local
                         c.relevo = lambda: (aca, self._sistema(aca), self._herramientas(aca, aca.reducido, grupos))
@@ -325,13 +327,15 @@ class Cerebro:
                 hecha.extend((c, len(c.mensajes)))
             return hecha[0]
 
-        plan = t.plan
+        plan, nuevo = t.plan, not t.plan
         if not plan and not reducido and (t.origen == "mision" or decision.necesita_plan(t.pedido)):
             c = charla()
             c.rol = "pesado" if motor.local and self._ajustes["modelos.pesado"] else c.rol
             plan = self._planificador.armar(c)
         if not plan and t.origen == "mision":  # aunque sea de un paso, tiene que poder pausarse y retomarse
             plan = Plan(t.pedido, [Paso(t.pedido)])
+        if plan and nuevo and t.origen == "mision" and self._ajustes["encargos.mostrar_plan"]:
+            self._planificador.mostrar_antes(plan, t)
         if plan:
             self._planificador.cumplir(plan, t, dicho, charla)
         else:

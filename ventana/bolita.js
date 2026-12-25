@@ -19,6 +19,8 @@ class Chico extends Orbe {
   ritmo() { return 0; }
   vestir(ajustes) { super.vestir({...ajustes, "circulo.estilo": "constelacion"}); }   // en chico, solo el color
   placa() {}
+  get sinLienzos() { return true; }   // la bolita ya tiene su vidrio, su nebulosa y sus chispas
+  set sinLienzos(_) {}
 }
 
 /** Un resorte: llega a su lugar pasándose un poco, como una ventana que salta. */

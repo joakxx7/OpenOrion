@@ -33,6 +33,7 @@ _FIJAS = [
     (r"(desactiva|saca|apaga|sali del?|quita)( el)? modo (gaming|juego|gamer)", "modo_gaming", "desactivar"),
     (r"modo (gaming|juego|gamer) automatico", "modo_gaming", "automatico"),
     (r"(deshace(lo)?|deshacer|volve atras)( lo ultimo| eso)?", "deshacer_ultimo", None),
+    (r"(deshace|deshacer|volve atras)(me)? todo( (lo que|eso que) (hiciste|acabas de hacer)| lo ultimo| eso)?", "deshacer_ultimo", {"todo": True}),
     (r"cancela( el)? apagado", "energia", "cancelar apagado"),
     (r"(revisa|chequea|diagnostica|analiza)( (a|mi|la|el))? (pc|compu|computadora|equipo)", "diagnosticar_pc", "general"),
     (r"(revisa|chequea|proba|diagnostica|medi)( (mi|la|el))? (internet|conexion|red|wifi|wi-fi)( a internet)?", "diagnosticar_pc", "internet"),

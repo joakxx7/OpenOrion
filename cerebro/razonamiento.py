@@ -112,7 +112,6 @@ Explícaselo como a alguien que no programa, en dos a cinco frases: qué cambias
 _SE_ENREDA = re.compile(r"\b(?:espera,? no|no,? espera|bueno,? eso si|perdon,? (?:me|no|en)|mejor dicho,? no|o sea,? no|a ver,? no)\b")
 _LEELO = AVISO + """Todavía no lo sabes porque no leíste lo que te pasó: {que}. Léelo ahora con leer_archivo o, si es código, con leer_codigo, y contesta esto: «{pedido}»."""
 _CORREGILO = "leer lo que te pasó, encontrar qué está mal y corregirlo con editar_codigo o cambiar_archivo"
-_ESCRIBILO = "escribir el programa en sus archivos: cada uno entero con editar_codigo, por ejemplo Gastos/gastos.py"
 _ARMAN = {"editar_codigo", "correr_programa", "crear_herramienta", "crear_rutina", "crear_ia", "mi_codigo"}
 
 
@@ -121,11 +120,50 @@ def _lo_armo(t):
     return any(h.nombre in _ARMAN and h.cambia and h.ok for h in t.acciones)
 
 
+def _escribilo(t):
+    ejemplo = oficio.donde_iria(t.pedido)
+    return "escribir el programa en sus archivos: cada uno entero con editar_codigo" + f", por ejemplo {ejemplo}" * bool(ejemplo)
+
+
 def _sin_escribir(t, armar):
     """Qué archivos de lo que pidió todavía no existen. «» si están todos, o si no pidió armar nada."""
     if t.datos.get("proyecto_nuevo") and t.datos.get("a_medias"):
         return t.datos["a_medias"]
-    return _ESCRIBILO * (armar and not _lo_armo(t))
+    return _escribilo(t) * (armar and not _lo_armo(t))
+
+
+_PAGINAS = (".html", ".htm")
+_DE_PAGINA = (*_PAGINAS, ".css", ".js", ".mjs")
+_PRUEBAS = 3  # cuántas veces la prueba y la corrige antes de contar que todavía falla
+_ARREGLALO = AVISO + """Todavía no está: la abrí para probarla y falla. Lee arriba qué da, busca la causa y corrígela ahora con editar_codigo. No le contestes al usuario hasta que ande."""
+_CORRELO = AVISO + """Escribiste {que} y todavía no lo corriste. Córrelo ahora con ejecutar_comando («python {que}»). Si da error, corrígelo y vuelve a correrlo. Si no se puede, dile al usuario que no lo probaste."""
+_NO_TERMINA_SOLO = re.compile(r"\binput\s*\(|tkinter|pygame|PyQt|PySide|kivy|turtle|flask|django|uvicorn|serve_forever|while True|discord|argparse|sys\.argv")
+
+
+def _sin_probar(t):
+    """La página que escribió o cambió y todavía no se abrió para ver si anda. «» si no hay ninguna, o si ya se intentó bastante."""
+    if t.simulado or t.datos.get("pruebas", 0) >= _PRUEBAS:
+        return ""
+    for h in reversed(t.acciones):
+        if h.nombre == "probar_pagina":
+            return ""
+        if h.nombre in ("editar_codigo", "crear_archivo") and h.ok and h.cambia and str(h.argumentos.get("ruta", "")).lower().endswith(_DE_PAGINA):
+            break
+    else:
+        return ""
+    suyas = [Path(x) for x in t.cambios if x.lower().endswith(_DE_PAGINA)]
+    paginas = [x for x in reversed(suyas) if x.suffix.lower() in _PAGINAS] or [x.with_name("index.html") for x in suyas]
+    return str(next((x for x in sorted(paginas, key=lambda x: x.name.lower() != "index.html") if x.is_file()), ""))
+
+
+def _sin_correr(t):
+    """El programa de Python que acaba de crear en un proyecto nuevo, si termina solo y nadie lo corrió. Lo que ya existía no se corre sin que lo pidan: puede mover o borrar cosas."""
+    if t.simulado or "lo_mande_a_correr" in t.datos or not t.datos.get("proyecto_nuevo") or any(h.nombre == "ejecutar_comando" for h in t.acciones):
+        return ""
+    nuevos = [Path(x) for x, (antes, _, _) in t.cambios.items() if antes is None and x.lower().endswith(".py")]
+    if len(nuevos) != 1 or not nuevos[0].is_file() or _NO_TERMINA_SOLO.search(nuevos[0].read_text("utf-8", "replace")):
+        return ""
+    return nuevos[0].name
 
 
 _ESCRIBELO_YA = AVISO + """Ibas a contestar «{texto}», pero ese archivo no existe: lo que no escribes con una herramienta no queda en ningún lado. Falta esto: {falta}.
@@ -415,7 +453,7 @@ class Razonador:
             if any(h.ok or h.cambia for h in t.acciones[iban:]):
                 en_ese_caso = ""  # al final estaba, o ya hizo algo
             falta = [en_ese_caso] if en_ese_caso else falta  # abrir lo que no existe ya no hace falta
-            medias = (t.datos.get("a_medias", "") or _CORREGILO * (arreglar and not t.cambios) or _ESCRIBILO * (armar and not _lo_armo(t))) if c.motor.local and not falta and insistidas < _INSISTE else ""
+            medias = (t.datos.get("a_medias", "") or _CORREGILO * (arreglar and not t.cambios) or _escribilo(t) * (armar and not _lo_armo(t))) if c.motor.local and not falta and insistidas < _INSISTE else ""
             falta = falta or [medias] * bool(medias)
             dicho.reservar, dicho.con_cuidado = bool(medias) or decision.falta_el_aviso(falta) or c.motor.local and hace_falta and len(t.acciones) == desde, bool(falta)
             dicho.sin_rendirse, ya = self.puede_averiguar(c) or bool(pasado) and "leelo" not in t.datos, len(dicho.texto)
@@ -423,12 +461,26 @@ class Razonador:
             a_ciegas = c.motor.local and not falta and no_hallo(t)
             explicar = c.motor.local and cambios.hay_que_explicar(t) and not falta and not medias and "explicado" not in t.datos
             sin_escribir = c.motor.local and _sin_escribir(t, armar)
-            dicho.reservar = dicho.reservar or a_ciegas or explicar or bool(sin_escribir)
+            por_probar = "" if falta or medias else _sin_probar(t)
+            por_correr = _sin_correr(t) if c.motor.local and not (falta or medias or por_probar) and any(h.nombre == "ejecutar_comando" for h in c.herramientas) else ""
+            dicho.reservar = dicho.reservar or a_ciegas or explicar or bool(sin_escribir or por_probar or por_correr)
             r = c.pedir(dicho)
             if r.llamadas and c.motor.local and len(t.acciones) == desde and dicho.texto[ya:].strip() and decision.pide_saber(pedido):
                 r.llamadas = []  # ya lo contestó de lo que sabe: mirar algo de la PC después le hacía decir todo de nuevo
             if not r.llamadas and a_ciegas:
                 return self._sin_fuentes(c, dicho, r)
+            if not r.llamadas and por_correr:
+                t.datos["lo_mande_a_correr"] = True
+                dicho.descartar()
+                c.mensajes.append(Mensaje("usuario", _CORRELO.format(que=por_correr), interno=True))
+                continue
+            if not r.llamadas and por_probar:
+                if not self._probar(c, por_probar) and t.datos["pruebas"] < _PRUEBAS:
+                    dicho.descartar()
+                    c.mensajes.append(Mensaje("usuario", _ARREGLALO, interno=True))
+                    continue
+                if not explicar and not inventa(dicho.retenido, t):
+                    dicho.soltar()
             if not r.llamadas and explicar:
                 t.datos["explicado"] = True
                 if len(dicho.retenido.split()) < _POCO and not reconoce_problemas(dicho.retenido) or _SE_ENREDA.search(normal(dicho.retenido)):
@@ -616,6 +668,16 @@ class Razonador:
         return (c.motor.local and "averiguado" not in c.trabajo.datos and not c.trabajo.datos.get("adjuntos")
                 and not any(h.nombre == "investigar" or h.impedido for h in c.trabajo.acciones)
                 and any(h.nombre == "investigar" for h in c.herramientas))
+
+    def _probar(self, c, pagina):
+        """Abre lo que escribió antes de decir que está. Devuelve si anda, o si no hubo forma de saberlo: eso no es una falla."""
+        t = c.trabajo
+        t.datos["pruebas"] = t.datos.get("pruebas", 0) + 1
+        x = Llamada("probar_pagina", {"ruta": pagina}, f"call_{t.id}_{len(c.mensajes)}")
+        r = self._ejecutor.ejecutar(x, t)
+        c.mensajes += [Mensaje("orion", llamadas=[x]), Mensaje("herramienta", r.texto, llamada=x, error=not r.ok)]
+        t.datos["falla"] = "" if r.ok else r.texto
+        return r.ok
 
     def averiguar(self, c, tema):
         """No sabe seguir: lo investiga y suma lo que encontró a la charla, como si lo hubiera pedido el modelo."""

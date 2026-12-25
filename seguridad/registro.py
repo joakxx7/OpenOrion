@@ -1,6 +1,7 @@
 """Registro de todo lo que ORION hizo o intentó, y cómo deshacerlo."""
 
 import json
+from pathlib import Path
 
 from memoria import ahora, dato_sensible, tapar
 
@@ -95,6 +96,54 @@ class Registro:
         self._m.ejecutar("UPDATE acciones SET deshecho = ? WHERE id = ?", ahora(), id)
         self._avisar({"tipo": "accion_registrada", **self.una(id)})
         return resultado
+
+
+    def deshacibles(self, trabajo):
+        """Lo que hizo ese trabajo y todavía se puede deshacer, de lo último a lo primero."""
+        return self._m.filas("SELECT id, detalle, deshacer FROM acciones WHERE trabajo = ? AND deshacer IS NOT NULL AND deshecho IS NULL "
+                             "AND estado = 'hecho' ORDER BY id DESC", trabajo)
+
+    def deshacer_trabajo(self, trabajo):
+        """Deshace todo lo de un trabajo, de atrás para adelante. Devuelve (lo que volvió, [(lo que no, por qué)])."""
+        bien, mal, trabadas = [], [], []
+        for a in self.deshacibles(trabajo):
+            rutas = _rutas(json.loads(a["deshacer"]))
+            if any(_se_tocan(x, y) for x in rutas for y in trabadas):  # lo de antes contaba con lo que no se pudo volver atrás
+                mal.append((a["detalle"], "depende de algo que no pude deshacer"))
+                trabadas += rutas
+                continue
+            try:
+                self.deshacer(a["id"])
+                bien.append(a["detalle"])
+            except Exception as e:  # lo demás se intenta igual
+                mal.append((a["detalle"], str(e) or type(e).__name__))
+                trabadas += rutas
+        if not bien and not mal:
+            raise ValueError("de eso no queda nada que se pueda deshacer")
+        return bien, mal
+
+
+def _rutas(datos):
+    """Las carpetas y los archivos que toca una vuelta atrás."""
+    if isinstance(datos, dict):
+        datos = list(datos.values())
+    if isinstance(datos, list):
+        return [r for x in datos for r in _rutas(x)]
+    return [Path(datos)] if isinstance(datos, str) and len(datos) < 400 and datos[1:3] in (":\\", ":/") else []
+
+
+def _se_tocan(una, otra):
+    return una == otra or una in otra.parents or otra in una.parents
+
+
+def en_palabras(bien, mal):
+    """Cómo salió deshacer un trabajo entero, primero lo que no se pudo."""
+    cosas = lambda n: "1 cosa" if n == 1 else f"{n} cosas"
+    if not mal:
+        return f"Deshice {cosas(len(bien))}: quedó como antes de ese encargo, salvo lo que no tiene vuelta atrás"
+    que, por = mal[0]
+    return (f"No pude deshacer {cosas(len(mal))}. «{que}»: {por.rstrip('.')}." if len(mal) == 1 else
+            f"No pude deshacer {cosas(len(mal))}. La primera, «{que}»: {por.rstrip('.')}.") + (f" Sí deshice {cosas(len(bien))}" if bien else "")
 
 
 def _limpia(fila):

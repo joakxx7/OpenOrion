@@ -11,7 +11,7 @@ from cerebro import condiciones
 from cerebro.motores import Llamada, Mensaje
 from cerebro.razonamiento import AVISO
 from cerebro.trabajos import Cancelado
-from cerebro.verificacion import Dicho, lo_que_paso, reconoce_problemas
+from cerebro.verificacion import Dicho, lo_que_paso
 from fechas import UNA_SEMANA
 from herramientas import base
 from memoria import ahora, dato_sensible, normal, parecido, tapar
@@ -54,6 +54,11 @@ _INFORME = AVISO + """Se terminó el plan. Esto es lo que pasó de verdad:
 Cuéntale al usuario en una a tres frases cómo salió su pedido «{pedido}», con los datos que quería saber. Si algo no \
 se hizo, dilo y por qué. No menciones pasos ni planes."""
 
+_A_MEDIAS = AVISO + """Se terminó el plan y salió a medias. Esto es lo que pasó de verdad:
+{pasos}
+Ya le dijiste al usuario qué faltó y por qué: no lo repitas. Cuéntale en una o dos frases qué sí quedó hecho de su pedido «{pedido}» y los \
+datos que quería saber. No digas que salió bien ni que está completo. No menciones pasos ni planes."""
+
 _QUE_FALTA = AVISO + """El usuario pidió: «{pedido}»
 Esto es lo que se hizo:
 {pasos}
@@ -61,6 +66,7 @@ Esto es lo que se hizo:
 con los pasos que faltan, en orden, o con la lista vacía si está todo: {{"pasos": ["…"]}}"""
 
 _PASOS = 20    # los que se arman de una vez: si hacen falta más, se suman al llegar
+_LARGO = 4     # desde cuántos pasos se muestra el plan antes de empezar
 _SEGUIDAS = 3  # cuántas veces seguidas se corrige el rumbo sin haber logrado nada en el medio
 _REPASOS = 6   # cuántas veces una misión se fija si quedó algo sin hacer
 
@@ -198,6 +204,16 @@ class Planificador:
     @staticmethod
     def _limpios(pasos):
         return [Paso(" ".join(str(p).split())) for p in pasos if str(p).strip()][:_PASOS]
+
+    def mostrar_antes(self, plan, t):
+        """Antes de un encargo largo, qué va a hacer, todo junto y con un solo clic. Si nadie contesta queda en pausa, y seguirlo es aceptarlo. No da permiso para lo delicado: eso se sigue preguntando."""
+        if t.simulado or len(plan.pasos) < _LARGO or self._ejecutor.libre():
+            return
+        plan.mostrar(t)
+        t.al_avanzar(t)
+        vista = [f"{n}. {p.que}" for n, p in enumerate(plan.pasos, 1)] + ["Lo delicado, como borrar o instalar, te lo sigo preguntando en el momento"]
+        if not self._ejecutor.preguntar(f"Empezar este encargo de {len(plan.pasos)} pasos", vista, t):
+            raise Cancelado
 
     def cumplir(self, plan, t, dicho, charla):
         """Hace los pasos que falten y le cuenta al usuario cómo salió. charla(): para hablar con el modelo, si hace falta."""
@@ -354,15 +370,19 @@ class Planificador:
     def _informar(cls, plan, t, dicho, charla):
         if t.simulado:
             return  # lo cuenta el cerebro, sin el modelo
-        malos = plan.faltan
-        if any(p.tipo == "pedido" for p in plan.pasos):
-            charla().contar(_INFORME.format(pasos=cls._como_salio(plan), pedido=t.pedido), dicho)
-            if dicho.retenido:
-                dicho.decir("No lo pude completar." if malos else "Listo.")
-            if malos and not reconoce_problemas(dicho.texto):
-                dicho.decir(f"Ojo, esto no salió: {malos[0].que}.")
-        elif malos:
+        malos, pensado = plan.faltan, any(p.tipo == "pedido" for p in plan.pasos)
+        if malos:  # primero lo que faltó, y lo dice el programa: el modelo tiende a empezar por «salió bien»
             motivo = f": {base.para_el_usuario(malos[0].nota).rstrip('.')}" if malos[0].nota else ""
-            dicho.decir(f"Hice {len(plan.pasos) - len(malos)} de {len(plan.pasos)} pasos. No salió «{malos[0].que}»{motivo}.")
+            hechos = len(plan.pasos) - len(malos)
+            como = "Salió a medias." if pensado and hechos else f"Hice {hechos} de {len(plan.pasos)} pasos." if hechos else "No lo pude hacer."
+            otras = len(malos) - 1
+            dicho.decir(f"{como} No salió «{malos[0].que}»{motivo}." + ("" if not otras else " Tampoco hice otra cosa." if otras == 1 else f" Tampoco hice otras {otras} cosas."))
+            dicho.a_medias = True
+            if not pensado or not any(p.estado == "hecho" for p in plan.pasos):
+                return
+        if pensado:
+            charla().contar((_A_MEDIAS if malos else _INFORME).format(pasos=cls._como_salio(plan), pedido=t.pedido), dicho)
+            if dicho.retenido:
+                dicho.descartar() if malos else dicho.decir("Listo.")
         elif not dicho.texto:
             dicho.decir(f"Listo: {plan.objetivo[:80].rstrip('.')}.")

@@ -48,7 +48,11 @@
     ]
   },
   "avisos": {
-    "salud": true
+    "salud": true,
+    "versiones": true
+  },
+  "encargos": {
+    "mostrar_plan": true
   },
   "bienestar": {
     "tiempo": true,

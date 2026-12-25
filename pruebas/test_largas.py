@@ -1,5 +1,6 @@
 """Tareas de horas: sin tope de pasos, con apuntes para no perder el hilo, y que siguen después de un corte."""
 
+import time
 import unittest
 from unittest import mock
 
@@ -143,8 +144,12 @@ class SobreviveAUnCorte(Base):
             [f] = lab.trabajos.historial(1)
             self.assertEqual((f["origen"], f["estado"], len(f["plan"]["pasos"])), ("charla", "en pausa", 1))
             otro = Laboratorio(guion=[usa("paso_de_prueba", que="B"), "Hecho.", {"pasos": []}, "Terminé lo que faltaba."], carpeta=lab.carpeta)
-        self.assertEqual((otro.trabajos.uno(f["id"])["origen"], otro.trabajos.uno(f["id"])["estado"]), ("mision", "en cola"))
         otro.trabajos.despachar()
+        time.sleep(0.2)
+        cortado = otro.trabajos.uno(f["id"])
+        self.assertEqual((cortado["origen"], cortado["estado"], cortado["motivo"], hechas), ("mision", "en pausa", trabajos.CORTADO, ["A"]))  # no sigue solo
+        self.assertEqual([x["cortado"] for x in otro.trabajos.sin_ver()], [True])
+        otro.trabajos.seguir(f["id"])
         self.assertEqual((otro.termino(f["id"])["estado"], hechas), ("hecho", ["A", "B"]))
         self.assertIn("no lo repitas: Probando A (hecho)", otro.modelo.pedidos[0].mensajes[-1].texto)
 
@@ -154,9 +159,25 @@ class SobreviveAUnCorte(Base):
         ids = [lab.memoria.ejecutar("INSERT INTO trabajos(pedido, origen, estado, creado, plan, usados, datos) VALUES ('algo', 'charla', 'en curso', ?, ?, ?, ?)",
                                     ahora(), plan, usados, '{"apuntes": "la clave es 7"}').lastrowid for usados in (900, 5)]
         otro = Laboratorio(guion=[usa("paso_de_prueba", que="B"), "Hecho.", {"pasos": []}, "Terminé."], carpeta=lab.carpeta)
-        self.assertEqual([otro.trabajos.uno(i)["estado"] for i in ids], ["en cola", "interrumpido"])  # lo que recién empezaba, no
-        otro.trabajos.despachar()
+        self.assertEqual([otro.trabajos.uno(i)["estado"] for i in ids], ["en pausa", "interrumpido"])  # lo que recién empezaba, no
+        self.assertEqual(otro.pedir("Seguí con lo que estabas haciendo")["respuesta"], "Sigo con lo que quedó a medias.")
         self.assertEqual(otro.termino(ids[0])["estado"], "hecho")
+
+    def test_que_sigue_solo_y_que_pregunta(self):
+        lab = Laboratorio(guion=[])
+        esperar = Paso("Esperar", tipo="esperar", argumentos={"segundos": 60})
+        abrir = Paso("Abrir algo", tipo="accion", herramienta="paso_de_prueba", argumentos={"que": "A"})
+        casos = [("mision", "en curso", [abrir], None, "en pausa"), ("mision", "en cola", [abrir], None, "en pausa"),
+                 ("mision", "en pausa", [abrir], trabajos.SIN_INTERNET, "en pausa"), ("mision", "en curso", [esperar, abrir], None, "en pausa"),
+                 ("mision", "en curso", [esperar, Paso("Ya está", tipo="decir")], None, "en cola"),  # esperar y avisar no cambia nada
+                 ("estudio", "en curso", [Paso("Leer")], None, "en cola")]
+        ids = [lab.memoria.ejecutar("INSERT INTO trabajos(pedido, origen, estado, creado, plan, motivo) VALUES ('x', ?, ?, ?, ?, ?)",
+                                    origen, estado, ahora(), Plan("x", pasos).como_json(), motivo).lastrowid for origen, estado, pasos, motivo, _ in casos]
+        pausada = lab.memoria.ejecutar("INSERT INTO trabajos(pedido, origen, estado, creado, motivo) VALUES ('x', 'mision', 'en pausa', ?, 'la pausaste')", ahora()).lastrowid
+        otro = Laboratorio(guion=[], carpeta=lab.carpeta)
+        self.assertEqual([otro.trabajos.uno(i)["estado"] for i in ids], [c[-1] for c in casos])
+        self.assertEqual(otro.trabajos.uno(pausada)["motivo"], "la pausaste")
+        self.assertEqual(otro.trabajos.en_pausa(trabajos.CORTADO), 4)
 
     def test_lo_corto_se_corta(self):
         lab = Laboratorio(guion=[lambda p: p.trabajo.dormir(5)])
@@ -167,6 +188,50 @@ class SobreviveAUnCorte(Base):
 
 
 class Misiones(Base):
+    def test_primero_lo_que_no_salio(self):
+        """El 25/12 dijo «¡Tu pedido salió bien!» y al final que no había movido el archivo."""
+        roto[0] = True
+        self.addCleanup(roto.__setitem__, 0, False)
+        lab = Laboratorio(guion=[{"pasos": ["Probar A", "Compilar el programa"]}, usa("paso_de_prueba", que="A"), "Hecho.",
+                                 usa("compilar_de_prueba", que="programa"), "No compiló.", {"pasos": []}, "¡Tu pedido salió bien! Probé A y quedó andando."])
+        f = lab.termino(lab.trabajos.encolar("Probá A y compilá el programa"))
+        self.assertTrue(f["respuesta"].startswith("Salió a medias. No salió «Compilar el programa»"), f["respuesta"])
+        self.assertNotIn("salió bien", f["respuesta"])
+        self.assertIn("Probé A", f["respuesta"])
+
+    LARGO = [{"pasos": ["Probar A", "Probar B", "Probar C", "Probar D"]}, *[x for q in "ABCD" for x in (usa("paso_de_prueba", que=q), "Hecho.")], {"pasos": []}, "Probé las cuatro."]
+
+    def test_un_encargo_largo_muestra_antes_que_va_a_hacer(self):
+        lab = Laboratorio(guion=[*self.LARGO])
+        visto = []
+        lab.permisos.preguntar = lambda texto, vista, t, espera=600: visto.append((texto, vista)) or True
+        f = lab.termino(lab.trabajos.encolar("Probar A, B, C y D"))
+        self.assertEqual((f["estado"], hechas), ("hecho", ["A", "B", "C", "D"]))
+        self.assertEqual([x for x, _ in visto], ["Empezar este encargo de 4 pasos"])
+        self.assertEqual(visto[0][1][:4], ["1. Probar A", "2. Probar B", "3. Probar C", "4. Probar D"])
+
+    def test_si_no_lo_acepta_no_hace_nada(self):
+        lab = Laboratorio(guion=[*self.LARGO])
+        lab.permisos.preguntar = lambda *_, **__: False
+        self.assertEqual((lab.termino(lab.trabajos.encolar("Probar A, B, C y D"))["estado"], hechas), ("cancelado", []))
+
+    def test_si_no_contesta_espera_y_seguirlo_es_aceptarlo(self):
+        lab = Laboratorio(guion=[*self.LARGO])
+        veces = []
+        lab.permisos.preguntar = lambda *_, **__: veces.append(1)
+        id = lab.trabajos.encolar("Probar A, B, C y D")
+        self.assertEqual((lab.termino(id)["estado"], hechas), ("en pausa", []))
+        lab.trabajos.seguir(id)
+        self.assertEqual((lab.termino(id)["estado"], hechas, len(veces)), ("hecho", ["A", "B", "C", "D"], 1))
+
+    def test_no_lo_muestra_si_no_quiere(self):
+        for poner in (lambda lab: lab.ajustes.cambiar("encargos.mostrar_plan", False), lambda lab: lab.permisos.poner_autonomia("sin limites")):
+            hechas.clear()
+            lab = Laboratorio(guion=[*self.LARGO])
+            poner(lab)
+            lab.permisos.preguntar = lambda *_, **__: self.fail("no tenía que preguntar")
+            self.assertEqual((lab.termino(lab.trabajos.encolar("Probar A, B, C y D"))["estado"], len(hechas)), ("hecho", 4))
+
     def test_suma_los_pasos_que_falten(self):
         lab = Laboratorio(guion=[{"pasos": ["Probar A"]}, usa("paso_de_prueba", que="A"), "Hecho.", {"pasos": ["Probar B", "Preparar A y B a la vez"]},
                                  usa("paso_de_prueba", que="B"), "Hecho.", usa("paso_de_prueba", que="AB"), "Hecho.", {"pasos": ["Probar B"]}, "Probé las tres."])

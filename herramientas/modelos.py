@@ -14,7 +14,7 @@ from web.catalogos import AQUI_MISMO, OLLAMA, NoEsta
 from windows import equipo
 
 _PARA = [*modelos.PAPELES, modelos.COMPARAR]
-_QUE_ES = ("principal: para pensar todo. ligero: en modo gaming. vision: para mirar la pantalla. pesado: para planes difíciles. comparar: lo prueba contra el de ahora y deja "
+_QUE_ES = ("principal: para pensar todo. ligero: en modo gaming. vision: para mirar la pantalla. pesado: para programar y para los encargos. comparar: lo prueba contra el de ahora y deja "
            "el que ande mejor")
 
 

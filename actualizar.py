@@ -1,5 +1,6 @@
-"""Actualizaciones: mira si hay una versión nueva en la dirección que eligió el usuario y, si acepta, la instala.
+"""Actualizaciones: mira si hay una versión nueva y, si el usuario acepta, la instala.
 
+Busca en el GitHub de OpenOrion, o en la dirección que haya puesto el usuario. Solo lee ese archivo: no manda ningún dato.
 En esa dirección va un JSON: {"version": "2.1.0", "url": "https://…/ORION-Setup.exe", "sha256": "…", "notas": "…"}
 Cada instalador se guarda al usarlo: si una versión nueva no convence, se puede volver a la de antes.
 """
@@ -7,7 +8,9 @@ Cada instalador se guarda al usarlo: si una versión nueva no convence, se puede
 import json
 import re
 import subprocess
-from datetime import datetime
+import threading
+import time
+from datetime import date, datetime
 from urllib.parse import urlsplit
 
 import red
@@ -15,7 +18,13 @@ from ajustes import CARPETA, VERSION
 from componentes import Archivo, bajar
 
 GUARDADOS = CARPETA / "instaladores"  # los deja el propio instalador: ORION-Setup-2.0.0.exe
+DE_FABRICA = "https://raw.githubusercontent.com/joakxx7/OpenOrion/main/version.json"
+_AL_EMPEZAR = 300  # segundos: recién abierto tiene otras cosas que hacer
 _BAJADO = CARPETA / "descargas" / "ORION-Setup.exe"
+
+
+def direccion(ajustes):
+    return ajustes["actualizaciones_url"] or DE_FABRICA
 
 
 def _segura(url):
@@ -51,7 +60,32 @@ def instalar(datos, avance, cancelado):
 
 
 def _abrir(instalador, *mas):
-    subprocess.Popen([str(instalador), "/SILENT", "/SUPPRESSMSGBOXES", "/NORESTART", "/ABRIR=1", *mas])
+    subprocess.Popen([str(instalador), "/SILENT", "/SUPPRESSMSGBOXES", "/NORESTART", "/FORCECLOSEAPPLICATIONS", "/ABRIR=1", *mas])  # sin eso, el modelo local abierto lo frena
+
+
+class Vigia:
+    """Una vez por día mira si salió una versión nueva, y la ofrece una sola vez. Nunca la instala sin un clic."""
+
+    def __init__(self, memoria, ajustes, gaming, avisar):
+        self._memoria, self._ajustes, self._gaming, self._avisar = memoria, ajustes, gaming, avisar
+        self._desde = time.monotonic() + _AL_EMPEZAR
+
+    def revisar(self):
+        """La llama el vigilante cada pocos segundos; casi siempre no hay nada que hacer."""
+        hoy = date.today().isoformat()
+        if time.monotonic() < self._desde or self._gaming.activo or not self._ajustes["avisos.versiones"] or self._memoria.meta("version_dia") == hoy:
+            return
+        self._memoria.meta("version_dia", hoy)
+        threading.Thread(target=self.mirar, daemon=True, name="versiones").start()
+
+    def mirar(self):
+        try:
+            datos = buscar(direccion(self._ajustes))
+        except ValueError:  # sin internet o sin respuesta: será mañana
+            return
+        if datos["hay"] and self._memoria.meta("version_ofrecida") != datos["version"]:
+            self._memoria.meta("version_ofrecida", datos["version"])
+            self._avisar({"tipo": "version_nueva", "version": datos["version"], "notas": datos["notas"]})
 
 
 # ---------- Volver atrás ----------

@@ -1,10 +1,10 @@
 // Permisos: qué puede hacer ORION solo, qué tiene que preguntar y qué no hace nunca. Nada cambia sin un clic.
 
 import {boton, botonSeguro, cuando, el, intentar} from "../nucleo.js";
-import {bloque, cabecera, elegir, hileras, nota, opcion, pestanas, rotulado, segmentos, sinNada} from "../piezas.js";
+import {bloque, cabecera, elegir, hileras, interruptor, nota, opcion, pestanas, rotulado, segmentos, sinNada} from "../piezas.js";
 import {formularioDe, plegado, renglon} from "./pasos.js";
 
-export const permisos = (caja, p, vista = "permisos") => pestanas(caja, {permisos: ["Permisos", categorias], reglas: ["Reglas", reglas], carpetas: ["Carpetas", carpetas],
+export const permisos = (caja, p, vista = "permisos") => pestanas(caja, {permisos: ["Permisos", c => categorias(c, p)], reglas: ["Reglas", reglas], carpetas: ["Carpetas", carpetas],
   claves: ["Contraseñas", claves]}, vista);
 
 const AUTONOMIA = {cuidadosa: ["Cuidadosa", "Miro, busco y anoto solo. Antes de tocar algo de tu PC, te pregunto."],
@@ -15,7 +15,7 @@ const RATOS = [["hora", "Durante una hora"], ["hoy", "Por hoy"], ["siempre", "Ha
 const SUELTO = ["Borrar archivos, a la Papelera", "Instalar y desinstalar programas", "Usar la consola y el Registro", "Apagar o reiniciar la PC", "Programarme herramientas y cambiar mi código", "Sumar skills y conectores"];
 const NIVELES = {permitida: "solo", preguntar: "te pregunto", bloqueada: "nunca"};
 
-function categorias(caja) {
+function categorias(caja, p) {
   const cuanta = el("div.autonomia"), filas = el("div.plegados"), abiertos = new Set();
   const dibujar = async () => {
     const r = await intentar("permisos");
@@ -43,7 +43,8 @@ function categorias(caja) {
     }));
     if (tocado) filas.querySelector(`[data-permiso="${tocado}"]`)?.focus();  // cambiar uno con el teclado no te saca de ahí
   };
-  caja.append(bloque("Cuánto hago solo", cuanta), bloque("De a uno", [filas], {suelto: true, detalle: "Abre un tema para elegir cada cosa."}),
+  caja.append(bloque("Cuánto hago solo", cuanta), bloque("Encargos", [opcion("Mostrarme el plan antes de un encargo largo", "Con cuatro pasos o más, te digo qué voy a hacer y espero un clic para empezar. Con «Sin límites» no hace falta.",
+    interruptor(p.datos.ajustes["encargos.mostrar_plan"], si => p.ajustar("encargos.mostrar_plan", si)))]), bloque("De a uno", [filas], {suelto: true, detalle: "Abre un tema para elegir cada cosa."}),
     nota("Esto lo decides solo tú. Si me pides un cambio por el chat, te lo muestro y espera tu clic: ni una página ni un archivo que yo lea pueden cambiarlo. Apagar el antivirus, el firewall o los avisos de Windows no lo hago nunca."));
   dibujar();
 }

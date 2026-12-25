@@ -12,7 +12,7 @@ Abre programas, ordena archivos, programa, investiga y recuerda lo que le enseñ
 
 `Windows 10 y 11` · `En español` · `Licencia MIT` · `Creado por Joakxx7 · Jx7`
 
-<img src="docs/inicio.png" width="820" alt="La pantalla principal de ORION">
+<img src="docs/inicio.png" width="860" alt="La pantalla principal de ORION, con su bola de luz en el centro">
 
 </div>
 
@@ -26,13 +26,15 @@ Un chat de IA te explica cómo se hace algo. ORION lo hace: le dices «abre Disc
 - **Se maneja con la voz.** Dices «ORION» y tu pedido, y te contesta hablando. También puedes escribirle, o usarlo desde el celular en tu misma red.
 - **Aprende contigo.** Recuerda lo que le cuentas y le puedes mostrar una tarea para que la repita. Todo lo que sabe de ti lo ves, lo corriges o lo borras.
 - **Tú decides.** Antes de borrar, instalar o mandar algo en tu nombre te muestra qué va a hacer y espera tu clic.
+
 ## Qué puede hacer
 
 | | Por ejemplo |
 |---|---|
 | **Manejar la PC** | «Abre Discord y ponlo en el otro monitor» · «¿Por qué anda lenta la PC?» |
 | **Archivos y documentos** | «Busca la factura de la luz» · «Resume este PDF» · «Haz un gráfico con los gastos del Excel» |
-| **Programar** | «Hazme un juego de la viborita» · «¿Por qué falla esto?» |
+| **Programar** | «Hazme un juego de la viborita»: lo escribe, lo abre para probarlo y corrige lo que falle |
+| **Encargos largos** | «Ordena la carpeta del viaje y arma un álbum en PDF»: te muestra el plan, lo hace y se puede deshacer entero |
 | **Investigar** | «Averigua cómo grabar solo el juego en OBS» |
 | **Recordar y avisar** | «Recuérdame mañana a las 9 pagar la luz» · «Avísame cuando termine de exportar» |
 | **Aprender** | «Te voy a mostrar cómo cargo el formulario»: lo mira y después lo repite |
@@ -42,13 +44,21 @@ La lista completa está en la [guía de uso](GUIA.md).
 
 ## Cómo se ve
 
-**El chat.** El código llega entero, y los archivos se abren y se editan al costado.
+**Sabes en qué anda con solo mirarlo.** La bola cambia cuando te escucha, piensa, habla o termina. Sigue el mouse y la puedes girar.
 
-<img src="docs/chat.png" width="820" alt="El chat con un archivo de código abierto al costado">
+<p align="center"><img src="docs/bola.webp" width="360" alt="La bola de ORION en movimiento: en reposo, escuchando, pensando, hablando y terminando"></p>
 
-**Te pregunta antes de lo importante.** Te muestra qué va a hacer, por qué pregunta y si se puede deshacer.
+**Programa y prueba lo que hizo.** Ves cada paso, también los que fallaron, y el archivo se abre y se edita al costado.
 
-<img src="docs/permiso.png" width="820" alt="ORION pide permiso antes de mover archivos a la papelera">
+<img src="docs/chat.png" width="820" alt="El chat: ORION escribió un juego, encontró un error al probarlo y lo corrigió. El código está abierto al costado">
+
+**Primero el plan.** Antes de un encargo largo te muestra qué va a hacer.
+
+<img src="docs/plan.png" width="820" alt="El plan de un encargo de cinco pasos, esperando un Sí o un No">
+
+**Y si algo no salió, te lo dice.** Puedes seguirlo, o deshacer todo lo que hizo.
+
+<img src="docs/encargos.png" width="820" alt="Un encargo que quedó a medias, con el motivo y los botones Seguir y Deshacer todo">
 
 **Ves y controlas lo que sabe de ti, y cuánto hace solo.**
 
@@ -57,13 +67,15 @@ La lista completa está en la [guía de uso](GUIA.md).
 <img src="docs/permisos.png" width="400" alt="Los permisos: cuánto hace solo y qué pregunta siempre">
 </p>
 
-*Las capturas del chat, el permiso, la memoria y los permisos usan datos inventados.*
+*Las capturas son de la ventana de ORION, con datos y pedidos inventados para mostrarla.*
 
 ## Instalarlo
 
 1. Descarga `ORION-Setup` de la [última versión](https://github.com/joakxx7/OpenOrion/releases/latest).
 2. Ábrelo. Revisa tu PC, te recomienda un perfil y descarga lo que falte.
 3. Dile hola.
+
+Después te avisa cuando hay una versión nueva, y la instalas con un clic.
 
 Como el instalador todavía no tiene firma digital, Windows puede avisar «Windows protegió su PC». Se sigue con *Más información → Ejecutar de todas formas*. En cada versión está su huella `sha256`, para comprobar que el archivo es el mismo.
 

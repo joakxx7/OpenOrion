@@ -43,6 +43,7 @@ class Navegador:
         self._proceso = self._tuberia = self._salida = None
         self._esperan, self._numero, self._abiertas, self._ultimo = {}, 0, 0, 0
         self._llego = {}  # cuándo llegó el último dato de cada página
+        self._oyen = {}   # quién quiere enterarse de lo que pasa en una página
 
     # ---------- El programa ----------
 
@@ -89,6 +90,8 @@ class Navegador:
                     espera["llego"].set()
                 elif m.get("method") == "Network.dataReceived":
                     self._llego[m["sessionId"]] = time.monotonic()
+                elif m.get("sessionId") in self._oyen and m.get("method", "").startswith(("Fetch.", "Runtime.")):
+                    threading.Thread(target=self._oyen[m["sessionId"]], args=(m["method"], m["params"]), daemon=True).start()
                 elif m.get("method") == "Page.javascriptDialogOpening":
                     threading.Thread(target=self._sin_dialogo, args=(m["sessionId"],), daemon=True).start()
         os.close(entrada)
@@ -169,6 +172,20 @@ class Navegador:
             p.hasta("document.readyState == 'complete' && [...document.images].every(i => i.complete)", 40)
             yield p
 
+    @contextmanager
+    def encerrada(self, oir, antes="", trabajo=None, ancho=1280, alto=800):
+        """Una página que no carga nada por su cuenta: cada cosa que pide se la da, o no, oir(qué pasó, datos, página). antes: código que corre antes que el suyo."""
+        with self._nueva(trabajo, ancho, alto, ["ws:*", "wss:*"]) as p:
+            self._oyen[p._sesion] = lambda metodo, datos: oir(metodo, datos, p.suelta())
+            try:
+                p.mandar("Runtime.enable")
+                p.mandar("Fetch.enable", {"patterns": [{"urlPattern": "*"}]})
+                if antes:
+                    p.mandar("Page.addScriptToEvaluateOnNewDocument", {"source": antes})
+                yield p
+            finally:
+                del self._oyen[p._sesion]
+
     def imagen(self, crudo, tipo, a, minimo=0, trabajo=None):
         """Una imagen pasada a otro tipo: image/png, image/jpeg o image/webp. minimo: cuánto mide como poco su lado mayor, para los dibujos que se agrandan sin perder nada."""
         with self.hoja("", trabajo) as p:
@@ -228,6 +245,10 @@ class Pagina:
     def mandar(self, metodo, datos=None, espera=30):
         return self._navegador.mandar(metodo, datos, self._sesion, self._trabajo, espera)
 
+    def suelta(self):
+        """La misma, para usarla desde otro hilo: que se cancele el trabajo no la corta en la mitad."""
+        return Pagina(self._navegador, self._sesion, None)
+
     def ir(self, url):
         self._desde = time.monotonic()
         falla = self.mandar("Page.navigate", {"url": url}).get("errorText")
@@ -247,18 +268,18 @@ class Pagina:
         """Desde ahora también lo que se había dejado afuera."""
         self.mandar("Network.setBlockedURLs", {"urls": []})
 
-    def js(self, codigo):
-        r = self.mandar("Runtime.evaluate", {"expression": codigo, "returnByValue": True, "awaitPromise": True})
+    def js(self, codigo, espera=30):
+        r = self.mandar("Runtime.evaluate", {"expression": codigo, "returnByValue": True, "awaitPromise": True}, espera)
         if "exceptionDetails" in r:
             raise SinRed(f"la página no contestó bien: {r['exceptionDetails'].get('text', '')}")
         return r["result"].get("value")
 
-    def hasta(self, codigo, segundos=15):
+    def hasta(self, codigo, segundos=15, espera=30):
         """Espera a que esa expresión sea cierta. Devuelve su valor, o None si no llegó."""
         limite = time.monotonic() + segundos
         while time.monotonic() < limite:
             try:
-                valor = self.js(codigo)
+                valor = self.js(codigo, espera)
             except SinRed:
                 valor = None  # está cambiando de página
             if valor:

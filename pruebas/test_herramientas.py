@@ -14,6 +14,7 @@ from sitio import Sitio, en_json
 
 from herramientas import archivos, base, casa
 from memoria import normal
+from seguridad import registro
 from windows import abrir, carpetas, documentos, entrada, sonido, ventanas
 
 
@@ -46,6 +47,39 @@ class Archivos(unittest.TestCase):
         self.assertEqual(len(self.lab.preguntas), 1)  # reemplazar sí pregunta
         self.lab.registro.deshacer(self.lab.registro.ultima_deshacible())
         self.assertTrue((self.d / "plan.txt").read_text(encoding="utf-8").endswith("Miércoles: libre"))
+
+    def _un_encargo(self):
+        """Crea dos archivos, cambia uno, lo mueve y manda otro, que ya estaba, a la Papelera."""
+        (self.d / "viejo.txt").write_text("estaba")
+        self.lab.nuevo()
+        for n in ("uno.txt", "dos.txt"):
+            self.bien(self.lab.usar("crear_archivo", ruta=f"{self.base}/{n}", contenido=n))
+        self.bien(self.lab.usar("cambiar_archivo", ruta=f"{self.base}/uno.txt", contenido="más", modo="agregar"))
+        self.bien(self.lab.usar("organizar_archivos", accion="mover", destino=f"{self.base}/Aparte", archivos=[f"{self.base}/uno.txt"]))
+        self.bien(self.lab.usar("borrar_archivos", archivos=[f"{self.base}/viejo.txt"]))
+        return self.lab.registro.lista(1)[0]["trabajo"]
+
+    def test_deshacer_un_encargo_entero(self):
+        id = self._un_encargo()
+        self.assertEqual(len(self.lab.registro.deshacibles(id)), 5)
+        self.lab.memoria.ejecutar("INSERT INTO trabajos(id, pedido, origen, estado, creado) VALUES (?, 'x', 'mision', 'hecho', '2026-12-25')", id)
+        self.assertEqual(self.lab.trabajos.historial(1)[0]["deshacibles"], 5)  # con eso la ventana sabe si ofrecerlo
+        antes = len(self.lab.preguntas)
+        r = self.lab.usar("deshacer_ultimo", todo=True)
+        self.assertTrue(r.ok and "Deshice 5 cosas" in r.texto, r.texto)
+        self.assertEqual((len(self.lab.preguntas) - antes, len(self.lab.preguntas[-1]["vista"])), (1, 5))  # se ve todo antes, y se pregunta una vez
+        self.assertEqual([p.name for p in self.d.iterdir()], ["viejo.txt"])
+        with self.assertRaisesRegex(ValueError, "no queda nada"):
+            self.lab.registro.deshacer_trabajo(id)
+
+    def test_deshacer_un_encargo_que_ya_no_se_puede_del_todo(self):
+        id = self._un_encargo()
+        (self.d / "uno.txt").write_text("esto lo hizo el usuario después")
+        bien, mal = self.lab.registro.deshacer_trabajo(id)
+        self.assertEqual((len(bien), len(mal)), (2, 3))  # el que movió, y lo que dependía de eso
+        self.assertEqual((self.d / "uno.txt").read_text(), "esto lo hizo el usuario después")
+        self.assertTrue((self.d / "Aparte/uno.txt").exists() and (self.d / "viejo.txt").exists() and not (self.d / "dos.txt").exists())
+        self.assertTrue(registro.en_palabras(bien, mal).startswith("No pude deshacer 3 cosas."))
 
     def test_organizar_renombrar_y_deshacer(self):
         for n in ("a.txt", "b.txt"):
