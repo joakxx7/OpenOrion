@@ -1,0 +1,26 @@
+{
+  "nombre": "dolar",
+  "titulo": "Dólar en Argentina",
+  "version": "1.0",
+  "descripcion": "Dice la cotización del dólar oficial, blue, bolsa, tarjeta o cripto.",
+  "autor": "ORION",
+  "sitios": ["dolarapi.com"],
+  "herramientas": [
+    {
+      "nombre": "cotizacion",
+      "haciendo": "Viendo a cuánto está el dólar {cual}",
+      "descripcion": "Cotización del dólar en Argentina, en pesos argentinos, en este momento.",
+      "parametros": {
+        "cual": {"tipo": "texto", "descripcion": "Qué dólar", "valores": ["oficial", "blue", "bolsa", "tarjeta", "cripto"]}
+      },
+      "leer": {
+        "direccion": "https://dolarapi.com/v1/dolares/{cual}",
+        "saca": {"compra": "compra", "venta": "venta", "fecha": "fechaActualizacion"},
+        "respuesta": "Dólar {cual}: compra {compra}, venta {venta} pesos. Actualizado: {fecha}"
+      }
+    }
+  ],
+  "pruebas": [
+    {"herramienta": "cotizacion", "argumentos": {"cual": "blue"}, "contiene": "pesos"}
+  ]
+}

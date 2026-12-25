@@ -1,0 +1,94 @@
+{
+  "idioma": "auto",
+  "nombre": "",
+  "puerto": 8765,
+  "motor": "local",
+  "nubes": [],
+  "perfil": "",
+  "ollama_url": "http://127.0.0.1:11434",
+  "modelos": {
+    "principal": "qwen3.5:9b",
+    "ligero": "qwen3.5:2b",
+    "vision": "",
+    "pesado": "",
+    "oido": "parakeet",
+    "oido_preciso": "ggml-large-v3-turbo-q5_0.bin"
+  },
+  "contexto": 16384,
+  "temperatura": 0.2,
+  "pensar": "auto",
+  "personalidad": "clasica",
+  "detalle": "auto",
+  "silencio": false,
+  "recordar": true,
+  "privado": {
+    "activo": false,
+    "microfono": true,
+    "pantalla": true,
+    "memoria": true
+  },
+  "modelo_claude": "claude-opus-5-6",
+  "esfuerzo_claude": "low",
+  "limites": {
+    "trabajos": 3,
+    "hilos": 8,
+    "minutos_cargado": 30,
+    "cuadros": 60,
+    "pasos": 0
+  },
+  "gaming": {
+    "automatico": true,
+    "inferencia": "reducir",
+    "escuchar": false,
+    "hilos": 4,
+    "programas": [
+      "HD-Player.exe", "dnplayer.exe", "Nox.exe", "MEmu.exe", "AndroidEmulator.exe", "aow_exe.exe",
+      "obs64.exe", "Streamlabs OBS.exe", "Streamlabs Desktop.exe", "TikTok LIVE Studio.exe"
+    ]
+  },
+  "avisos": {
+    "salud": true
+  },
+  "bienestar": {
+    "tiempo": true,
+    "pausas": 60,
+    "animo": true
+  },
+  "celular": {
+    "activo": false
+  },
+  "resumen": {
+    "hora": "no"
+  },
+  "circulo": {
+    "estilo": "constelacion",
+    "color": "rojo"
+  },
+  "laboratorio": {
+    "automatico": true
+  },
+  "automejora": "proponer",
+  "modelos_solo": "proponer",
+  "especialistas_apagados": [],
+  "segundo_plano": true,
+  "estudiar_solo": true,
+  "buscador": "auto",
+  "oido": "local",
+  "voz": "7",
+  "atajo_parada": "ctrl+shift+f12",
+  "atajo_hablar": "ctrl+alt+j",
+  "seguir_al_cerrar": true,
+  "bolita": {
+    "cuando": "hablar",
+    "clic": "hablar",
+    "forma": "sola",
+    "tamano": 104,
+    "transparencia": 0,
+    "texto": true
+  },
+  "programas": {"propios": []},
+  "carpetas": [],
+  "dias_charlas": 90,
+  "home_assistant_url": "",
+  "actualizaciones_url": ""
+}

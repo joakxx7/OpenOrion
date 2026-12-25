@@ -1,0 +1,112 @@
+<div align="center">
+
+<img src="docs/logo.png" width="96" alt="Logo de ORION">
+
+# OpenOrion
+
+**Tu propio asistente de IA para Windows. Le hablas, y hace las cosas en tu PC.**
+
+Abre programas, ordena archivos, programa, investiga y recuerda lo que le enseñas.<br>Gratis, de código abierto y con la IA corriendo en tu computadora, no en la nube.
+
+[**Descargar**](https://github.com/joakxx7/OpenOrion/releases/latest) · [Guía de uso](GUIA.md) · [Cómo está hecho](ARQUITECTURA.md) · [Novedades](NOVEDADES.md) · [English](#in-english)
+
+`Windows 10 y 11` · `En español` · `Licencia MIT` · `Creado por Joakxx7 · Jx7`
+
+<img src="docs/inicio.png" width="820" alt="La pantalla principal de ORION">
+
+</div>
+
+## Qué es
+
+**ORION** es el asistente que instalas. **OpenOrion** es su proyecto de código abierto: todo lo que lo hace funcionar está acá, para leerlo, cambiarlo o mejorarlo.
+
+Un chat de IA te explica cómo se hace algo. ORION lo hace: le dices «abre Discord y ponlo en el otro monitor», lo hace, mira si salió bien y te cuenta qué pasó. Si algo falló, te lo dice.
+
+- **Corre en tu PC.** Usa modelos de IA locales, así que no necesita cuenta, no tiene cuotas y sigue andando sin internet. Si tu computadora se queda corta, puedes sumarle una IA de internet con tu propia clave.
+- **Se maneja con la voz.** Dices «ORION» y tu pedido, y te contesta hablando. También puedes escribirle, o usarlo desde el celular en tu misma red.
+- **Aprende contigo.** Recuerda lo que le cuentas y le puedes mostrar una tarea para que la repita. Todo lo que sabe de ti lo ves, lo corriges o lo borras.
+- **Tú decides.** Antes de borrar, instalar o mandar algo en tu nombre te muestra qué va a hacer y espera tu clic.
+## Qué puede hacer
+
+| | Por ejemplo |
+|---|---|
+| **Manejar la PC** | «Abre Discord y ponlo en el otro monitor» · «¿Por qué anda lenta la PC?» |
+| **Archivos y documentos** | «Busca la factura de la luz» · «Resume este PDF» · «Haz un gráfico con los gastos del Excel» |
+| **Programar** | «Hazme un juego de la viborita» · «¿Por qué falla esto?» |
+| **Investigar** | «Averigua cómo grabar solo el juego en OBS» |
+| **Recordar y avisar** | «Recuérdame mañana a las 9 pagar la luz» · «Avísame cuando termine de exportar» |
+| **Aprender** | «Te voy a mostrar cómo cargo el formulario»: lo mira y después lo repite |
+| **Crear imágenes y videos** | En tu PC y sin internet. Se instala aparte, y es nuevo y está poco probado |
+
+La lista completa está en la [guía de uso](GUIA.md).
+
+## Cómo se ve
+
+**El chat.** El código llega entero, y los archivos se abren y se editan al costado.
+
+<img src="docs/chat.png" width="820" alt="El chat con un archivo de código abierto al costado">
+
+**Te pregunta antes de lo importante.** Te muestra qué va a hacer, por qué pregunta y si se puede deshacer.
+
+<img src="docs/permiso.png" width="820" alt="ORION pide permiso antes de mover archivos a la papelera">
+
+**Ves y controlas lo que sabe de ti, y cuánto hace solo.**
+
+<p>
+<img src="docs/memoria.png" width="400" alt="La memoria: lo que sabe, para confirmarlo, corregirlo u olvidarlo">
+<img src="docs/permisos.png" width="400" alt="Los permisos: cuánto hace solo y qué pregunta siempre">
+</p>
+
+*Las capturas del chat, el permiso, la memoria y los permisos usan datos inventados.*
+
+## Instalarlo
+
+1. Descarga `ORION-Setup` de la [última versión](https://github.com/joakxx7/OpenOrion/releases/latest).
+2. Ábrelo. Revisa tu PC, te recomienda un perfil y descarga lo que falte.
+3. Dile hola.
+
+Como el instalador todavía no tiene firma digital, Windows puede avisar «Windows protegió su PC». Se sigue con *Más información → Ejecutar de todas formas*. En cada versión está su huella `sha256`, para comprobar que el archivo es el mismo.
+
+| Perfil | Para una PC con | Descarga |
+|---|---|---|
+| Ligera | 8 GB de memoria | 5 GB |
+| Equilibrada | 16 GB de memoria, o placa de 6 GB | 8 a 11 GB |
+| Avanzada | 16 GB de memoria y placa de 10 GB o más | 11,5 GB |
+
+## Privacidad y seguridad
+
+- **Tus charlas, recuerdos y archivos se quedan en tu PC.** Sale solo lo necesario cuando le pides algo de internet. La [tabla completa](GUIA.md#privacidad) dice qué, cuándo y a quién.
+- **Siempre pregunta** antes de borrar, instalar, usar la consola o mandar algo en tu nombre.
+- **Lo que lee no le da órdenes.** Una página o un archivo es información, nada más.
+- **Nunca** apaga el antivirus ni el firewall, y no resuelve los «no soy un robot».
+- **«Detener todo»** frena lo que esté haciendo: el botón, o `Ctrl + Mayús + F12`.
+
+## Antes de usarlo
+
+Lo hace una sola persona, con ayuda de IA para programar, y se probó en una sola PC: Windows 10, Ryzen 7 5700X y RTX 3060 de 12 GB. En otras puede fallar algo. Como maneja tu computadora de verdad, lee lo que te pregunta antes de decirle que sí, y ten copias de lo importante.
+
+## En qué se inspira
+
+ORION toma ideas de dos proyectos abiertos. **No copia su código**, no es una versión de ninguno ni está afiliado a ellos, pero sin ellos sería distinto:
+
+- [**OpenJarvis**](https://github.com/open-jarvis/OpenJarvis), un marco para agentes personales que corren en tu equipo.
+- [**OpenUltron**](https://github.com/codeWithNitish01/OpenUltron), un asistente de voz para Windows.
+
+De ahí vienen ideas como registrar cada paso de un trabajo, elegir el modelo según el pedido, declarar los permisos, probar cada mejora antes de usarla y mostrar el estado con un orbe. Lo demás que usa, con su autor y su licencia, está en [CREDITOS.md](CREDITOS.md).
+
+## Participar
+
+- **¿Te sirve?** Déjale una estrella al repositorio: ayuda a que más gente lo encuentre.
+- **¿Algo falla?** Abre un [issue](https://github.com/joakxx7/OpenOrion/issues) y cuenta qué versión usas, qué le pediste y qué pasó. No pegues claves ni datos tuyos.
+- **¿Es de seguridad?** Mira [SECURITY.md](SECURITY.md) antes de contarlo en público.
+- **¿Quieres cambiar algo?** Empieza por [ARQUITECTURA.md](ARQUITECTURA.md): explica cómo está hecho, cómo correr las pruebas y cómo armar el instalador.
+
+## In English
+
+OpenOrion is the open source project behind **ORION**, a free voice assistant that gets things done on your own Windows PC. It runs local AI models through Ollama and llama.cpp, so there is no account and your chats stay on your machine. It opens and arranges programs, finds and organizes files, writes code, researches the web and remembers what you teach it, and it always asks before deleting, installing or sending anything. The interface and documentation are in Spanish. It has only been tested on one PC, so expect rough edges.
+
+## Autor y licencia
+
+Creado por [**@Joakxx7**](https://github.com/joakxx7), de **Jx7**, un grupo de desarrolladores.
+
+Licencia [MIT](LICENSE): puedes usarlo, cambiarlo y compartirlo, conservando el nombre del autor. Los modelos y programas de terceros conservan la suya.

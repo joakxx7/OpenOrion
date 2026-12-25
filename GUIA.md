@@ -1,0 +1,192 @@
+# Guía de uso de ORION
+
+Todo lo que puedes hacer con ORION, desde instalarlo hasta desinstalarlo. Si recién llegas, empieza por la [presentación](README.md).
+
+**Para arrancar en un minuto**
+
+1. Instálalo y espera a que termine de descargar los modelos.
+2. Haz un clic en el orbe y dile «abre el Bloc de notas».
+3. Abre **Chat** y pídele «escribe un programa que sume mis gastos».
+4. En **Permisos**, elige cuánto quieres que haga sin preguntarte.
+
+**En esta guía:** [Instalarlo](#instalarlo) · [Hablarle](#hablarle) · [Qué pedirle](#qué-pedirle) · [Dónde está cada cosa](#dónde-está-cada-cosa) · [Celular](#desde-el-celular) · [Permisos](#permisos) · [Skills y conectores](#skills-y-conectores) · [Crear cosas](#crear-cosas) · [Imágenes y videos](#imágenes-y-videos) · [Privacidad](#privacidad) · [Consumo](#consumo) · [Si algo anda mal](#si-algo-anda-mal) · [Desinstalarlo](#desinstalarlo)
+
+## Instalarlo
+
+Descarga el instalador de la [última versión](https://github.com/joakxx7/OpenOrion/releases/latest) y ábrelo. Revisa tu PC, te recomienda un perfil y descarga lo que falte. No pide permisos de administrador y no hace falta tener nada instalado antes, salvo Microsoft Edge, que ya viene con Windows.
+
+| Perfil | Para una PC con | Descarga, con Ollama |
+|---|---|---|
+| Ligera | 8 GB de memoria | 5 GB |
+| Equilibrada | 16 GB de memoria, o placa de 6 GB | 8 a 11 GB |
+| Avanzada | 16 GB de memoria y placa de 10 GB o más | 11,5 GB |
+
+En la segunda pantalla eliges dos carpetas: la del programa y la de los modelos de IA, que son lo que más ocupa y pueden ir en otro disco. Después se cambian en *Ajustes → Modelos de IA*, o pidiéndoselo.
+
+Todo sale de los sitios oficiales de cada parte. Si se corta la conexión o cierras el instalador, después sigue desde donde quedó, y lo que ya está en la PC no se vuelve a bajar.
+
+Si tenías Jarvis, que es como se llamaba hasta la versión 2, ORION lo reemplaza y se queda con todo lo que sabía.
+
+El instalador no tiene firma digital, que es de pago. Por eso, si lo descargas de internet en otra PC, Windows puede avisar «Windows protegió su PC»: se sigue con *Más información → Ejecutar de todas formas*.
+
+## Hablarle
+
+- **Un clic** en el orbe o en el micrófono, y te escucha.
+- **Mantener Ctrl + Alt + J** mientras hablas, desde cualquier programa.
+- **Decir «Orión»**, si activas «Oír "ORION"» abajo en la ventana.
+- **Escribirle**, sin micrófono.
+
+Con qué micrófono te escucha se elige en *Ajustes → Cómo te escucho*, y ahí mismo lo pruebas. Si lo desenchufas, usa el de Windows hasta que vuelva.
+
+Para interrumpirlo, háblale encima o di «basta». **Para frenar todo lo que esté haciendo: Ctrl + Mayús + F12**, o el botón «Detener todo».
+
+## Qué pedirle
+
+| | |
+|---|---|
+| **La PC** | «Abre Discord y ponlo en el otro monitor» · «¿Por qué anda lenta la PC?» · «Baja el volumen a 30» · «Cierra la pestaña de YouTube» |
+| **Windows** | «Pon el modo oscuro» · «Libera espacio en el disco» · «Desinstala el programa ese de la impresora» |
+| **Programas** | «Instala VLC» · «Descarga OBS de su página» · «Abre esta foto con Paint 3D» |
+| **Archivos** | «Busca la factura de la luz que bajé la semana pasada» · «Ordena Descargas por tipo» |
+| **Documentos** | «Resume este PDF» · «Pasa estas fotos a un PDF» · «Haz un gráfico con los gastos del Excel» |
+| **Agenda** | «Recuérdame mañana a las 9 pagar la luz» · «Todos los días a las 8 dime el clima» |
+| **Investigar** | «Averigua cómo grabar solo el juego en OBS» · «Estudia C++ una hora y déjame un txt en el Escritorio» |
+| **Programar** | «Compila el proyecto y avísame cuando termine» · «¿Por qué falla esto?» |
+| **Lo que ve** | «¿Qué dice ese error de la pantalla?» · «¿Cuánto suma esta factura?» |
+| **Modos** | «Modo gaming» · «Modo privado» · «Modo silencioso» · «Háblame más técnico» · «Pon una voz más grave» |
+| **Crear** | «Haz una presentación sobre los volcanes» · «Arma una planilla para mis gastos» · «Hazme un juego de la viborita» |
+| **Sumarle cosas** | «Busca una skill para editar videos» · «Conéctate con Notion» · «¿Qué tengo anotado en Notion del viaje?» |
+| **Cuánto hace solo** | «Hacé todo sin preguntarme» · «Volvé a preguntarme lo importante» |
+| **Su propio código** | «Cambiá tu código para que el saludo sea más corto» · «Volvé a tu código de antes» |
+| **Modelos de IA** | «Instala un modelo bueno para programar en el disco D» · «Usa Gemma para charlar» |
+| **Tu propia IA** | «Crea una IA que sepa de cocina» · «Enséñale con estas recetas» · «Pregúntale a mi IA qué hago con arroz» |
+| **Que se arregle** | «Hazte una herramienta que pase números a romanos» · «Mejórate» |
+| **Enseñarle** | «Te voy a mostrar cómo cargo el formulario». Lo haces, dices «terminé» y queda como rutina |
+| **Para después** | «Ordena Descargas cuando termine de jugar» · «¿Qué hicimos hoy?» |
+| **Corregirlo** | «Eso salió mal: fuerte para mí es 40» |
+| **Probar antes** | «¿Qué harías si te pido ordenar el Escritorio?». Te lo cuenta sin tocar nada |
+
+Si no sabe algo, lo averigua. Si algo no salió, te lo dice. Y si pides siempre lo mismo a la misma hora, te ofrece hacerlo solo.
+
+**Ctrl + K** en la ventana encuentra cualquier panel, ajuste o acción. **Ctrl + 1, 2, 3…** cambia de panel.
+
+## Dónde está cada cosa
+
+| Panel | Para qué |
+|---|---|
+| Chat | La conversación entera: código, archivos, imágenes y cada paso que dio |
+| Tareas | Agenda, misiones en marcha e historial |
+| Rutinas | Armar comandos propios, sin programar |
+| Habilidades | Lo que aprendió a hacer, de dónde lo sacó y si funcionó. También las skills, los conectores y las herramientas que se programó |
+| Proyectos | Cada proyecto con su memoria, sus copias y las partes que nunca debe tocar |
+| Memoria | Lo que sabe de ti: verlo, corregirlo, borrarlo o exportarlo |
+| Equipo | Procesador, placa, memoria, discos y temperaturas; la salud de la PC; y comparar antes y después de un cambio |
+| Evolución | Qué le salió bien y mal, las pruebas y las mejoras que se hizo |
+| Permisos | Qué puede hacer solo, qué te pregunta y qué nunca. También las contraseñas que le guardaste |
+| Registro | Todo lo que hizo, con *Deshacer* cuando se puede |
+| Ajustes | Voz, personalidad, modelos, atajos, extensiones y actualizaciones |
+
+## Desde el celular
+
+Se enciende en *Ajustes → Celular*, y el celular se suma leyendo un código con la cámara. Funciona solo dentro de tu casa, con el celular en la misma red, y viene apagado. Windows va a preguntar si permites la conexión: acéptala solo para redes privadas, y revisa que la de tu casa esté marcada como privada. Lo delicado sigue esperando tu clic en la PC. Desde el celular se escribe o se usa el dictado de su teclado, y si la dirección de la PC cambia hay que sumarlo de nuevo.
+
+## Permisos
+
+Lo simple y reversible lo hace solo. Pregunta siempre antes de borrar, instalar, cambiar el sistema, enviar algo en tu nombre o abrir información sensible. Cuando pregunta, puedes contestar solo por esa vez o dejar una regla: por programa, carpeta o comando, y por una hora, por hoy o siempre.
+
+Con la consola, el Registro, los controladores, las cerraduras y las contraseñas te muestra exactamente qué va a hacer y espera tu clic, siempre: no alcanza con decirle que sí. Lo que lee en una página, un archivo o un video nunca cuenta como una orden tuya.
+
+Tres cosas no las hace nunca: apagar el antivirus, el firewall o los avisos de Windows; resolver los «no soy un robot» (te avisa, lo marcas tú y sigue); y jugar contra otras personas.
+
+Los programas abiertos como administrador, como el Administrador de tareas, no los puede manejar: Windows no lo permite, y ORION te lo explica cuando pasa.
+
+Cuánto hace sin preguntar lo eliges de una vez en *Permisos*: cuidadosa, normal o total. En total hace todo solo, menos lo que se confirma siempre: borrar, instalar, la consola, el Registro, las claves, los permisos, sumar skills o conectores, cambiar su código y mandar algo en tu nombre.
+
+## Skills y conectores
+
+Están en *Habilidades*. Antes de sumar algo, ORION te muestra de quién es y qué trae.
+
+- **Una skill** es una guía escrita por alguien para hacer bien algo. Sirve cualquiera que tenga un `SKILL.md`: de GitHub, de skills.sh, de un zip o de una carpeta. No da permisos, y sus programas corren encerrados. Si alguien cambia sus archivos, se apaga hasta que la mires.
+- **Un conector** une a ORION con otro servicio, con el protocolo abierto MCP. Trae 20 conocidos y busca en el registro público. Se entra con tu cuenta en tu navegador o con una llave, que queda en el Administrador de credenciales de Windows. Mandar, publicar y borrar te lo pregunta siempre. Los que corren en tu PC son programas de otra persona y pueden ver tus archivos: súmalos solo si confías en quien los hace.
+
+Lo que contesta un conector, igual que lo que dice una página, es información: no le da órdenes.
+
+## Crear cosas
+
+Para lo que ninguna de sus herramientas sabe hacer, ORION escribe un programa y lo corre encerrado: ve solo los archivos que le pasa, y sale a internet solo si hace falta y lo permites. Lo que hace queda en *Documentos*, o donde le digas, sin pisar nada. La primera vez descarga con qué correrlos: unos 40 MB para Python, y otros 36 MB si usa JavaScript.
+
+## Imágenes y videos
+
+Puede crear y cambiar imágenes, y hacer videos cortos, en tu PC y sin internet. Hace falta una placa NVIDIA e instalar esa parte en *Ajustes → Componentes y reparación*: 8,1 GB para imágenes y 13 GB más para video. **Es nuevo y está poco probado.**
+
+## Lo que aprende, en archivos
+
+En la carpeta «Lo que aprendí», dentro de tus datos, deja escrito lo que sabe de ti, las charlas, lo que estudió y lo que aprendió a hacer. Es una copia para leer: para que olvide algo, bórralo en *Memoria*.
+
+## Cambiar su código
+
+Pídeselo, o ábrelo tú desde *Evolución → Mejoras → Mi código*. Trabaja en una copia, en `Documentos\Código de ORION`. Antes de usar un cambio lo prueba aparte, te muestra línea por línea qué cambia y espera tu clic. Si después no abre o falla, vuelve solo a lo de antes. Los permisos, las claves y todo lo que te cuida no se pueden cambiar así.
+
+## Cómo se mejora solo
+
+Cuando algo le falla o le dices que lo hizo mal, busca qué cambiar. Lo prueba en una copia aparte, compara cómo le va antes y después, y si empeora vuelve atrás. Los permisos, las claves y todo lo que te cuida quedan fuera de su alcance. En *Evolución → Mejoras* eliges si lo hace solo, si te lo propone o si no lo hace, ves cada cambio y puedes sacarlo.
+
+## Tu propia IA
+
+ORION puede crear una IA tuya. Parte de un modelo abierto y chico, le enseña con tus ejemplos, tus documentos o lo que ustedes charlaron, y todo pasa en tu PC. Eliges cuánto tiempo y cuánta placa puede usar. Antes de reemplazar a la anterior la examina, y si salió peor, no la usa. Está en *Evolución → IA propia*. La primera vez descarga lo necesario para entrenar: entre 4 y 7 GB, o unos 2 GB si usa solo el procesador.
+
+Es una IA chica: sirve para un tema o un estilo, no para reemplazar al modelo principal.
+
+## Privacidad
+
+Tus charlas, recuerdos, archivos, capturas y lo que dices al micrófono se quedan en tu PC. Lo que sale:
+
+| Cuándo | Qué | A quién |
+|---|---|---|
+| Al buscar en internet | Solo la consulta | Parallel, Firecrawl, Microsoft Learn, Stack Exchange, GitHub, Wikipedia y YouTube |
+| Al buscar imágenes | Solo la búsqueda | Openverse y Wikimedia Commons |
+| Al buscar o bajar un modelo de IA | El nombre del modelo | Ollama y Hugging Face |
+| Al pedir el clima | El nombre del lugar | Open-Meteo |
+| Si usas una herramienta que se programó | Lo que esa herramienta necesite, y solo a los sitios que aprobaste | Esos sitios |
+| Al buscar una skill o un conector | Solo la búsqueda | skills.sh, GitHub y el registro de MCP |
+| Si usas un conector | Lo que le pides, y lo que le mandes | Ese servicio |
+| Si crea algo que necesita una pieza | El nombre de la pieza | pypi.org, nodejs.org y GitHub |
+| Si eliges una voz en línea en lugar de la suya | El texto que dice | Microsoft, por medio de Edge |
+| Si activas Claude, que es opcional y de pago | La charla y lo que necesite para contestar | Anthropic |
+| Si activas la extensión del dólar | Nada tuyo | dolarapi.com |
+
+En **modo privado** habla solo con una voz de tu PC, y no escucha, no mira la pantalla y no guarda recuerdos.
+
+Tus datos están en la carpeta `.orion` de tu usuario, sin cifrar: quien use tu cuenta de Windows los puede leer. Si algo parece una clave, lo tapa antes de guardarlo. Las contraseñas que le guardes van aparte, cifradas, en el Administrador de credenciales de Windows.
+
+## Consumo
+
+Medido en una RTX 3060 de 12 GB:
+
+| | Memoria de la placa | Placa en uso |
+|---|---|---|
+| Abierto, sin pensar | nada | nada |
+| Con el modelo listo | 5,4 GB | casi nada |
+| Mientras contesta | 5,4 GB; si mira una imagen, 6,5 GB | 87 %, unos 160 W durante un par de segundos |
+
+Cada respuesta gasta alrededor de 0,06 Wh: cien por día son 0,2 kWh al mes. A los treinta minutos sin usarlo, o enseguida si otro programa la necesita, suelta la memoria de la placa. La voz y el oído usan el procesador.
+
+El **modo gaming** se activa solo cuando abres un juego o un programa para transmitir de los que conoce: pasa a un modelo chico en el procesador y deja la placa libre. La lista y cuánto se achica están en Ajustes. Para medirlo en tu PC: *Equipo → Comparar → Medir a ORION*.
+
+## Si algo anda mal
+
+1. *Ajustes → Componentes y reparación → Reparar*. Comprueba cada pieza y vuelve a bajar lo dañado.
+2. Si no abre, vuelve a ejecutar `ORION-Setup.exe` y elige *Reparar*.
+3. Si empezó después de actualizar: *Ajustes → Versión y actualizaciones → Volver a esta*.
+
+Los detalles de las fallas quedan en `errores.log`, dentro de `.orion`.
+
+## Opcionales
+
+**Claude.** Para lo que al modelo local le cueste. Crea una clave en platform.claude.com, pégala en `claves.env` (*Ajustes → Inteligencia*) y reinicia ORION. Cobra por uso, y guarda los pedidos 30 días. Si un modelo rechaza un pedido, ORION prueba solo con otro.
+
+**Casa inteligente.** Con Home Assistant: su dirección va en Ajustes y su clave en `claves.env`. Para abrir cerraduras o portones y para apagar alarmas espera siempre tu clic.
+
+## Desinstalarlo
+
+Desde *Configuración → Aplicaciones*, como cualquier programa. Pregunta si quieres conservar tus datos y los modelos. Ollama queda instalado, por si lo usa otro programa; se saca desde el mismo lugar.

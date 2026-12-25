@@ -1,0 +1,153 @@
+/* Cómo se acomoda por dentro cada sección. Los colores, las letras y los controles están en estilo.css. */
+
+/* ---------- Lo que se repite en todas ---------- */
+
+/* Buscar y filtrar, siempre debajo de la frase de arriba */
+.filtros { display: grid; gap: 10px; margin-bottom: 20px; }
+.filtros.dos { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+.filtros + div > .bloque:first-child, .formulario + div > .bloque:first-child, .cabecera + div > .bloque:first-child, .editor-seccion > .bloque:first-of-type { margin-top: 0; }
+
+/* El formulario que abre su botón */
+.nuevo { margin: 0 0 20px; border-color: color-mix(in srgb, var(--marca) 45%, var(--linea)); animation: brota .4s var(--rebote) backwards; transform-origin: 85% 0; }
+.nuevo > * + * { margin-top: 0; }
+.bloque + .nuevo { margin-top: 10px; }
+.renglon-nuevo { display: flex; gap: 8px; }
+.renglon-nuevo > input { flex: 1; min-width: 0; }
+
+/* Lo que se usa poco: una tarjeta cerrada que dice qué tiene adentro */
+.grupo.plegado { margin-top: 24px; padding: 0 16px; background: var(--fondo); border: 1px solid var(--linea); border-radius: 14px; overflow-wrap: anywhere; }
+.plegado + .plegado, .plegados > .plegado, .bloque.suelto > .bloque-caja > .plegado { margin-top: 10px; }
+.plegados { margin-top: 24px; }
+.plegados:empty { display: none; }
+.plegados > .plegado:first-child { margin-top: 0; }
+.bloque.suelto > .bloque-caja > .plegados { margin-top: 0; }
+.plegado > summary { align-items: center; gap: 14px; min-height: 54px; padding: 9px 0; font: inherit; }
+.plegado > summary > span { flex: 1; min-width: 0; }
+.plegado > summary small { display: -webkit-box; overflow: hidden; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.plegado > summary::after { margin: -5px 5px 0 0; }
+.plegado[open] > summary::after { margin-top: 5px; }
+.plegado > summary:hover > span { text-decoration: underline; text-decoration-color: var(--apagada); text-underline-offset: 3px; }
+.plegado > summary:hover small { text-decoration: none; }
+.grupo.plegado[open] { padding-bottom: 0; }
+.plegado > :not(summary) { margin: 0; padding-block: 12px; }
+.plegado > :not(summary, .nota:not(summary + *)) { border-top: 1px solid var(--linea); }
+.plegado > * + .nota { padding-top: 0; }
+.plegado > .hileras { margin-inline: -16px; padding: 0; }
+.plegado :is(input:not([type=checkbox], [type=range]), select, textarea, .segmentos, .vista) { background: var(--capa); }
+.plegado .barra-botones { margin-top: 0; }
+
+/* Las que ya traen su tarjeta la conservan entera */
+.bloque.suelto > .bloque-caja > :is(.recuadro, .plegado) { border-top: 1px solid var(--linea); }
+.bloque.suelto > .bloque-caja > .recuadro { padding: 14px 16px; }
+.bloque.suelto > .bloque-caja > .recuadro, .plegado .recuadro { background: var(--fondo); }
+.bloque-caja .recuadro :is(input:not([type=checkbox], [type=range]), select, textarea) { background: var(--capa); }
+
+/* Un bloque dentro de otro no repite márgenes */
+.bloque-caja > .rotulado, .plegado > .rotulado, .dos > .rotulado { margin: 0; align-content: start; }
+.campos > .grupo + .nota, .fichas + .nota { margin-top: 0; }
+.ficha > button { display: flex; }
+.campos:empty { display: none; }
+.recuadro > .grupo[open], .bloque-caja > .grupo:not(.plegado)[open] { padding-bottom: 12px; }
+.plegado > .tarjetas > .recuadro:first-child { margin-top: 0; }
+.bloque-caja .barra-botones { margin-top: 0; }
+.con-texto { display: grid; gap: 10px; }
+.con-texto > .rotulado { margin: 0; }
+.bloque-caja > .grupo > summary { padding: 12px 0; font: inherit; }
+.bloque-caja .recuadro .barra-botones, .recuadro.habilidad > .barra-botones { margin-top: 12px; }
+.bloque-titulo .chico { flex: none; }
+.chico { min-height: 32px; padding: 3px 12px; font-size: 14px; }
+.simples { display: grid; gap: 8px; }
+.simples > li { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.simples > li > span:not(.estado) { flex: 1; min-width: 0; }
+
+/* Lo que borra va siempre en la otra punta, lejos de lo demás */
+.barra-botones > .al-final, .pie > .al-final { margin-left: auto; }
+.barra-botones.al-final { justify-content: flex-end; margin-top: 24px; }
+
+/* Los detalles de una hilera respiran, y el estado va en su propio renglón */
+.hilera-texto > .estado { display: flex; margin-top: 2px; }
+.hilera > .controles > b { font-weight: 600; font-variant-numeric: tabular-nums; }
+.hilera > .controles > .redondo + .redondo { margin-left: -4px; }
+/* La flecha de una fila que se toca queda en la punta, también cuando lleva algo más a la derecha */
+.hilera:has(> .hilera-toca + .controles) > button.hilera-toca { position: static; }
+.hilera:has(> button.hilera-toca + .controles) { position: relative; padding-right: 22px; }
+.hilera > button.hilera-toca:has(+ .controles)::after { position: absolute; right: 18px; top: calc(50% - 4px); }
+.frenada .hilera-titulo { color: var(--suave); }
+.dudoso .hilera-titulo { font-style: italic; }
+.hilera-titulo input { min-height: 34px; }
+
+/* Las fichas que se abren */
+.habilidad > summary { align-items: start; }
+.habilidad > summary > b { font-weight: 600; }
+.habilidad > summary:hover > b { text-decoration: underline; text-decoration-color: var(--apagada); text-underline-offset: 3px; }
+.habilidad[open] > summary { padding-bottom: 12px; border-bottom: 1px solid var(--linea); }
+.habilidad > h3 { margin-top: 16px; }
+.opciones { display: grid; gap: 12px; padding-block: 12px; border-block: 1px solid var(--linea); }
+.opciones + .grupo { margin-top: 0; border-top: 0; }
+
+/* ---------- Tareas ---------- */
+
+.mision { margin-top: 0; }
+.pedido-mision { font-weight: 600; }
+.mision > header small { text-align: right; }
+.avance { padding-bottom: 8px !important; }
+.avance + .hileras { border-top: 0; }
+
+/* ---------- Memoria ---------- */
+
+.charla-leida { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 10px; padding-bottom: 12px; border-bottom: 1px solid var(--linea); }
+
+/* ---------- Editores ---------- */
+
+.editor-seccion > .volver { margin-bottom: 14px; }
+.editor-seccion > .nota { margin: 0 0 14px; }
+.editor-seccion .rotulado { margin: 0; }
+.agregar-paso { padding: 12px 14px 14px; border: 1px dashed var(--linea); border-radius: 14px; }
+.pasos-editor:not(:empty) + .agregar-paso { margin-top: 10px; }
+.agregar-paso .barra-botones { margin-top: 8px; }
+
+/* ---------- Equipo ---------- */
+
+.aviso-seccion > div:not(:empty) { margin-bottom: 14px; }
+.aviso-seccion .hileras { background: var(--fondo); border: 1px solid var(--linea); border-radius: 14px; }
+.uso .modelo { margin-top: 0; min-height: 0; }
+.uso .cifra { margin-top: 4px; }
+.uso .tarjeta { display: flex; flex-direction: column; }
+.uso .grafico { margin-top: auto; }
+.medidor small:empty { display: none; }
+.programas { gap: 20px; }
+.programas td { padding: 5px 0; }
+.programas tr:first-of-type td { border-top: 0; }
+.programas td:last-child { padding-left: 8px; white-space: nowrap; }
+.parejos > .boton { flex: 1 1 auto; }
+.revisando { display: flex; align-items: center; justify-content: center; gap: 10px; }
+
+/* ---------- Evolución ---------- */
+
+.versiones { display: grid; gap: 14px; }
+.plegado > div > h3 { margin-bottom: 6px; }
+.cifras { margin-top: 0; }
+.bloque + .cifras { margin-top: 24px; }
+.informe > .estado { margin-top: 10px; }
+.fuente > .grupo { margin-top: 6px; border-bottom: 0; }
+.fuente > .grupo > summary { padding: 8px 0 0; font: inherit; font-size: 14px; color: var(--suave); }
+
+/* ---------- Permisos ---------- */
+
+.plegado > .permiso-fila { padding-block: 10px; }
+.autonomia { margin-top: 0; }
+
+/* ---------- Con lugar: dos columnas, solo donde ayudan ---------- */
+
+@container panel (min-width: 600px) {
+  .pareja { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+  .pareja > .bloque { display: flex; flex-direction: column; }
+  .pareja > .bloque > .bloque-caja { flex: 1; }
+  .pareja > :only-child { grid-column: 1 / -1; }
+  .cabecera > .segmentos { min-width: 260px; }
+}
+
+/* Muy angosto: el filtro y las parejas de campos pasan a una columna */
+@container panel (max-width: 330px) {
+  .filtros.dos, .dos:not(.uso), .preguntar { grid-template-columns: minmax(0, 1fr); }
+}

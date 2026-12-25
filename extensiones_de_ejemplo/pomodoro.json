@@ -1,0 +1,25 @@
+{
+  "nombre": "pomodoro",
+  "titulo": "Pomodoro",
+  "version": "1.0",
+  "descripcion": "Baja el volumen para concentrarte y te avisa cuando toca descansar.",
+  "autor": "ORION",
+  "sitios": [],
+  "herramientas": [
+    {
+      "nombre": "empezar",
+      "haciendo": "Empezando un pomodoro de {minutos} minutos",
+      "descripcion": "Empieza un rato de concentración o pomodoro: baja el volumen y avisa cuando termina.",
+      "parametros": {
+        "minutos": {"tipo": "entero", "descripcion": "Cuántos minutos; lo común es 25", "minimo": 5, "maximo": 120}
+      },
+      "pasos": [
+        {"accion": "poner_volumen", "argumentos": {"porcentaje": 15}},
+        {"accion": "crear_recordatorio", "argumentos": {"texto": "Terminó el pomodoro: toca descansar", "cuando": "en {minutos} minutos"}}
+      ]
+    }
+  ],
+  "pruebas": [
+    {"herramienta": "empezar", "argumentos": {"minutos": 25}, "contiene": "volumen"}
+  ]
+}

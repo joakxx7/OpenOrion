@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+<meta name="theme-color" content="#0b0506">
+<title>ORION</title>
+<link rel="icon" href="/icono.ico">
+<link rel="stylesheet" href="/celular.css">
+<script type="module" src="/celular.js"></script>
+</head>
+<body>
+<header>
+  <span id="luz" aria-hidden="true"></span>
+  <h1>ORION</h1>
+  <p id="estado" role="status">Conectando…</p>
+  <button id="parar" type="button" hidden>Parar</button>
+</header>
+<main id="charla" aria-live="polite"></main>
+<section id="entrar" hidden>
+  <h2>Sumar este celular</h2>
+  <p>En la PC, abre ORION y ve a Ajustes, Celular, «Sumar un celular». Lee el código con la cámara, o cópialo acá.</p>
+  <form id="con-codigo">
+    <input id="codigo" aria-label="Código" placeholder="ABCD-EFGH-JKLM-NPQR" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="24">
+    <button type="submit">Entrar</button>
+  </form>
+  <p id="mal" role="alert"></p>
+</section>
+<p id="aviso" role="status" hidden></p>
+<form id="pedir" hidden>
+  <textarea id="texto" rows="1" aria-label="Pídele algo a ORION" placeholder="Pídele algo a ORION" maxlength="4000"></textarea>
+  <button type="submit" aria-label="Enviar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6"/></svg></button>
+</form>
+</body>
+</html>
