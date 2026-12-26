@@ -9,7 +9,7 @@ from pathlib import Path
 from types import SimpleNamespace
 from unittest import mock
 
-from comun import CarpetaDePrueba, Laboratorio, apartar, usa
+from comun import CarpetaDePrueba, Laboratorio, apartar, ensayo, usa
 from test_aprendizaje import Base, hechas, probar, probar_borrar, probar_lento
 
 import red
@@ -39,6 +39,115 @@ def rutina(lab, *pasos, nombre="Prueba", **mas):
 
 def quietos(lab):
     return lab.hasta(lambda: not lab.trabajos.activos())
+
+
+class Inicio(Base):
+    def setUp(self):
+        from api import Api
+        self.lab = ensayo(self)
+        self.api = Api(self.lab, mock.Mock(), None)
+
+    def test_nota_en_contexto(self):
+        carpeta = self.lab.archivo("Documentos/Taller/ejemplo.py").parent
+        id = self.lab.proyectos.agregar("Taller", carpeta)
+        self.lab.proyectos.activar(id)
+        self.api.inicio_nota(id, "Revisar el ancho del menú")
+        self.assertEqual(self.api.inicio_panel()["proyecto"]["notas"][0]["texto"], "Revisar el ancho del menú")
+        self.assertIn("ancho del menú", str(self.lab.proyectos.en_contexto(self.lab.nuevo("Revisar el proyecto Taller"))))
+        with mock.patch.object(self.lab.memoria, "guarda", return_value=False), self.assertRaises(ValueError):
+            self.api.inicio_nota(id, "No guardar")
+        self.lab.proyectos.activar(None)
+        with self.assertRaises(ValueError):
+            self.api.inicio_nota(id, "Otro proyecto")
+
+    def test_comparacion_de_borrador(self):
+        cambio = self.api.visor_comparar("uno\ndos", "uno\ntres")
+        self.assertEqual((cambio["puso"], cambio["saco"]), (1, 1))
+        self.assertEqual(cambio["filas"][-2:], [["-", 2, "dos"], ["+", 2, "tres"]])
+
+    def test_rechazar_movimientos(self):
+        p = self.lab.archivo("Descargas/foto.jpg")
+        self.lab.respuesta = "no"
+        self.lab.permisos.nivel = lambda *_: "preguntar"
+        marca = self.api.inicio_descargas()["archivos"][0]["marca"]
+        self.lab.termino(self.api.inicio_ordenar([marca])["trabajo"])
+        self.assertTrue(self.lab.preguntas)
+        self.assertTrue(p.exists())
+
+    def test_espacio_con_frase(self):
+        v = self.lab.pc.abrir("Editor", "texto privado")
+        filas = self.api.inicio_ventanas()["ventanas"]
+        self.assertNotIn("privado", str(filas))
+        filas[0].update(monitor=2, accion="maximizar")
+        id = self.api.espacio_guardar("Trabajo", "Mesa preparada", filas)["id"]
+        self.assertEqual(self.api.inicio_panel()["espacios"][0]["ventanas"], filas)
+        self.assertFalse(self.lab.rutinas.una(id)["permisos"])
+        self.lab.pedir_y_esperar("mesa preparada")
+        self.assertEqual((v.monitor, v.estado), (2, "maximizada"))
+        self.lab.pc.abrir("Editor")
+        with self.assertRaises(ValueError):
+            self.api.espacio_preparar(id)
+        with self.assertRaises(ValueError):
+            ventanas.buscar(ventanas.EXACTA + "Editor")
+        self.assertIn("Editor", self.api.inicio_ventanas()["repetidas"])
+
+    def test_espacio_no_admite_otros_pasos(self):
+        id = rutina(self.lab, nombre="Espacio · Trabajo")
+        self.assertEqual(self.api.inicio_panel()["espacios"], [])
+        with self.assertRaises(ValueError):
+            self.api.espacio_preparar(id)
+        with self.assertRaises(ValueError):
+            self.api.espacio_guardar("Juego", "", [{"programa": "Editor", "accion": "mover", "monitor": 9}])
+
+    def test_espacio_con_boton(self):
+        v = self.lab.pc.abrir("Editor")
+        filas = [{"programa": "Editor", "monitor": 2, "accion": "izquierda"}]
+        id = self.api.espacio_guardar("Estudio", "", filas)["id"]
+        self.api.espacio_guardar("Estudio", "Hora de estudiar", filas, id)
+        self.assertEqual(self.lab.rutinas.por_frase("Hora de estudiar")[0]["id"], id)
+        self.lab.termino(self.api.espacio_preparar(id)["trabajo"])
+        self.assertEqual(v.monitor, 2)
+
+    def test_solo_marcados_y_deshacer(self):
+        p = self.lab.archivo("Descargas/a.pdf", "uno")
+        otro = self.lab.archivo("Descargas/b.pdf", "dos")
+        for nombre in ("token_privado.pdf", "setup.exe", "oculto.env", "c.png", "Imágenes/c.png"):
+            self.lab.archivo("Descargas/" + nombre)
+        filas = self.api.inicio_descargas()["archivos"]
+        self.assertEqual([f["nombre"] for f in filas], ["a.pdf", "b.pdf"])
+        id = self.api.inicio_ordenar([filas[0]["marca"]])["trabajo"]
+        self.lab.termino(id)
+        self.assertTrue((p.parent / "Documentos" / p.name).exists())
+        self.assertTrue(otro.exists())
+        self.lab.registro.deshacer_trabajo(id)
+        self.assertEqual(p.read_text(), "uno")
+
+    def test_archivo_distinto(self):
+        p = self.lab.archivo("Descargas/plano.png")
+        marca = self.api.inicio_descargas()["archivos"][0]["marca"]
+        p.write_bytes(b"distinto")
+        with self.assertRaises(ValueError):
+            self.api.inicio_ordenar([marca])
+        self.assertTrue(p.exists())
+
+    def test_dos_programas_y_dos_monitores(self):
+        a, b = self.lab.pc.abrir("Editor"), self.lab.pc.abrir("Agenda")
+        filas = [{"programa": "Editor", "monitor": 2, "accion": "derecha"},
+                 {"programa": "Agenda", "monitor": 1, "accion": "maximizar"}]
+        id = self.api.espacio_guardar("Revisión", "", filas)["id"]
+        self.lab.termino(self.api.espacio_preparar(id)["trabajo"])
+        self.assertEqual((a.monitor, b.monitor, b.estado), (2, 1, "maximizada"))
+
+    def test_destino_ocupado_mientras_se_confirma(self):
+        p = self.lab.archivo("Descargas/plano.png", "original")
+        marca = self.api.inicio_descargas()["archivos"][0]["marca"]
+        with mock.patch.object(self.lab.trabajos, "lanzar") as lanzar:
+            self.api.inicio_ordenar([marca])
+        destino = self.lab.archivo("Descargas/Imágenes/plano.png", "otro")
+        t = self.lab.trabajos.lanzar(*lanzar.call_args.args, **lanzar.call_args.kwargs)
+        self.lab.termino(t.id)
+        self.assertEqual(p.read_text(), "original")
+        self.assertEqual(destino.read_text(), "otro")
 
 
 class Frases(Base):

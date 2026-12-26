@@ -7,6 +7,7 @@ import {conectarBolita} from "./bolita.js";
 import {conectarConsumo} from "./consumo.js";
 import {conectarPausas} from "./pausa.js";
 import {Escena} from "./escena.js";
+import {conectarInicio} from "./inicio.js";
 import {flotante, sePuede} from "./flotante.js";
 import {Orbe} from "./orbe.js";
 import {ayuda, buscarTodo} from "./paleta.js";
@@ -43,6 +44,7 @@ let escena;
 const voz = new Voz(datos, (texto, soloCallar, oido, suelto) => escena.pedir(texto, {voz: true, soloCallar, oido, suelto}));
 escena = new Escena(datos, orbe, voz);
 const paneles = new Paneles(datos, escena, voz, orbe);
+conectarInicio(paneles, orbe);
 conectarAvisos(datos, voz, paneles);
 conectarConsumo(orbe, paneles);
 conectarBolita(datos, escena, voz);
@@ -63,7 +65,7 @@ function ponerHora() {
 setInterval(ponerHora, 1000);
 ponerHora();
 
-// ---------- Agenda, a la izquierda ----------
+// ---------- Agenda del inicio ----------
 
 function verAgenda() {
   const {proximos, tareas, fechas, proyectos} = datos.agenda, orden = (a, b) => (a.cuando || "9") < (b.cuando || "9") ? -1 : 1;

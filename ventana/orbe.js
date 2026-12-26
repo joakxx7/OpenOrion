@@ -940,6 +940,8 @@ export class Orbe {
     if (document.hidden) return 0;
     if (this.tapado) return performance.now() < this.hasta ? 30 : 0;  // alcanza para que nunca quede sin dibujar
     if (this.quieto) return performance.now() < this.hasta ? 30 : 0;
+    if (this.ahorro && TRANQUILOS.includes(this.nombre) && performance.now() >= this.hasta)
+      return Math.min(this.cuadros, document.hasFocus() ? 12 : 5);
     if (TRANQUILOS.includes(this.nombre) && performance.now() >= this.hasta) return Math.min(this.cuadros, document.hasFocus() ? 30 : 10);
     return this.cuadros;
   }

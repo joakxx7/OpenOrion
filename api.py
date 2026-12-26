@@ -25,6 +25,7 @@ import skills
 import visor
 from ajustes import CARPETA, VERSION, cargar_claves, clave, guardar_clave
 from cerebro import nubes, proyectos, rutinas
+from cerebro import inicio as mesa
 from cerebro.habilidades import ESPECIALIDADES
 from cerebro.percepcion import saludo
 from cerebro.trabajos import DE_FONDO, URGENCIA, Cancelado, Trabajo
@@ -278,6 +279,45 @@ class Api:
     # ---------- Rutinas y modo enseñanza ----------
 
     @ruta
+    def inicio_panel(self):
+        p = self.j.proyectos.activo
+        return {"espacios": [e for r in self.j.rutinas.lista() if (e := mesa.espacio(r))],
+                "proyecto": {"nombre": p["nombre"], "id": p["id"], "notas": self.j.proyectos.notas(p["id"], 2)} if p else None}
+
+    @ruta
+    def inicio_ventanas(self):
+        return mesa.escritorio()
+
+    @ruta
+    def espacio_guardar(self, nombre, frase, filas, id=None):
+        return {"id": mesa.guardar(self.j.rutinas, nombre, frase, filas, id)}
+
+    @ruta
+    def espacio_preparar(self, id):
+        e = mesa.espacio(self.j.rutinas.una(id))
+        if not e or not e["activa"]:
+            raise ValueError("revisa el espacio en Rutinas")
+        mesa.validar(e["ventanas"])
+        return {"trabajo": self.j.rutinas.lanzar(id).id}
+
+    @ruta
+    def inicio_descargas(self):
+        return {"archivos": mesa.archivos.vista_descargas()}
+
+    @ruta
+    def inicio_ordenar(self, seleccion):
+        return {"trabajo": mesa.ordenar(self.j.trabajos, seleccion).id}
+
+    @ruta
+    def inicio_nota(self, id, texto):
+        if not self.j.memoria.guarda():
+            raise ValueError("en modo privado no guardo notas")
+        if (self.j.proyectos.activo or {}).get("id") != id:
+            raise ValueError("el proyecto activo cambió")
+        self.j.proyectos.anotar(id, texto)
+        self.canal.avisar({"tipo": "proyectos"})
+
+    @ruta
     def rutinas(self):
         """Las del usuario, y todo lo que el editor ofrece para armarlas."""
         return {"rutinas": [{**r, "por_que": rutinas.por_que(r)} for r in self.j.rutinas.lista()], **rutinas.catalogo()}
@@ -399,6 +439,16 @@ class Api:
     @ruta
     def visor_abrir(self, ruta, como_texto=False):
         return self.visor.abrir(ruta, como_texto is True)
+
+    @ruta
+    def visor_comparar(self, antes, despues):
+        """Compara el borrador en memoria. No abre ni guarda archivos."""
+        import cambios
+        if not isinstance(antes, str) or not isinstance(despues, str) or len(antes) + len(despues) > 1_000_000:
+            raise ValueError("el texto es demasiado grande para compararlo")
+        puso, saco, filas = cambios.comparar(antes, despues)
+        return {"puso": puso, "saco": saco, "filas": [[s, n, t[:500] + ("…" if len(t) > 500 else "")]
+                                                    for s, n, t in filas[:200]], "mas": max(0, len(filas) - 200)}
 
     @ruta
     def visor_guardar(self, ruta, texto, huella, pisar=False):

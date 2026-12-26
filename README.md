@@ -12,7 +12,7 @@ Abre programas, ordena archivos, programa, investiga y recuerda lo que le enseñ
 
 `Windows 10 y 11` · `En español` · `Licencia MIT` · `Creado por Joakxx7 · Jx7`
 
-<img src="docs/inicio.png" width="860" alt="La pantalla principal de ORION, con su bola de luz en el centro">
+<img src="docs/inicio.png" width="860" alt="Inicio de ORION con el espacio Trabajo en dos monitores">
 
 </div>
 
@@ -28,6 +28,8 @@ Un chat de IA te explica cómo se hace algo. ORION lo hace: le dices «abre Disc
 - **Tú decides.** Antes de borrar, instalar o mandar algo en tu nombre te muestra qué va a hacer y espera tu clic.
 
 ## Qué puede hacer
+
+En el [panel de inicio](GUIA.md#panel-de-inicio) puedes guardar un espacio para trabajar o estudiar. Por ejemplo, deja el editor en un monitor y reparte el otro entre el navegador y el chat. Con las aplicaciones abiertas, una frase vuelve a colocarlas. También puedes revisar qué archivos mover en Descargas y dejar una nota para retomar tu proyecto.
 
 | | Por ejemplo |
 |---|---|

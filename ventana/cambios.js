@@ -16,11 +16,11 @@ function filaCambio([signo, n, texto], i) {
 const renglones = c => el("ol", {tabindex: "0", "aria-label": `Qué cambió en ${c.nombre}`}, c.filas.map(filaCambio), c.mas > 0 && el("li.salto", {}, el("i"), el("i"), el("code", {}, `y ${numero(c.mas)} líneas más`)));
 
 /** Un archivo con sus líneas. abierto: a la vista, o solo el título. */
-export function cuadroCambio(c, abierto) {
+export function cuadroCambio(c, abierto, borrador = false) {
   return el("details.cambio", {open: abierto},
     el("summary", {}, icono("lapiz"), el("span", {}, c.nombre, c.nuevo && el("small", {}, "nuevo")), cuantas(c)),
     c.filas.length > 0 && renglones(c),
-    el("div.barra-botones", {}, boton("Abrir al costado", () => verAlLado({ruta: c.ruta}), {icono: "al-lado"}), boton("Ver en su carpeta", () => intentar("mostrar_archivo", {ruta: c.ruta}), {icono: "carpeta"})));
+    !borrador && el("div.barra-botones", {}, boton("Abrir al costado", () => verAlLado({ruta: c.ruta}), {icono: "al-lado"}), boton("Ver en su carpeta", () => intentar("mostrar_archivo", {ruta: c.ruta}), {icono: "carpeta"})));
 }
 
 /** Todos los de un pedido. Mientras trabaja se ve abierto el último; al terminar, el resumen. */

@@ -2,6 +2,13 @@
 
 Lo que cambió en cada versión. Esta lista también la muestran el instalador y el aviso de actualización.
 
+## 3.6.0
+
+- **Nuevo inicio.** Junto al orbe puedes ver tus espacios, revisar cambios, elegir atajos y retomar un proyecto. Puedes ocultar el panel y limitar la animación en reposo con «Ahorrar energía».
+- **Tu escritorio a un clic.** Guarda el monitor y la posición de cada programa. Con las ventanas abiertas, pulsa «Preparar espacio» o usa tu frase por voz o por escrito. Si hay dos ventanas del mismo programa, ORION te avisa.
+- **Tú eliges qué mover.** En Cambios puedes revisar Descargas, marcar archivos y ver a qué carpeta irá cada uno. Puedes revisar los movimientos y deshacerlos.
+- **Retoma tu proyecto.** Deja una nota para el próximo pedido sobre el proyecto activo. En el editor del chat, «Comparar» te muestra las líneas que agregaste y quitaste antes de guardar.
+
 ## 3.5.10
 
 - **Mueve y maximiza la misma ventana.** Puedes decirle «Quiero Chrome en la otra pantalla, maximizado». Lo hace sin esperar al modelo, aunque tengas otro programa delante. Si solo le pides cambiar de monitor, conserva el tamaño siempre que quepa.

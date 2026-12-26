@@ -2,6 +2,7 @@
 
 import fnmatch
 import functools
+import hashlib
 import os
 import re
 import shutil
@@ -18,7 +19,7 @@ from fechas import MESES, en_palabras
 from herramientas.base import MalPedido, Resultado, entero, herramienta, lista, lo_dijo_el_usuario, servicios, si_no, texto, trabajo
 from herramientas.programas import es_programa, esperar_ventana
 from memoria import dato_sensible, normal
-from seguridad.permisos import Alcance
+from seguridad.permisos import Alcance, Bloqueo
 from seguridad.registro import reversion
 from windows import abrir, carpetas, documentos, papelera, ventanas
 
@@ -582,7 +583,55 @@ def _hacer(pares, copiar=False):
     return hechos, nuevas, fallas
 
 
+def _descargas():
+    base = carpetas.personales().get("Descargas")
+    if not base or str(base).startswith("\\\\") or carpetas.reservada(base.resolve()):
+        raise ValueError("no encuentro una carpeta local de Descargas")
+    return base.resolve()
+
+
+def _propuesta(p):
+    tipo = _DE_TIPO.get(p.suffix.lower())
+    if (not tipo or p.suffix.lower() not in _ABRIBLES or p.name.startswith((".", "~", " "))
+            or _SENSIBLE.search(normal(p.name.replace("_", " "))) or set("{}").intersection(p.name)):
+        return None
+    destino = p.parent / tipo
+    try:
+        s = p.lstat()
+        if (s.st_file_attributes & (2 | 4 | 1024) or not p.is_file() or destino.resolve() != destino
+                or destino.is_file() or os.path.lexists(destino / p.name)):
+            return None
+        _cuidar(p, destino / p.name)
+    except (OSError, ValueError, RuntimeError, Bloqueo):
+        return None
+    datos = (str(p), s.st_dev, s.st_ino, s.st_mtime_ns, s.st_size, tipo)
+    return {"nombre": p.name, "destino": tipo, "marca": hashlib.sha256(repr(datos).encode()).hexdigest()}
+
+
+def vista_descargas():
+    """Solo nombres y metadatos, al pedir la vista previa. No se abre ningún archivo."""
+    filas = []
+    for p in _descargas().iterdir():
+        if f := _propuesta(p):
+            filas.append(f)
+            if len(filas) == 100:
+                break
+    return sorted(filas, key=lambda f: (f["destino"], f["nombre"].casefold()))
+
+
 def _pares(accion, archivos, destino):
+    marcas = trabajo().datos.get("seleccion_descargas")
+    if marcas:
+        # Nunca buscar un homónimo si el original desapareció mientras se pedía permiso.
+        base, pares = _descargas(), []
+        for ruta in archivos:
+            p = base / Path(ruta).name
+            f = _propuesta(p)
+            if (accion != "mover" or not f or f["marca"] not in marcas.split(",")
+                    or ruta != "Descargas/" + p.name or destino != "Descargas/" + f["destino"]):
+                raise ValueError("Descargas cambió, revisa la selección de nuevo")
+            pares.append((p, base / f["destino"] / p.name))
+        return pares
     de = _todas(archivos)
     raices = {b.resolve() for b in _permitidas().values()}
     for p in de:
@@ -612,6 +661,8 @@ def _pares(accion, archivos, destino):
 
 def _categoria_orden(accion, archivos, destino):
     """Mover algo que el usuario no nombró, ni a él ni a su carpeta, se pregunta: puede ser un malentendido."""
+    if trabajo().datos.get("seleccion_descargas"):
+        return "ordenar_muchos"
     raices = {b.resolve() for b in _permitidas().values()}
 
     def nombrado(p):

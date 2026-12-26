@@ -9,7 +9,7 @@ Todo lo que puedes hacer con ORION, desde instalarlo hasta desinstalarlo. Si rec
 3. Abre **Chat** y pídele «escribe un programa que sume mis gastos».
 4. En **Permisos**, elige cuánto quieres que haga sin preguntarte.
 
-**En esta guía:** [Instalarlo](#instalarlo) · [Hablarle](#hablarle) · [Qué pedirle](#qué-pedirle) · [Dónde está cada cosa](#dónde-está-cada-cosa) · [Celular](#desde-el-celular) · [Permisos](#permisos) · [Skills y conectores](#skills-y-conectores) · [Encargos](#encargos-largos) · [Programar](#programar) · [Crear cosas](#crear-cosas) · [Imágenes y videos](#imágenes-y-videos) · [Privacidad](#privacidad) · [Consumo](#consumo) · [Si algo anda mal](#si-algo-anda-mal) · [Desinstalarlo](#desinstalarlo)
+**En esta guía:** [Instalarlo](#instalarlo) · [Hablarle](#hablarle) · [Qué pedirle](#qué-pedirle) · [Panel de inicio](#panel-de-inicio) · [Dónde está cada cosa](#dónde-está-cada-cosa) · [Celular](#desde-el-celular) · [Permisos](#permisos) · [Skills y conectores](#skills-y-conectores) · [Encargos](#encargos-largos) · [Programar](#programar) · [Crear cosas](#crear-cosas) · [Imágenes y videos](#imágenes-y-videos) · [Privacidad](#privacidad) · [Consumo](#consumo) · [Si algo anda mal](#si-algo-anda-mal) · [Desinstalarlo](#desinstalarlo)
 
 ## Instalarlo
 
@@ -73,6 +73,31 @@ Si no sabe algo, lo averigua. Si algo no salió, te lo dice primero. Y si pides 
 
 **Ctrl + K** en la ventana encuentra cualquier panel, ajuste o acción. **Ctrl + 1, 2, 3…** cambia de panel.
 
+## Panel de inicio
+
+Si tienes poco espacio, pulsa el botón **Panel de inicio** junto a *Detener todo*. Con **Ocultar** recuperas el espacio para el orbe. Abajo puedes desplegar la agenda y activar **Ahorrar energía** para limitar la animación a 12 cuadros por segundo en reposo.
+
+### Espacios y atajos
+
+1. Abre las aplicaciones que quieras acomodar, con una sola ventana por programa. En **Espacios** pulsa **Crear mi primer espacio** o **Nuevo espacio**.
+2. Ponle nombre, marca hasta 12 programas y elige el monitor de cada uno. Puedes mantener el tamaño de la ventana, maximizarla o ponerla en la mitad izquierda o derecha. Si hay dos monitores, puedes intercambiar los destinos antes de guardar.
+3. Pulsa **Guardar espacio**. Cuando quieras recuperar esa distribución, abre los programas y pulsa **Preparar espacio**. Si te falta una pantalla, conecta el monitor o edita el espacio.
+4. En **Atajos** puedes asignar una frase, por ejemplo «modo trabajo». Escribe la frase en el chat o dísela a ORION. Para quitar el atajo, deja la frase vacía y guarda.
+
+Cada espacio se guarda como una rutina sin permisos preaprobados. Si le añades otras acciones desde **Rutinas**, se administra allí.
+
+### Cambios en Descargas
+
+En **Cambios** pulsa **Revisar Descargas**. La vista muestra hasta 100 archivos aptos y sus destinos. Marca hasta 30 y pulsa **Mover**. ORION los agrupa en subcarpetas de Descargas según el tipo. Omite los instaladores y los archivos con un nombre ya ocupado en el destino.
+
+![Selección de un documento en Descargas](docs/cambios.png)
+
+Para revertir la última selección, pulsa **Revisar para deshacer** y confirma los movimientos. Para consultar acciones anteriores, abre **Registro**.
+
+### Proyecto
+
+Elige **Trabajar en este** en **Proyectos**. Desde **Proyecto** en el inicio puedes abrir la carpeta, consultar las dos últimas notas y guardar una indicación breve para la próxima vez que trabajes en ese proyecto. En modo privado se desactiva el guardado de notas.
+
 ## Dónde está cada cosa
 
 | Panel | Para qué |
@@ -129,6 +154,8 @@ Están en *Habilidades*. Antes de sumar algo, ORION te muestra de quién es y qu
 Lo que contesta un conector, igual que lo que dice una página, es información: no le da órdenes.
 
 ## Programar
+
+En el editor del chat pulsa **Comparar** para revisar tu borrador. El signo + marca líneas nuevas y el signo − las que quitaste. La vista resume hasta 200 líneas y acorta las muy largas. Vuelve al editor para seguir escribiendo o guardar.
 
 Puedes pedir poco, «hazme un juego de la viborita», y él decide lo que falte y te cuenta qué eligió. Cada proyecto queda en su carpeta, dentro de *Documentos*.
 

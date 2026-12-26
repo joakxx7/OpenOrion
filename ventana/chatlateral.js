@@ -5,6 +5,7 @@ import {pedirCambio, ponerEnCampo, tamano} from "./adjuntos.js";
 import {colorear, lenguaje} from "./chatcolor.js";
 import {copiar} from "./chatformato.js";
 import {noSeVe} from "./imagenes.js";
+import {cuadroCambio} from "./cambios.js";
 
 const DIBUJO = {imagen: "imagen", video: "video", audio: "sonido"};
 const PINTA_HASTA = 60_000;       // con más letras, el editor va sin colores: así escribir sigue siendo inmediato
@@ -111,6 +112,7 @@ export class Lateral {
         sinGuardar.delete(f.clave);
       }
       acciones.push(boton("Copiar", e => copiar(this.editor.valor, e.currentTarget), {icono: "copiar"}, "chico"));
+      if (f.editable) acciones.push(boton("Comparar", () => this.comparar(), {icono: "ojo", title: "Revisar cambios antes de guardar"}, "chico"));
       this.armar(f, cuerpo, acciones);
       if (guardado) this.decir("Aquí está lo que habías escrito y no guardaste.", [boton("Descartarlo", () => { this.original = this.editor.valor; this.abrir(this.que); })]);
       else if (f.nota) this.decir(f.nota);
@@ -123,6 +125,20 @@ export class Lateral {
       cuerpo = el("div.medio", {}, el(f.tipo, {src: f.url, controls: true, preload: "metadata", "aria-label": f.nombre, onerror: e => e.target.replaceWith(noSeVe(f.ruta, f.se_abre))}));
     } else cuerpo = el("div.no-se-ve", {}, icono("archivo"), el("p", {}, f.nota));
     this.armar(f, cuerpo, acciones);
+  }
+
+  async comparar() {
+    if (!this.cambiado) return avisar("No hay cambios para comparar.");
+    const editor = this.editor, antes = this.original || "", despues = editor.valor;
+    const r = await intentar("visor_comparar", {antes, despues});
+    if (!r || editor !== this.editor || despues !== editor.valor || antes !== (this.original || "")) return;
+    const dialogo = el("dialog.comparacion", {"aria-label": "Cambios sin guardar", onclose: () => {
+      dialogo.remove();
+      editor.campo.focus();
+    }}, el("h2", {}, "Cambios sin guardar"), cuadroCambio({...r, nombre: this.archivo.nombre}, true, true),
+      boton("Volver al editor", () => dialogo.close(), {icono: "volver"}));
+    document.body.append(dialogo);
+    dialogo.showModal();
   }
 
   armar(f, cuerpo, acciones) {

@@ -402,10 +402,19 @@ def es_de(nombre, programa, exe):
     return any(suyas and suyas <= dichas and dichas - suyas <= _DE_MAS for suyas in (set(normal(programa).split()) - _DE_MAS, set(normal(exe).removesuffix(".exe").split())))
 
 
+EXACTA = "Programa exacto · "
+
+
 def buscar(nombre):
     """La ventana que mejor coincide con ese programa o título."""
     buscado = normal(nombre)
     abiertas = ventanas()
+    if nombre.startswith(EXACTA):
+        programa = nombre[len(EXACTA):]
+        candidatas = [v for v in abiertas if v.id not in propias and v.programa == programa]
+        if len(candidatas) != 1:
+            raise ValueError(f"hay varias ventanas de {programa}, deja una sola" if candidatas else f"abre primero {programa}")
+        return candidatas[0]
     if buscado in ("", "activa", "actual", "la activa", "esta", "ventana activa", "ventana actual"):
         for v in abiertas:  # vienen ordenadas: la primera es la que está más adelante
             if v.id not in propias and v.estado != "minimizada":
