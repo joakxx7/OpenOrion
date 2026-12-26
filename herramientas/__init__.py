@@ -12,7 +12,7 @@ ESPECIALISTAS = {
     "organizacion": ("Organización personal", "Tareas, recordatorios, notas, memoria, misiones y rutinas", ("agenda", "misiones", "bienestar")),
     "windows": ("Windows y diagnóstico", "Programas, ventanas, descargas, ajustes de Windows, y qué le pasa a la PC", ("programas", "mantenimiento", "descargas", "control")),
     "gaming": ("Gaming y optimización", "Modo gaming, sonido, energía y estado del equipo", ("sistema",)),
-    "investigacion": ("Investigación", "Buscar en internet, leer páginas, ver videos y estudiar temas", ("internet",)),
+    "investigacion": ("Investigación", "Buscar en internet y GitHub, leer páginas, ver videos y estudiar temas", ("internet", "github")),
     "archivos": ("Archivos", "Buscar, leer, crear, ordenar y convertir tus archivos, y resumir o traducir documentos", ("archivos", "conversion")),
     "programacion": ("Programación y proyectos", "Código, comandos y copias de cada proyecto", ("proyectos",)),
     "vision": ("Visión", "Mirar la pantalla y las imágenes", ("pantalla",)),
@@ -21,6 +21,8 @@ ESPECIALISTAS = {
 
 # Cómo se llama cada una en los paneles y en el editor. Mientras la hace se dice con sus datos: «Abriendo Spotify».
 TITULOS = {
+    "buscar_github": "Buscar repositorios de GitHub", "version_github": "Consultar versiones de GitHub",
+    "descargar_github": "Descargar de GitHub con huella", "controlar_spotify": "Controlar Spotify",
     "crear_imagen": "Crear una imagen", "editar_imagen": "Cambiar lo que se ve en una imagen", "crear_video": "Crear un video corto",
     "abrir_programa": "Abrir un programa", "ver_abiertos": "Ver qué hay abierto", "acomodar_ventana": "Acomodar una ventana",
     "cerrar_programa": "Cerrar un programa", "ver_controles": "Ver los botones y campos de una ventana", "usar_control": "Usar un botón o un campo",
@@ -80,4 +82,4 @@ def de_quien(herramienta):
 def cargar():
     from herramientas import (  # noqa: F401
         administracion, agenda, archivos, autocodigo, bienestar, casa, claves, conectores, control, conversion, creacion, creador, descargas, graficos, ias, internet, mantenimiento, misiones, modelos, multimedia, pantalla, programas, propias, proyectos,
-        sistema, skills, yo)
+        github, sistema, skills, yo)

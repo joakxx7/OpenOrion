@@ -6,9 +6,12 @@ Lee las letras y nada más: los números, las horas, las unidades y los nombres 
 import logging
 import re
 import threading
+import tempfile
+from pathlib import Path
 import time
 
 import ajustes as general
+import perfiles_voz
 from fechas import MESES
 from memoria import normal
 from windows import neuronal
@@ -189,6 +192,7 @@ class Boca:
     def __init__(self, ajustes):
         self._ajustes, self._candado = ajustes, threading.Lock()
         self._voz, self._usada, self._apurada = None, 0.0, False
+        self._perfil = None
 
     instalada = None  # en un ensayo se da por puesta
 
@@ -211,9 +215,26 @@ class Boca:
             with self._candado:
                 self._abrir()
 
-    def _abrir(self):
+    def _abrir(self, voz=None):
+        voz = voz or self._ajustes["voz"]
+        mezcla = perfiles_voz.combinacion(voz)
+        perfil = voz if mezcla or voz == "importada" else None
+        if perfil != self._perfil:
+            self._soltar()
         if not self._voz:
-            self._voz = neuronal.Voz(general.OIDO / CARPETA_VOZ, _HILOS)
+            carpeta = general.OIDO / CARPETA_VOZ
+            if perfil:
+                try:
+                    vectores = perfiles_voz.mezclar(carpeta, mezcla) if mezcla else perfiles_voz.leer(self._ajustes.perfil_voz)
+                except (ValueError, OSError) as e:
+                    raise RuntimeError("no pude cargar el perfil de voz. Elige una de las voces originales") from e
+                with tempfile.TemporaryDirectory(prefix="orion-voz-") as d:
+                    estilo = Path(d) / "voice.bin"
+                    estilo.write_bytes(perfiles_voz.banco(*vectores))
+                    self._voz = neuronal.Voz(carpeta, _HILOS, estilo)
+            else:
+                self._voz = neuronal.Voz(carpeta, _HILOS)
+            self._perfil = perfil
         self._usada = time.monotonic()
         return self._voz
 
@@ -221,11 +242,13 @@ class Boca:
         """(muestras de 16 bits, cuántas por segundo). tono sube o baja la voz: cambia el muestreo y compensa la velocidad para que hable igual de rápido."""
         if not self.disponible:
             raise ValueError("la voz de ORION no está instalada. Se instala en Ajustes, en Componentes")
-        elegida = self._ajustes["voz"]
+        elegida = self._ajustes["voz"] if quien is None else str(quien)
+        velocidad *= {"relator": 1.13, "calma": 0.88, "narrador": 0.96}.get(elegida, 1)
         quien = quien if quien is not None else int(elegida) if elegida.isdigit() else 7
         factor = 1.06 ** max(-5, min(5, tono))  # cada paso ≈ 6 % más agudo o más grave
         with self._candado:
-            muestras, ritmo = self._abrir().decir(para_decir(texto), min(1.6, max(0.7, velocidad / factor)), min(VOCES - 1, max(0, quien)))
+            voz = self._abrir(elegida)
+            muestras, ritmo = voz.decir(para_decir(texto), min(1.6, max(0.7, velocidad / factor)), 0 if self._perfil else min(VOCES - 1, max(0, quien)))
         return muestras, round(ritmo * factor)
 
     def en_voz_alta(self, texto):

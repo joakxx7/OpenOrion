@@ -9,7 +9,7 @@ Todo lo que puedes hacer con ORION, desde instalarlo hasta desinstalarlo. Si rec
 3. Abre **Chat** y pídele «escribe un programa que sume mis gastos».
 4. En **Permisos**, elige cuánto quieres que haga sin preguntarte.
 
-**En esta guía:** [Instalarlo](#instalarlo) · [Hablarle](#hablarle) · [Qué pedirle](#qué-pedirle) · [Panel de inicio](#panel-de-inicio) · [Dónde está cada cosa](#dónde-está-cada-cosa) · [Celular](#desde-el-celular) · [Permisos](#permisos) · [Skills y conectores](#skills-y-conectores) · [Encargos](#encargos-largos) · [Programar](#programar) · [Crear cosas](#crear-cosas) · [Imágenes y videos](#imágenes-y-videos) · [Privacidad](#privacidad) · [Consumo](#consumo) · [Si algo anda mal](#si-algo-anda-mal) · [Desinstalarlo](#desinstalarlo)
+**En esta guía:** [Instalarlo](#instalarlo) · [Hablarle](#hablarle) · [Qué pedirle](#qué-pedirle) · [GitHub, Spotify y voces](#github-spotify-y-voces) · [Panel de inicio](#panel-de-inicio) · [Dónde está cada cosa](#dónde-está-cada-cosa) · [Celular](#desde-el-celular) · [Permisos](#permisos) · [Skills y conectores](#skills-y-conectores) · [Encargos](#encargos-largos) · [Programar](#programar) · [Crear cosas](#crear-cosas) · [Imágenes y videos](#imágenes-y-videos) · [Privacidad](#privacidad) · [Consumo](#consumo) · [Si algo anda mal](#si-algo-anda-mal) · [Desinstalarlo](#desinstalarlo)
 
 ## Instalarlo
 
@@ -72,6 +72,31 @@ Para interrumpirlo, háblale encima o di «basta». **Para frenar todo lo que es
 Si no sabe algo, lo averigua. Si algo no salió, te lo dice primero. Y si pides siempre lo mismo a la misma hora, te ofrece hacerlo solo.
 
 **Ctrl + K** en la ventana encuentra cualquier panel, ajuste o acción. **Ctrl + 1, 2, 3…** cambia de panel.
+
+## GitHub, Spotify y voces
+
+### Buscar programas e instalarlos
+
+1. Prueba «busca repositorios de dibujo en GitHub». ORION consulta la [API de búsqueda de GitHub](https://docs.github.com/en/rest/search/search) y muestra hasta cinco repositorios públicos. Revisa la identidad de quien publica el programa antes de continuar.
+2. Escribe «versión de propietario/proyecto en GitHub» con el nombre que elegiste. Verás la última versión estable y hasta ocho instaladores compatibles para Windows con huella SHA-256.
+3. Para descargar uno, escribe «descarga nombre.exe de propietario/proyecto en GitHub» con el nombre exacto de la lista. Comprueba el origen. La huella permite detectar si el archivo difiere del publicado. Un archivo malicioso también puede tener una huella válida.
+4. Para abrirlo escribe «abre el instalador nombre.exe». Usa el nombre que quedó en Descargas. ORION te muestra la información del instalador y espera tu clic. Windows puede pedir una confirmación adicional.
+
+También puedes decir «busca 7zip en winget» y, si el identificador coincide, «instala 7zip.7zip con winget». El pedido de instalar un repositorio por nombre muestra primero su versión. ORION no ejecuta las instrucciones del README como órdenes.
+
+### Spotify para Windows
+
+Con tu sesión iniciada en la aplicación de escritorio, di «abre Spotify y pon música». Si Windows aún no detecta una sesión de reproducción, elige la primera pista en la app. Después prueba «pausa Spotify», «reanuda Spotify», «siguiente canción en Spotify», «anterior en Spotify» o «estado de Spotify». ORION usa la sesión multimedia de Windows y evita las teclas globales que afectarían a otro reproductor.
+
+«Busca jazz en Spotify» abre los resultados en el reproductor web para que elijas. La consulta llega a Spotify. Para instalar la app mediante el catálogo de Windows, pide «instala Spotify» y revisa la ficha antes de confirmar.
+
+### Elegir o combinar voces
+
+En **Ajustes → Cómo te hablo**, con la voz local instalada, elige **Relator deportivo**, **Calma** o **Narrador**. Puedes pedirlo por voz, por ejemplo «usa la voz de narrador». Son perfiles originales. Para probar una combinación, selecciona dos voces, mueve el porcentaje, pulsa **Usar mezcla** y luego **Escuchar**.
+
+![Ajustes de voz](docs/voces.png)
+
+**Importar perfil** abre el selector de Windows. Usa un archivo JSON local de Supertonic 3 que tengas permiso de usar, de hasta 1 MB. Debe contener las tablas numéricas style_ttl de dimensiones 1 × 50 × 256 y style_dp de 1 × 8 × 16. Se guarda un perfil importado a la vez. El selector no acepta grabaciones ni clona voces desde un video.
 
 ## Panel de inicio
 
@@ -195,6 +220,8 @@ Tus charlas, recuerdos, archivos, capturas y lo que dices al micrófono se queda
 
 | Cuándo | Qué | A quién |
 |---|---|---|
+| Al consultar repositorios o versiones | El término o identificador que pediste | GitHub |
+| Al buscar música en Spotify | La búsqueda que pediste | Spotify |
 | Al buscar en internet | Solo la consulta | Parallel, Firecrawl, Microsoft Learn, Stack Exchange, GitHub, Wikipedia y YouTube |
 | Al buscar imágenes | Solo la búsqueda | Openverse y Wikimedia Commons |
 | Al buscar o bajar un modelo de IA | El nombre del modelo | Ollama y Hugging Face |

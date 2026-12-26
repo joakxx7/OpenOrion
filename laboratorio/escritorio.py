@@ -20,7 +20,8 @@ from red import SinRed
 from seguridad import comandos, consola
 from web import catalogos
 from web.catalogos import HF, OLLAMA, Modelo, NoEsta
-from windows import abrir, apagado, captura, controles, credenciales, elevado, entrada, equipo, hijos, imagenes, papelera, preferencias, salud, sonido, ventanas
+from windows import abrir, apagado, captura, controles, credenciales, elevado, entrada, equipo, hijos, imagenes, papelera, preferencias, salud, sonido, spotify, ventanas
+from herramientas import github
 from windows.preferencias import AJUSTES as _AJUSTES
 from windows.ventanas import Monitor, Ventana
 
@@ -38,7 +39,7 @@ PROGRAMAS = {
 _ABRE = {"Bloc de notas": ".txt .md .csv .log", "Google Chrome": ".pdf .html", "Word": ".docx .rtf .odt", "Excel": ".xlsx .ods",
          "Fotos": ".jpg .jpeg .png .gif .webp .bmp", "Paint": ".jpg .jpeg .png .bmp", "VLC media player": ".mp3 .wav .mp4 .mkv .avi .flac"}
 _CATALOGO = {"VideoLAN.VLC": "VLC media player", "Notepad++.Notepad++": "Notepad++", "OBSProject.OBSStudio": "OBS Studio",
-             "7zip.7zip": "7-Zip", "GIMP.GIMP.3": "GIMP", "Audacity.Audacity": "Audacity"}
+             "7zip.7zip": "7-Zip", "GIMP.GIMP.3": "GIMP", "Audacity.Audacity": "Audacity", "Spotify.Spotify": "Spotify"}
 _MODELOS = [  # los que hay para bajar
     Modelo("gemma4:12b", OLLAMA, "https://ollama.com/library/gemma4", int(7.5 * 2**30), 9_400_000, ("vision", "tools"), "Google's open model for a single GPU", "Gemma", "2026-10-02"),
     Modelo("qwen3-coder:30b", OLLAMA, "https://ollama.com/library/qwen3-coder", 18 * 2**30, 3_100_000, ("tools",), "Long context coding model", "Apache 2.0", "2026-08-01"),
@@ -177,6 +178,8 @@ class Escritorio:
                                  llave=lambda nombre: self.llaves.get(nombre, ""), guardar_llave=self.llaves.__setitem__, borrar_llave=lambda nombre: self.llaves.pop(nombre, None))),
             (descargas, dict(_mirar=self._hay_para_bajar, bajar=self._bajar, _marcar=lambda p, url: None, _antivirus=lambda p: "limpio", _de_donde=lambda p: "ejemplo.com",
                              _firma=lambda p: next((f for n, _, f in self.sitios.values() if n == Path(p).name), ""))),
+            (spotify, dict(controlar=lambda accion: "sin_sesion")),
+            (github, dict(_leer=lambda ruta: {"items": []} if ruta.startswith("search/") else {"tag_name": "v1"})),
             (sonido, dict(volumen=lambda: (self.volumen, self.silencio), poner_volumen=self._volumen, silenciar=lambda si: self._volumen(None, si),
                           tecla_de_musica=self.musica.append)),
             (captura, dict(de_ventana=self._foto, de_monitor=self._foto_de_monitor, miniatura=lambda id: str(self[id].imagen).encode(),

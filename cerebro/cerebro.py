@@ -195,6 +195,8 @@ class Cerebro:
         """Abrir, cerrar o acomodar programas, dicho de cualquier forma: el modelo tarda más, y a veces se enreda."""
         if t.origen not in ("charla", "rutina"):
             return None
+        if decision.abrir_y_reproducir(t.pedido):
+            return [("abrir_programa", {"nombre": "Spotify"}), ("controlar_spotify", {"accion": "reproducir"})]
         ultimo, dije, web = "", "", None
         with self._candado:
             dije = self._turnos[-1][-1].texto if self._turnos else ""
@@ -273,7 +275,12 @@ class Cerebro:
             r = self._ejecutor.ejecutar(llamada, t)
             turno += [Mensaje("orion", llamadas=[llamada]), Mensaje("herramienta", r.texto, llamada=llamada, error=not r.ok)]
             salio = r.ok and r.comprobado is not False
-            if salio and len(que) + len(notas) > 1:
+            if herramienta == "abrir_programa" and n + 1 < len(que) and que[n + 1][0] == "controlar_spotify":
+                if not salio:
+                    decir(_en_una_frase(herramienta, args, r))
+                    break
+                continue
+            if salio and len(que) + len(notas) > 1 and herramienta != "controlar_spotify":
                 bien.append((herramienta, args))
             elif not (salio and avisado):
                 decir(r.dicho or _en_una_frase(herramienta, args, r))
@@ -429,6 +436,8 @@ def _en_una_frase(herramienta, args, r):
         return f"{args['nombre']} ya estaba abierto." if "ya estaba" in r.texto else f"Listo, abrí {args['nombre']}."
     if herramienta == "crear_recordatorio":
         return f"Anotado. Te aviso {r.texto.rpartition(', ')[2]}."
-    if herramienta in ("modo_gaming", "energia", "deshacer_ultimo"):
+    if herramienta in ("modo_gaming", "energia", "deshacer_ultimo", "buscar_instalable", "instalar_programa", "abrir_instalador"):
         return f"{r.texto.rstrip('.')}."
+    if herramienta == "abrir_web" and args["url"].startswith("https://open.spotify.com/search/"):
+        return "Te pedí la búsqueda en Spotify. Elige el resultado que quieres reproducir."
     return "Listo."

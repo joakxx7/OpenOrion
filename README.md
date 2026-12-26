@@ -29,6 +29,20 @@ Un chat de IA te explica cómo se hace algo. ORION lo hace: le dices «abre Disc
 
 ## Qué puede hacer
 
+**Nuevo en la 3.6.1** · [GitHub, Spotify y voces locales](GUIA.md#github-spotify-y-voces)
+
+| Pídele | Qué ocurre |
+|---|---|
+| «Busca repositorios de dibujo en GitHub» | Muestra proyectos públicos. Puedes consultar una versión estable, elegir un instalador con huella y decidir si lo abres. |
+| «Abre Spotify y pon música» | Intenta reanudar la sesión de Spotify para Windows. Para un título concreto puedes abrir la búsqueda y elegir el resultado. |
+| «Usa la voz de relator deportivo» | Cambia a un perfil local. En Ajustes también puedes combinar dos voces y elegir la proporción. |
+
+<details><summary>Ver el mezclador de voces</summary>
+
+![Perfiles y mezcla en Ajustes](docs/voces.png)
+
+</details>
+
 En el [panel de inicio](GUIA.md#panel-de-inicio) puedes guardar un espacio para trabajar o estudiar. Por ejemplo, deja el editor en un monitor y reparte el otro entre el navegador y el chat. Con las aplicaciones abiertas, una frase vuelve a colocarlas. También puedes revisar qué archivos mover en Descargas y dejar una nota para retomar tu proyecto.
 
 | | Por ejemplo |

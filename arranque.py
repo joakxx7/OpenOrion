@@ -341,9 +341,13 @@ class Orion:
                             "detallado": "De acuerdo, desde ahora te explico las cosas con más detalle."}}[clave][valor]
 
     def cambiar_voz(self, cual="otra"):
-        """cual: «otra», «grave», «aguda» o cuál de las diez, del 0 al 9. Devuelve qué se le contesta, que ya suena con la nueva."""
+        """Usa una voz base, rota entre ellas o elige un perfil local por su nombre."""
         if not self.boca.disponible:
             return "Para eso falta instalar mi voz. Está en Ajustes, en Componentes."
+        perfiles = {"relator": "Relator deportivo", "calma": "Calma", "narrador": "Narrador"}
+        if cual in perfiles:
+            self.poner("voz", cual)
+            return f"Seleccioné la voz {perfiles[cual]}."
         ahora = int(self.ajustes["voz"]) if self.ajustes["voz"].isdigit() else -1
         entre = {"grave": range(5, VOCES), "aguda": range(5)}.get(cual, range(VOCES))
         nueva = int(cual) if cual.isdigit() else next((n for n in entre if n > ahora), entre[0])

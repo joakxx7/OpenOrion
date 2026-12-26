@@ -30,6 +30,7 @@ from red import SinRed
 # Lo que se puede usar en un ensayo, porque está revisado que no sale del laboratorio. Una herramienta nueva no está acá hasta
 # que alguien se fije: mientras tanto, en los ensayos contesta que no se prueba.
 REVISADAS = set("""
+    controlar_spotify buscar_github version_github descargar_github
     agregar_tarea guardar_nota crear_recordatorio programar_tarea ver_guardado quitar_guardado recordar_dato buscar_recuerdos
     corregir_recuerdo deshacer_ultimo abrir_programa ver_abiertos acomodar_ventana cerrar_programa ver_controles usar_control
     leer_ventana presionar_teclas escribir_texto buscar_instalable instalar_programa buscar_archivos ver_carpeta leer_archivo

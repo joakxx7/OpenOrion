@@ -32,6 +32,10 @@ def _grupo(que, herramientas, de_que, accion="", cerca=""):
 
 
 GRUPOS = {
+    "github": _grupo("buscar repositorios públicos y versiones de GitHub, verificar instaladores",
+                     "buscar_github version_github descargar_github", r"github|repositorio"),
+    "spotify": _grupo("controlar la sesión de Spotify en Windows", "controlar_spotify", r"spotify|espotif",
+                      r"musica|reprodu|play|cancion|tema|pausa|siguiente|anterior|reanuda|estado"),
     "archivos": _grupo(
         "crear carpetas, y mover, copiar, renombrar, ordenar, cambiar o borrar archivos",
         "crear_carpeta cambiar_archivo organizar_archivos ordenar_carpeta borrar_archivos descomprimir_archivo",

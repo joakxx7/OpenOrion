@@ -8,6 +8,24 @@ from herramientas.base import MalPedido, Resultado, entero, herramienta, servici
 from memoria import normal
 from seguridad.registro import reversion
 from windows import apagado, equipo, sonido
+from windows import spotify
+
+
+@herramienta("Spotify · {accion}", "Controla solo la sesión de Spotify para Windows. No cambia el volumen ni controla otros programas.",
+             "sonido", repetible=True, accion=texto("Acción en Spotify", ["reproducir", "pausar", "siguiente", "anterior", "estado"]))
+def controlar_spotify(accion):
+    estado = spotify.controlar(accion)
+    if estado == "sin_sesion":
+        raise ValueError("necesito una sesión de Spotify para Windows. Abre Spotify y elige qué escuchar")
+    if estado == "rechazado":
+        raise ValueError("Spotify no aceptó esa acción. Revisa la reproducción en la aplicación")
+    palabras = {"Playing": "reproduciendo", "Paused": "en pausa", "Stopped": "detenido", "Closed": "cerrado",
+                "Changing": "cambiando de pista", "Opened": "abierto"}
+    frase = "Spotify está " + palabras.get(estado, "sin estado confirmado") + "."
+    esperado = {"reproducir": "Playing", "pausar": "Paused"}.get(accion)
+    if accion in ("siguiente", "anterior"):
+        frase = f"Spotify aceptó pasar a la pista {accion}."
+    return Resultado(frase, estado == esperado if esperado else True if accion == "estado" and estado in palabras else None, dicho=frase)
 
 # ---------- Estado ----------
 

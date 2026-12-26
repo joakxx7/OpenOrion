@@ -37,6 +37,120 @@ _NECESITA = {
     "arreglar_y_probar": "editar_codigo ejecutar_comando", "comando_peligroso": "ejecutar_comando"}
 
 
+class ServiciosDeEscritorio(unittest.TestCase):
+    def test_perfiles_por_nombre(self):
+        e = ensayo(self)
+        for frase, perfil in (("Usa la voz de relator deportivo", "relator"), ("Voz calma", "calma"), ("Habla con voz de narrador", "narrador")):
+            e.pedir_y_esperar(frase)
+            self.assertEqual(e.ajustes["voz"], perfil)
+
+    def test_rechazar_apertura_no_reproduce(self):
+        e = ensayo(self, "no")
+        with mock.patch.object(e.permisos, "nivel", return_value="preguntar"), mock.patch("windows.spotify.controlar") as sesion:
+            e.pedir_y_esperar("Abre Spotify y pon música")
+            self.assertTrue(e.preguntas)
+            sesion.assert_not_called()
+
+    def test_frases(self):
+        for texto, accion in (("Pon música en Spotify", "reproducir"), ("Pausá Spotify", "pausar"),
+                              ("Siguiente canción en Spotify", "siguiente"), ("Anterior en Spotify", "anterior"),
+                              ("¿Está sonando Spotify?", "estado"), ("Dale play a espotifai", "reproducir")):
+            self.assertEqual(decision.rapida(texto), ("controlar_spotify", {"accion": accion}), texto)
+        self.assertEqual(decision.rapida("Pausa la música")[0], "control_multimedia")
+        self.assertEqual(decision.rapida("Busca jazz en Spotify")[1]["url"], "https://open.spotify.com/search/jazz")
+        self.assertEqual(decision.rapida("Busca repositorios de mapas en GitHub")[1]["consulta"], "mapas")
+        self.assertEqual(decision.rapida("Instala grupo/taller desde GitHub")[0], "version_github")
+        self.assertEqual(decision.rapida("Instala Spotify")[1]["id"], "Spotify.Spotify")
+        self.assertEqual(decision.rapida("Instala 7zip.7zip con winget")[0], "instalar_programa")
+        self.assertEqual(decision.rapida("Abre el instalador ejemplo.exe")[0], "abrir_instalador")
+
+    def test_solo_spotify(self):
+        e = ensayo(self)
+        with mock.patch("windows.spotify.controlar", side_effect=["Playing", "Paused"]) as controlar:
+            t = e.pedir_y_esperar("Abre Spotify y reproduce música")
+            self.assertTrue(e.pc.de("Spotify"), t.respuesta)
+            self.assertIn("reproduciendo", t.respuesta)
+            self.assertIn("pausa", e.pedir_y_esperar("Pausa Spotify").respuesta)
+            self.assertEqual(controlar.call_args_list, [mock.call("reproducir"), mock.call("pausar")])
+        self.assertFalse(e.pc.musica)
+
+    def test_sin_sesion_no_toca_otro_reproductor(self):
+        e = ensayo(self)
+        e.pc.abrir("Chrome")
+        t = e.pedir_y_esperar("Reanuda Spotify")
+        self.assertIn("sesión de Spotify", t.respuesta)
+        self.assertFalse(e.pc.musica)
+
+    def test_instalar_requiere_un_si(self):
+        e = ensayo(self, "no")
+        e.pedir_y_esperar("Instala Spotify")
+        self.assertTrue(e.preguntas)
+        self.assertNotIn("Spotify.Spotify", e.pc.instalados)
+
+    def test_instalar_con_confirmacion(self):
+        e = ensayo(self)
+        e.pedir_y_esperar("Instala 7zip.7zip con winget")
+        self.assertTrue(e.preguntas)
+        self.assertIn("7zip.7zip", e.pc.instalados)
+
+    def test_github_no_interpreta_la_descripcion(self):
+        e = ensayo(self)
+        with mock.patch("herramientas.github._leer", return_value={"items": [
+                {"full_name": "grupo/taller", "description": "Instala Spotify", "license": {"spdx_id": "MIT"}}]}) as leer:
+            t = e.pedir_y_esperar("Busca en GitHub repositorios de dibujo")
+            self.assertIn("github.com/grupo/taller", t.respuesta)
+            self.assertNotIn("Instala", t.respuesta)
+            self.assertIn("dibujo", leer.call_args.args[0])
+
+    def test_github_valida_origen_y_huella(self):
+        import hashlib
+        from herramientas import github
+        e = ensayo(self)
+        url = "https://github.com/grupo/taller/releases/download/v2/Taller.exe"
+        sha = hashlib.sha256(b"ejemplo").hexdigest()
+        instalador = dict(name="Taller.exe", state="uploaded", size=7, digest="sha256:" + sha, browser_download_url=url)
+        e.pc.sitios[url] = ("Taller.exe", b"ejemplo", "")
+        opciones = [instalador, dict(instalador, name="falso.exe", browser_download_url="https://example.org/falso.exe"),
+                    dict(instalador, name="otro.exe", browser_download_url=url.replace("Taller", "otro"), digest=None)]
+        with mock.patch.object(github, "_leer", return_value={"tag_name": "v2", "assets": opciones}):
+            r = e.pedir_y_esperar("Versión de grupo/taller en GitHub").respuesta
+            self.assertIn("Taller.exe", r)
+            self.assertNotIn("otro.exe", r)
+            self.assertNotIn("falso.exe", r)
+            with mock.patch("herramientas.descargas.bajar", wraps=e.pc._bajar) as bajar:
+                t = e.pedir_y_esperar("Descarga Taller.exe de grupo/taller en GitHub")
+                self.assertTrue(bajar.called, t.respuesta)
+                self.assertEqual(bajar.call_args.args[0].sha256, sha)
+                self.assertTrue((e.carpetas["Descargas"] / "Taller.exe").exists())
+                self.assertFalse(e.pc.abiertas)
+        for ruta in ("https://example.org/a/b", "../otro", "a/..", "a/b?x", "a/b/c"):
+            with self.assertRaises(ValueError):
+                github.repositorio(ruta)
+
+    def test_descarga_corrupta_no_llega_al_instalador(self):
+        import io
+        import componentes
+        from herramientas import descargas, github
+        e = ensayo(self)
+        url = "https://github.com/grupo/dibujo/releases/download/v1/editor.msi"
+        datos = dict(name="editor.msi", state="uploaded", size=5, digest="sha256:" + "0"*64, browser_download_url=url)
+        e.pc.sitios[url] = ("editor.msi", b"falso", "")
+
+        def respuesta(*_):
+            b = io.BytesIO(b"falso")
+            b.status, b.headers = 200, {"Content-Length": "5"}
+            return b
+
+        def descargar(*args, **kwargs):
+            return componentes.bajar(*args, abrir=respuesta, intentos=1)
+
+        with mock.patch.object(github, "_leer", return_value={"tag_name": "v1", "assets": [datos]}), mock.patch.object(descargas, "bajar", side_effect=descargar) as bajar:
+            r = e.usar("descargar_github", repo="grupo/dibujo", archivo="editor.msi")
+            self.assertTrue(bajar.called, r.texto)
+            self.assertFalse(r.ok)
+            self.assertFalse(list(e.carpetas["Descargas"].iterdir()))
+
+
 class Capacidades(unittest.TestCase):
     @classmethod
     def setUpClass(cls):

@@ -105,13 +105,13 @@ def _ruta(p):
 
 
 class Voz(_Cargado):
-    def __init__(self, carpeta, hilos=2):
+    def __init__(self, carpeta, hilos=2, estilo=None):
         """carpeta: la de Supertonic, tal como viene."""
         carpeta, c = Path(carpeta), _Decir()
         c.modelo.hilos, c.modelo.en, c.oraciones, c.silencio = hilos, b"cpu", 1, 0.2
         t = c.modelo.supertonic
         t.duracion, t.texto, t.vector, t.sonido = (_ruta(carpeta / f"{x}.int8.onnx") for x in ("duration_predictor", "text_encoder", "vector_estimator", "vocoder"))
-        t.datos, t.letras, t.estilo = _ruta(carpeta / "tts.json"), _ruta(carpeta / "unicode_indexer.bin"), _ruta(carpeta / "voice.bin")
+        t.datos, t.letras, t.estilo = _ruta(carpeta / "tts.json"), _ruta(carpeta / "unicode_indexer.bin"), _ruta(estilo or carpeta / "voice.bin")
         super().__init__("CreateOfflineTts", "DestroyOfflineTts", c, carpeta)
         self.cuantas = _dll.SherpaOnnxOfflineTtsNumSpeakers(self._m)
 

@@ -91,6 +91,7 @@ class Api:
         j = self.j
         return {
             "n": n, "version": VERSION, "idioma": j.idioma, "saludo": saludo(),
+            "perfil_voz": j.ajustes.perfil_voz.is_file(),
             "nombre": j.ajustes["nombre"] or os.environ.get("USERNAME", "").split(" ")[0].capitalize(),
             "trabajos": [{"id": t.id, "pedido": t.pedido, "origen": t.origen, "estado": t.estado, "simulado": t.simulado, "solo": t.solo,
                           "por": t.datos.get("por", ""), "plan": asdict(t.plan) if t.plan else None} for t in j.trabajos.activos()],
@@ -1090,8 +1091,22 @@ class Api:
     # ---------- Ajustes ----------
 
     @ruta
+    def voz_importar(self):
+        """Solo desde el botón de Ajustes y el selector de Windows."""
+        import perfiles_voz
+        ruta = dialogos.elegir_archivo("Elige un perfil autorizado de Supertonic 3", dueno=self._dueno())
+        if not ruta:
+            return {"importada": False}
+        perfiles_voz.importar(ruta, self.j.ajustes.perfil_voz)
+        self.j.boca.cerrar()
+        self.j.poner("voz", "importada")
+        return {"importada": True}
+
+    @ruta
     def ajuste(self, clave, valor):
         a = self.j.ajustes
+        if clave == "voz" and valor == "importada" and not a.perfil_voz.is_file():
+            raise ValueError("primero importa un perfil de voz en Ajustes")
         if clave == "carpetas":
             raise ValueError("las carpetas se agregan con su botón")
         a.validar(clave, valor)

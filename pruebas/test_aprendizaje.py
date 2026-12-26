@@ -511,12 +511,18 @@ class Costumbres(unittest.TestCase):
             lab.habitos.contestar("otra", True)
 
     def test_recordatorios_que_se_repiten(self):
-        lab = self.con()
-        for n in range(1, 6):
-            lab.memoria.poner_estado(lab.memoria.agendar("recordatorio", "Tomar la pastilla", f"{date.today() - timedelta(days=n)}T22:00:00"), "hecha")
-        [c] = lab.habitos.costumbres()
-        self.assertEqual((c["tipo"], c["repetir"]), ("recordatorio", "diario"))
-        self.assertIn("Ya te recordé «Tomar la pastilla» 5 días", c["texto"])
+        # Cinco días hasta el viernes son laborables. Hasta el domingo incluyen el fin de semana.
+        ayer = date.today() - timedelta(days=1)
+        for fin, repetir in ((4, "laborables"), (6, "diario")):
+            with self.subTest(repetir):
+                ultimo = ayer - timedelta(days=(ayer.weekday() - fin) % 7)
+                lab = self.con()
+                for n in range(5):
+                    cuando = f"{ultimo - timedelta(days=n)}T22:00:00"
+                    lab.memoria.poner_estado(lab.memoria.agendar("recordatorio", "Tomar la pastilla", cuando), "hecha")
+                [c] = lab.habitos.costumbres()
+                self.assertEqual((c["tipo"], c["repetir"]), ("recordatorio", repetir))
+                self.assertIn("Ya te recordé «Tomar la pastilla» 5 días", c["texto"])
 
     def test_a_que_hora_empieza(self):
         self.assertEqual(self.con().habitos.temprano(), (9, 0))

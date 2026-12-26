@@ -7,6 +7,7 @@ El resto va directo al modelo con herramientas, o con un plan si tiene varios pa
 import difflib
 import re
 import unicodedata
+from urllib.parse import quote
 from datetime import datetime
 
 import cuentas
@@ -187,6 +188,8 @@ _MODOS = [
 def modo(texto):
     """(ajuste, valor) si pide cambiar cómo se comporta ORION: «modo privado», «hablame más técnico», «respuestas cortas»."""
     t = _pelar(texto)
+    if m := re.fullmatch(r"(?:(?:usa|pon|pone|cambia a|habla con|hablame con) (?:la )?)?voz (?:de )?(relator(?: deportivo)?|calma|narrador)", t):
+        return "voz", m[1].split()[0]
     for patron, clave, valor in _MODOS:
         m = re.fullmatch(patron, t)
         if m:
@@ -374,6 +377,60 @@ def pide_guardar_una_clave(texto):
     return len(texto) < 200 and bool(_GUARDA_ESTO.match(t) and dato_sensible(texto)) and not _EN_OTRO_LADO.search(t)
 
 
+def abrir_y_reproducir(texto):
+    return re.fullmatch(r"(?:abre|abri|abrir) (?:spotify|espotifai|espotify|spotifai|espotifi) y (?:pon|pone|reproduci|reproduce|reproducir|reanuda) (?:la )?musica", _pelar(texto))
+
+
+def _servicios(t):
+    """Órdenes completas. Una consulta jamás se convierte en un comando de consola."""
+    if "spotify" in t or "espotif" in t or "spotifai" in t:
+        t = re.sub(r"\b(?:espotifai|espotify|spotifai|espotifi)\b", "spotify", t)
+        if t in ("instala spotify", "instalar spotify", "instalame spotify"):
+            return "instalar_programa", {"id": "Spotify.Spotify"}
+        if t in ("abre spotify", "abri spotify", "abrir spotify"):
+            return "abrir_programa", {"nombre": "Spotify"}
+        for patron, accion in (
+                (r"(?:reproduc[ei]|reproducir|reanuda|reanudar|dale play|play|pon|pone|poneme|ponme|segui)(?: (?:la )?(?:musica|reproduccion|playlist))?", "reproducir"),
+                (r"(?:pausa|pausar|para|deten|frena)(?: (?:la )?(?:musica|reproduccion))?", "pausar"),
+                (r"(?:(?:pasa|salta) (?:a )?(?:la )?)?siguiente(?: (?:tema|cancion|pista))?", "siguiente"),
+                (r"(?:volve a la )?anterior(?: (?:tema|cancion|pista))?", "anterior"),
+                (r"(?:estado|que suena|esta sonando)", "estado")):
+            if re.fullmatch(rf"(?:{patron}) (?:(?:en|de|a) )?spotify", t):
+                return "controlar_spotify", {"accion": accion}
+        m = re.fullmatch(r"(?:busca(?:me)?|pon(?:e|eme|me)?|reproduc[ei]) (.{1,140}) en spotify|busca en spotify (.{1,140})", t)
+        if m:
+            q = m[1] or m[2]
+            if dato_sensible(q):
+                return None, "No envío datos sensibles a Spotify."
+            return "abrir_web", {"url": "https://open.spotify.com/search/" + quote(q, safe="")}
+    repo = r"((?:https://github\.com/)?[a-z0-9][\w-]*/[\w.-]+)"
+    if "github" in t:
+        m = re.fullmatch(rf"(?:descarga|baja) ([\w.+-]+\.(?:exe|msi|msix)) de {repo} en github", t)
+        if m:
+            return "descargar_github", {"repo": m[2], "archivo": m[1]}
+        m = re.fullmatch(rf"(?:ver |mostrame |muestra |consulta )?(?:la )?(?:ultima )?version de {repo} en github|"
+                         rf"(?:instala(?:me|r)?|revisa|descarga|busca) {repo} (?:de|desde|en) github|"
+                         rf"(?:instala(?:me|r)?|revisa|descarga|busca) (?:desde |en |de )?github {repo}", t)
+        if m:
+            return "version_github", {"repo": next(x for x in m.groups() if x)}
+        m = re.fullmatch(rf"(?:abre|abri) {repo} en github", t)
+        if m and m[1].split("/")[-1] not in (".", ".."):
+            return "abrir_web", {"url": "https://github.com/" + m[1].removeprefix("https://github.com/")}
+        m = re.fullmatch(r"(?:busca(?:me|r)?|encontra|encuentra|mostrame) (?:repos(?:itorios)? (?:de |para )?)?(.{1,160}) en github|"
+                         r"(?:busca(?:me|r)?|encontra|encuentra|mostrame) (?:repos(?:itorios)? )?en github (?:repos(?:itorios)? )?(?:de |para )?(.{1,160})", t)
+        if m:
+            q = m[1] or m[2]
+            if dato_sensible(q):
+                return None, "No envío datos sensibles a GitHub."
+            return "buscar_github", {"consulta": q}
+    if m := re.fullmatch(r"(?:abre|abri|ejecuta) el instalador ([\w.()+ -]+\.(?:exe|msi|msix))", t):
+        return "abrir_instalador", {"archivo": m[1]}
+    if m := re.fullmatch(r"busca (.{1,75}) en winget", t):
+        return "buscar_instalable", {"nombre": m[1]}
+    if m := re.fullmatch(r"instala(?:me|r)? ([a-z0-9][\w.+-]*\.[\w.+-]+) (?:con|desde) winget", t):
+        return "instalar_programa", {"id": m[1]}
+
+
 def rapida(texto, buscar_app=None, abierto=None):
     """(herramienta, argumentos), o (None, respuesta), o None si hace falta pensar. abierto: dice si algo con ese nombre está abierto."""
     t = _pelar(texto)
@@ -386,6 +443,8 @@ def rapida(texto, buscar_app=None, abierto=None):
         return None, _SIN_TRAMPAS
     if pide_guardar_una_clave(texto):
         return None, _SIN_CLAVES
+    if servicio := _servicios(t):
+        return servicio
     irse = next((args for patron, args in _IRSE if patron.fullmatch(entero)), None)
     if irse is not None:
         return "cerrar_orion", irse

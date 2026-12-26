@@ -2,6 +2,12 @@
 
 Lo que cambió en cada versión. Esta lista también la muestran el instalador y el aviso de actualización.
 
+## 3.6.1
+
+- **GitHub desde el chat.** Prueba «busca repositorios de dibujo en GitHub». Puedes consultar la última versión estable y elegir un instalador de Windows con huella SHA-256. ORION comprueba la descarga y pide permiso aparte para abrir el instalador.
+- **Spotify para Windows.** Dile «abre Spotify y pon música», «pausa Spotify» o «siguiente canción en Spotify». Controla la sesión de la aplicación. Si buscas un título, abre los resultados para que elijas qué escuchar.
+- **Voces en tu PC.** En Ajustes → Cómo te hablo puedes elegir Relator deportivo, Calma o Narrador, mezclar dos voces o importar un perfil compatible de Supertonic 3 que tengas permiso de usar.
+
 ## 3.6.0
 
 - **Nuevo inicio.** Junto al orbe puedes ver tus espacios, revisar cambios, elegir atajos y retomar un proyecto. Puedes ocultar el panel y limitar la animación en reposo con «Ahorrar energía».

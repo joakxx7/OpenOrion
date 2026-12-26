@@ -13,7 +13,7 @@ from pathlib import Path
 import mudanza
 from cerebro import nubes
 
-VERSION = "3.6.0"
+VERSION = "3.6.1"
 AQUI = Path(__file__).parent
 CARPETA = Path(os.environ.get("ORION_HOME") or mudanza.carpeta())
 OIDO = Path(os.environ.get("ORION_OIDO") or CARPETA / "oido")  # el programa y los modelos de voz
@@ -63,7 +63,7 @@ _REGLAS = {
     "estudiar_solo": bool,
     "buscador": ["auto", "Ollama", "Brave", "Parallel", "Firecrawl"],
     "oido": ["local", "microsoft"],
-    "voz": [*map(str, range(10)), "windows"],
+    "voz": [*map(str, range(10)), "windows", "relator", "calma", "narrador", "importada"],
     "atajo_parada": str,
     "atajo_hablar": str,
     "seguir_al_cerrar": bool,
@@ -82,6 +82,7 @@ class Ajustes:
     def __init__(self, carpeta=CARPETA):
         self._candado = threading.RLock()
         self._archivo = carpeta / "config.json"
+        self.perfil_voz = carpeta / "perfil-voz.json"
         self._fabrica = json.loads((AQUI / "config.json").read_text(encoding="utf-8"))
         self._cambios = {}
         carpeta.mkdir(parents=True, exist_ok=True)
@@ -110,6 +111,10 @@ class Ajustes:
 
     @staticmethod
     def validar(clave, valor):
+        if clave == "voz" and isinstance(valor, str) and valor.startswith("mezcla:"):
+            from perfiles_voz import combinacion
+            if combinacion(valor):
+                return
         regla = _REGLAS.get(clave)
         if regla is None:
             raise ValueError(f"ese ajuste no se puede cambiar desde acá: {clave}")

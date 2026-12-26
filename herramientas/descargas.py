@@ -116,8 +116,14 @@ def _firma(p):
              "página oficial de quien lo hace. Si le das una página, te dice qué archivos ofrece.", "descargar", vista=_vista, alcance=_alcance,
              url=texto("Dirección completa del archivo, o de la página que lo ofrece", largo=2000))
 def descargar_archivo(url):
+    return bajar_verificado(url)
+
+
+def bajar_verificado(url, sha="", nombre="", peso=0):
     t = trabajo()
     url, d = _mirar(url)
+    if sha and (d["nombre"] != nombre or (d["bytes"] and d["bytes"] != peso)):
+        raise ValueError("el archivo no coincide con la versión que elegiste")
     destino, n = _descargas() / d["nombre"], 1
     while destino.exists():
         n += 1
@@ -134,7 +140,7 @@ def descargar_archivo(url):
             raise ErrorComponente("es demasiado grande")
     parcial = destino.with_name(destino.name + ".parte")
     try:
-        bajar(Archivo(d["nombre"], d["final"], "", d["bytes"]), destino, avance, abrir=red.descargar)
+        bajar(Archivo(d["nombre"], d["final"], sha, d["bytes"]), destino, avance, abrir=red.descargar)
     except ErrorComponente as e:
         parcial.unlink(missing_ok=True)
         raise FallaAjena(str(e).split(". Lo que")[0], f"descargar {d['nombre']}") from None

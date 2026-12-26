@@ -4,9 +4,10 @@ import unittest
 from array import array
 from unittest import mock
 
-from comun import CASA
+from comun import CASA, ensayo
 
 import boca
+import perfiles_voz
 from ajustes import Ajustes
 from windows import habla
 
@@ -63,6 +64,34 @@ class Hablar(unittest.TestCase):
     def setUp(self):
         self.b = boca.Boca(Ajustes(CASA / "boca"))
         self.addCleanup(self.b.cerrar)
+
+    def test_perfiles_y_mezcla(self):
+        import ajustes
+        a = Ajustes(CASA / "mezclador")
+        b = boca.Boca(a)
+        self.addCleanup(b.cerrar)
+        fuente = ensayo(self).archivo("Documentos/estilo.json")
+        vectores = perfiles_voz.mezclar(ajustes.OIDO / "voz", (1, 3, 50))
+        perfiles_voz.guardar(fuente, *vectores)
+        perfiles_voz.importar(fuente, a.perfil_voz)
+        self.assertEqual(perfiles_voz.leer(a.perfil_voz), vectores)
+        for nombre in ("relator", "calma", "narrador", "mezcla:5:8:75", "importada", "7"):
+            a.cambiar("voz", nombre)
+            audio, ritmo = b.decir("Prueba de voz local.")
+            self.assertGreater(len(audio), ritmo)
+            self.assertGreater(max(map(abs, array("h", audio))), 1000)
+            self.assertEqual(b._voz.cuantas, 10 if nombre == "7" else 1)
+
+    def test_rechaza_perfiles_invalidos(self):
+        origen = CASA / "perfil-invalido.json"
+        origen.write_text('{"style_dp": {}, "style_ttl": {"dims": [2, 3, 4]}}', encoding="utf-8")
+        with self.assertRaises(ValueError):
+            perfiles_voz.leer(origen)
+        with self.assertRaises(ValueError):
+            perfiles_voz.importar(CASA / "programa.exe", CASA / "perfil.json")
+        for v in ("mezcla:1:2:-1", "mezcla:3:5:101", "mezcla:12:4:7"):
+            with self.assertRaises(ValueError):
+                Ajustes.validar("voz", v)
 
     def test_dice_y_se_suelta(self):
         self.b.descansar()  # sin haber hablado no pasa nada

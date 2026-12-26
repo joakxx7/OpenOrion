@@ -18,7 +18,7 @@ if os.environ["ORION_MOTOR"] == "no":
 sys.path.insert(0, str(Path(__file__).parent.parent))
 
 from laboratorio.escenario import Ensayo, Escenario, Guion, usa  # noqa: E402, F401
-from windows import abrir, apagado, credenciales, elevado, entrada, habla, inicio, ollama, sonido, ventanas  # noqa: E402
+from windows import abrir, apagado, credenciales, elevado, entrada, habla, inicio, ollama, sonido, spotify, ventanas  # noqa: E402
 
 _abiertos, _reales, _intentos = weakref.WeakSet(), {}, []
 
@@ -71,7 +71,7 @@ def _cuidar(modulo, nombre):
 if "ORION_PRUEBA" not in os.environ:
     for _modulo, _nombres in ((sonido, "poner_volumen silenciar tecla_de_musica"), (apagado, "bloquear suspender programar"), (entrada, "teclas escribir clic apuntar arrastrar rueda"),
                               (abrir, "programa archivo archivo_con con_programa en_su_carpeta pagina"), (inicio, "poner"), (ollama, "_poner_variable"), (ventanas, "activar acomodar cerrar"), (elevado, "correr"),
-                              (credenciales, "guardar lista valor borrar llave guardar_llave borrar_llave borrar_llaves"), (habla, "sonar decir")):
+                              (credenciales, "guardar lista valor borrar llave guardar_llave borrar_llave borrar_llaves"), (habla, "sonar decir"), (spotify, "controlar")):
         for _nombre in _nombres.split():
             _cuidar(_modulo, _nombre)
 

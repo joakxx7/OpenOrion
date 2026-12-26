@@ -24,7 +24,7 @@ const APARTADOS = {
   apariencia: ["ojear", "Apariencia", ({datos: {ajustes: a}}) => juntos(ESTILOS[a["circulo.estilo"]]?.nombre, COLORES[a["circulo.color"]]?.nombre.toLowerCase(), !gustos.animar && "sin animaciones"),
     ["Estilo del círculo", "Color del círculo", "Animaciones"], apariencia],
   habla: ["ondas", "Cómo te hablo", ({datos: {ajustes: a}}) => juntos(dicho(CARACTERES, a.personalidad), `respuestas ${dicho(LARGOS, a.detalle).toLowerCase()}`, a.silencio && "en silencio"),
-    ["Personalidad", "Respuestas", "Modo silencioso", "Responder en voz alta", "Voz", "Velocidad", "Tono"], habla],
+    ["Personalidad", "Respuestas", "Modo silencioso", "Responder en voz alta", "Voz", "Velocidad", "Tono", "Mezclar voces", "Importar perfil"], habla],
   escucha: ["micro", "Cómo te escucho", ({datos: {ajustes: a}}) => juntos(a.oido === "local" ? "En esta PC" : "Con Microsoft", gustos.siempre ? "atento a «ORION»" : "solo cuando tocas el micrófono"),
     ["Micrófono", "Probar el micrófono", "Atender cuando digo «ORION»", "Seguir la charla sin repetir mi nombre", "Quién entiende lo que dices"], escucha],
   celular: ["celular", "Celular", ({datos: {ajustes: a}}) => a["celular.activo"] ? "Encendido, en la red de tu casa" : "Apagado", ["Hablarme desde el celular", "Sumar un celular"], celular],
@@ -226,7 +226,11 @@ function habla(caja, {datos, voz}, guardar) {
   const {ajustes: a} = datos, voces = el("div");
   const probar = () => { voz.boca.callar(); voz.boca.decir("Así sueno con esta voz.", {oculta: true}); };
   const alVoces = () => {
+    const perfiles = [["relator", "Relator deportivo"], ["calma", "Calma"], ["narrador", "Narrador"]];
+    if (a.voz.startsWith("mezcla:")) perfiles.push([a.voz, "Mi mezcla"]);
+    if (datos.perfil_voz || a.voz === "importada") perfiles.push(["importada", "Perfil importado"]);
     const mias = datos.boca ? ESTRELLAS.map((x, i) => [String(i), `${x}, ${i < 5 ? "aguda" : "grave"}`]) : [];
+    if (datos.boca) mias.push(...perfiles);
     voces.replaceChildren(opcion("Voz", datos.boca ? "Las de las estrellas son mías: no usan internet ni la placa de video. Si eliges una «en línea», el texto que digo pasa por Microsoft." :
       "Las «en línea» suenan mejor, pero el texto que digo pasa por Microsoft. La mía se instala en Componentes.",
       elegir([...mias, ...voz.boca.voces().map(v => ["w:" + v.name, `De Windows: ${nombreDeVoz(v)}`])], mias.length && a.voz !== "windows" ? a.voz : "w:" + voz.boca.voz()?.name, async v => {
@@ -249,6 +253,32 @@ function habla(caja, {datos, voz}, guardar) {
     bloque("Mi voz", [voces, opcion("Velocidad", "", deslizador(.8, 1.5, .05, gustos.velocidad, v => `${numero(v, 2)}×`, v => { gustos.velocidad = v; probar(); })),
     opcion("Tono", "Más agudo o más grave, sin cambiar la velocidad.", deslizador(-5, 5, 1, gustos.tono, v => v === 0 ? "Normal" : v > 0 ? `+${v}, más agudo` : `${v}, más grave`, v => { gustos.tono = v; probar(); })),
     barra(boton("Escuchar cómo sueno", probar, {icono: "lanzar"}))]));
+  if (datos.boca) {
+    const bases = ESTRELLAS.map((nombre, i) => [String(i), nombre]);
+    const [, primera, segunda, cantidad] = a.voz.startsWith("mezcla:") ? a.voz.split(":") : ["", "7", "5", "40"];
+    const uno = elegir(bases, primera), dos = elegir(bases, segunda);
+    const parte = deslizador(1, 99, 1, Number(cantidad), n => n + " %", () => {});
+    const mezclar = async () => {
+      const valor = ["mezcla", uno.value, dos.value, parte.querySelector("input").value].join(":");
+      if (await guardar("voz")(valor) === false) return;
+      a.voz = valor;
+      alVoces();
+      avisar("Tu mezcla quedó seleccionada.");
+    };
+    const importar = async () => {
+      const r = await intentar("voz_importar");
+      if (!r?.importada) return;
+      datos.perfil_voz = true;
+      a.voz = "importada";
+      alVoces();
+      avisar("Perfil importado y seleccionado.");
+    };
+    caja.append(bloque("Mezclar voces", [opcion("Primera voz", "", uno), opcion("Segunda voz", "", dos),
+      opcion("Proporción de la segunda", "La mezcla se crea en tu PC.", parte),
+      barra(boton("Usar mezcla", mezclar, {icono: "bien"}, "boton fuerte"), boton("Escuchar", probar, {icono: "lanzar"}))]),
+      bloque("Importar perfil", [nota("Elige un JSON de Supertonic 3 que tengas permiso de usar. Reemplaza el perfil importado anterior. No admite grabaciones."),
+        barra(botonSeguro("Importar perfil", "¿Elegir y usar el perfil?", importar, "boton"))]));
+  }
   return {al: {voces: alVoces}};
 }
 

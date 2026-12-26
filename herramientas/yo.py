@@ -127,8 +127,8 @@ def cerrar_orion(reiniciar=False):
 
 # ---------- La voz ----------
 
-@herramienta("Cambiando mi voz", "Cambia la voz con la que hablas. Tienes diez: las cinco primeras son más agudas y las otras, más graves.", "informacion",
-             cual=texto("Cuál. Si no aclaró, otra", ["otra", "grave", "aguda", *map(str, range(1, 11))]))
+@herramienta("Cambiando mi voz", "Cambia tu voz. Diez voces base y tres perfiles originales locales. No imitas a personas reales.", "informacion",
+             cual=texto("Cuál. Si no aclaró, otra", ["otra", "grave", "aguda", "relator", "calma", "narrador", *map(str, range(1, 11))]))
 def cambiar_voz(cual="otra"):
     dicho = servicios.programa.cambiar_voz(str(int(cual) - 1) if cual.isdigit() else cual)
     return Resultado(dicho, dicho=dicho)
