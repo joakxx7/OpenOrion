@@ -15,7 +15,7 @@ from cerebro.razonamiento import Charla, Razonador
 from cerebro.trabajos import Cancelado, Trabajo
 from cerebro.verificacion import Dicho, comienzo, frases, respaldada, sin_contar
 from herramientas import base, capacidades, programas
-from memoria import ahora, normal, parecido
+from memoria import ahora, normal, parecido, tapar
 
 # En modo gaming piensa un modelo chico en el procesador: con pocas herramientas responde antes y mejor.
 _ESENCIALES = {"agregar_tarea", "crear_recordatorio", "ver_guardado", "quitar_guardado", "guardar_nota", "abrir_programa",
@@ -242,6 +242,7 @@ class Cerebro:
         return f"\n[{'. '.join(filas)}.]" if filas else ""
 
     def _guardar(self, t, turno, respuesta):
+        turno[0].texto = tapar(turno[0].texto)  # también en el historial que verá el modelo en el próximo pedido
         with self._candado:
             if t.reservado != self._memoria.guarda():  # si entró o salió del modo privado mientras tanto, ya es otra charla
                 self._turnos.append(turno)

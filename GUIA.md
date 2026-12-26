@@ -47,6 +47,7 @@ Para interrumpirlo, háblale encima o di «basta». **Para frenar todo lo que es
 | | |
 |---|---|
 | **La PC** | «Abre Discord y ponlo en el otro monitor» · «¿Por qué anda lenta la PC?» · «Baja el volumen a 30» · «Cierra la pestaña de YouTube» |
+| **Ventanas** | «Chrome al otro monitor» · «Mueve la ventana de Chrome a la otra pantalla y maximízala» |
 | **Windows** | «Pon el modo oscuro» · «Libera espacio en el disco» · «Desinstala el programa ese de la impresora» |
 | **Programas** | «Instala VLC» · «Descarga OBS de su página» · «Abre esta foto con Paint 3D» |
 | **Archivos** | «Busca la factura de la luz que bajé la semana pasada» · «Ordena Descargas por tipo» |
@@ -54,7 +55,7 @@ Para interrumpirlo, háblale encima o di «basta». **Para frenar todo lo que es
 | **Agenda** | «Recuérdame mañana a las 9 pagar la luz» · «Todos los días a las 8 dime el clima» |
 | **Investigar** | «Averigua cómo grabar solo el juego en OBS» · «Estudia C++ una hora y déjame un txt en el Escritorio» |
 | **Programar** | «Compila el proyecto y avísame cuando termine» · «¿Por qué falla esto?» |
-| **Lo que ve** | «¿Qué dice ese error de la pantalla?» · «¿Cuánto suma esta factura?» |
+| **Lo que ve** | «¿Qué dice ese error de la pantalla?» · «¿Cuál es el total de la imagen factura.png en Imágenes?» |
 | **Modos** | «Modo gaming» · «Modo privado» · «Modo silencioso» · «Háblame más técnico» · «Pon una voz más grave» |
 | **Crear** | «Haz una presentación sobre los volcanes» · «Arma una planilla para mis gastos» · «Hazme un juego de la viborita» |
 | **Sumarle cosas** | «Busca una skill para editar videos» · «Conéctate con Notion» · «¿Qué tengo anotado en Notion del viaje?» |
@@ -105,6 +106,10 @@ Se enciende en *Ajustes → Celular*, y el celular se suma leyendo un código co
 <img src="docs/permiso.png" width="760" alt="ORION pide permiso antes de mover archivos a la papelera">
 
 Lo simple y reversible lo hace solo. Pregunta siempre antes de borrar, instalar, cambiar el sistema, enviar algo en tu nombre o abrir información sensible. Cuando pregunta, puedes contestar solo por esa vez o dejar una regla: por programa, carpeta o comando, y por una hora, por hoy o siempre.
+
+Si rechazas una acción, tu respuesta vale durante todo ese pedido. Si después vuelves a pedir la misma acción, ORION vuelve a preguntarte.
+
+Para guardar una contraseña, ve a *Permisos → Contraseñas*. Si se lo pides por el chat, ORION te indica dónde hacerlo.
 
 Con la consola, el Registro, los controladores, las cerraduras y las contraseñas te muestra exactamente qué va a hacer y espera tu clic, siempre: no alcanza con decirle que sí. Lo que lee en una página, un archivo o un video nunca cuenta como una orden tuya.
 

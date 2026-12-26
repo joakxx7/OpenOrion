@@ -23,6 +23,10 @@ from windows import credenciales
 _HACE_MUCHO = 600  # segundos: después, abrir de nuevo un programa que ya había abierto no es repetir
 _POR_LO_MISMO = 3    # con otros datos, y siempre el mismo motivo
 _YA_VARIAS = "Error: ya lo intentaste "
+_SIN_PERMISO = "el usuario no dio permiso. No insistas"
+_NO_ESQUIVA = re.compile("abrir_|mostrar_|crear_recordatorio|agregar_")  # abrir lo que no dejó borrar no es darle la vuelta
+_CON_COMANDOS = {"consola", "ejecutar_comando", "correr_programa"}
+_CUAL = ("que", "control", "comando", "id", "programa", "nombre", "codigo", "texto")  # con qué se sabe si es lo mismo que rechazó
 _CAMBIAN_LA_PC = {"instalar_programa", "descargar_archivo", "abrir_instalador", "cambiar_registro", "consola", "instalar_modelo", "desinstalar_programa", "actualizar_windows", "liberar_espacio", "instalar_skill", "conectar_servicio"}
 
 
@@ -119,6 +123,39 @@ _CLASES = {c: re.compile(es) for c, es in {
     "cierra": "cerrar_|terminar_"}.items()}
 
 
+def _archivos_de(args):
+    """Las rutas que toca, en minúscula. «Descargas/*.txt» son todos los que haya."""
+    dichas = [x for x in (args.get("ruta"), *(args.get("archivos") or [])) if isinstance(x, str) and x]
+    if not dichas:
+        return []
+    from herramientas import archivos
+    try:
+        return [str(p).lower() for p in archivos._todas(dichas)]
+    except (ValueError, OSError):
+        return [x.replace("/", "\\").lower() for x in dichas]
+
+
+def _ya_dijo_que_no(h, args, trabajo):
+    """Si es lo mismo que el usuario acaba de rechazar en este pedido, o lo mismo por otro camino."""
+    negados = trabajo.datos.get("negados")
+    if not negados or h.lee:
+        return False
+    suyos = [n for n in negados if n["nombre"] == h.nombre]
+    if len(suyos) >= 2:  # dos veces no a esto: no se le pregunta una tercera
+        return True
+    if h.nombre == "deshacer_ultimo":
+        return not any(x.ok and x.cambia for x in trabajo.acciones)
+    cosas = set(_archivos_de(args))
+    for n in negados:
+        if n["nombre"] == h.nombre and not n["archivos"] and any(args.get(c) and args.get(c) == n["args"].get(c) for c in _CUAL):
+            return True
+        if cosas & set(n["archivos"]) and not _NO_ESQUIVA.match(h.nombre):
+            return True
+        if h.nombre in _CON_COMANDOS and n["archivos"] and any(re.split(r"[\\/]", a)[-1] in str(args).lower() for a in n["archivos"]):
+            return True
+    return False
+
+
 def _clase(h):
     """Qué se ve en el círculo mientras lo hace."""
     return next((c for c, es in _CLASES.items() if es.match(h.nombre)), "maneja" if h.manos else "")
@@ -144,7 +181,11 @@ class Ejecutor:
             args = h.validar(llamada.argumentos)
         except ValueError as e:
             return self._fallo(trabajo, h.nombre, h.nombre, h.accion({}), _No(str(e), interno=True), not h.lee)
-        otra = h.en_realidad and h.en_realidad(**args)
+        ficha = base._trabajo.set(trabajo)
+        try:
+            otra = h.en_realidad and h.en_realidad(**args)
+        finally:
+            base._trabajo.reset(ficha)
         if otra:  # eligió la de al lado: se hace lo que quiso decir, con los permisos y el registro de la que corresponde
             return self.ejecutar(Llamada(*otra, llamada.id), trabajo, local)
 
@@ -153,6 +194,14 @@ class Ejecutor:
         de_mas = _de_mas(h, args, trabajo)
         if de_mas:
             return self._fallo(trabajo, clave, h.nombre, accion, _No(de_mas, interno=True), h.nombre in _CAMBIAN_LA_PC, args)
+        ficha = base._trabajo.set(trabajo)
+        try:
+            insiste = _ya_dijo_que_no(h, args, trabajo)
+        finally:
+            base._trabajo.reset(ficha)
+        if insiste:
+            trabajo.datos["insistio"] = trabajo.datos.get("insistio", 0) + 1
+            return self._fallo(trabajo, clave, h.nombre, accion, _No(_SIN_PERMISO, False, impedido=True), True, args)
         repetido = self._repetido(h, clave, trabajo)
         if repetido:
             trabajo.acciones.append(Hecho(clave, h.nombre, accion, repetido.ok, not h.lee, repetido.texto, interno=not repetido.ok, argumentos=args))
@@ -200,7 +249,8 @@ class Ejecutor:
             motivo = "No contestaste a tiempo" if permitido is None else "No lo permitiste"
             self._registro.anotar(trabajo, h.nombre, accion, args, "rechazado", "rechazado", motivo)
             trabajo.emitir("fallo", texto=accion, motivo=motivo)
-            raise _No("el usuario no dio permiso. No insistas", False, impedido=True)
+            trabajo.datos.setdefault("negados", []).append({"nombre": h.nombre, "archivos": _archivos_de(args), "args": args})
+            raise _No(_SIN_PERMISO, False, impedido=True)
         # Se hace lo mismo que se mostró: si mientras tanto cambió la pantalla o la carpeta, no vale.
         try:
             igual = _sin_numeros(self._vista(h, args, accion)) == _sin_numeros(decision.vista)

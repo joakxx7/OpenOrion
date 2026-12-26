@@ -69,6 +69,7 @@ def _que_mira(que, donde="internet", en_ingles=""):
 @herramienta("Buscando imágenes de {que}",
              "Busca imágenes por lo que se ve en ellas y las muestra en la charla: en internet, fotos y dibujos que se pueden usar; o entre las fotos guardadas en una carpeta "
              "de la PC, mirándolas aunque el nombre no diga nada, como «la foto del perro en la playa».", _que_mira, lee=True,
+             en_realidad=lambda que, **_: de_archivos.es_una_foto(que),
              vista=lambda que, donde="internet", en_ingles="": [f"Miro las fotos de {donde}", "Las vería Claude, fuera de tu PC"],
              que=texto("Qué tiene que verse", largo=200), donde=texto("Vacío: internet. O la carpeta de la PC, como Imágenes o Descargas", opcional=True),
              en_ingles=texto("Para internet: lo mismo en inglés, en una a tres palabras. Casi todas tienen el nombre en inglés", largo=80, opcional=True))

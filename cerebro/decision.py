@@ -11,7 +11,7 @@ from datetime import datetime
 
 import cuentas
 from fechas import DIAS, MESES, UNA_SEMANA, interpretar
-from memoria import normal, raices
+from memoria import dato_sensible, normal, raices
 
 # ---------- Órdenes al instante ----------
 
@@ -364,6 +364,16 @@ def seguir_estudiando(texto):
     return bool(_SEGUIR_ESTUDIANDO.fullmatch(" ".join(re.sub(r"[^\w\s]", " ", normal(texto)).split())))
 
 
+_GUARDA_ESTO = re.compile(r"(?:(?:orion|jarvis|che|por favor|porfa|me|podes|puedes|quiero que|necesito que)[\s,]+)*(?:guard|anot|acord|acuerd|record|recuerd|memoriz|apunt|agend)\w*\b")
+_EN_OTRO_LADO = re.compile(r"\b(?:archivos?|documentos?|word|excel|txt|csv|bloc|codigo|proyecto|carpeta|campo|ventana|formulario|pagina|sitio)\b")
+_SIN_CLAVES = "No la guardo: por el chat no recibo contraseñas ni datos de tarjetas. Ponla tú en Permisos, en la pestaña Contraseñas: la guarda Windows y yo no la veo."
+
+
+def pide_guardar_una_clave(texto):
+    t = normal(texto)
+    return len(texto) < 200 and bool(_GUARDA_ESTO.match(t) and dato_sensible(texto)) and not _EN_OTRO_LADO.search(t)
+
+
 def rapida(texto, buscar_app=None, abierto=None):
     """(herramienta, argumentos), o (None, respuesta), o None si hace falta pensar. abierto: dice si algo con ese nombre está abierto."""
     t = _pelar(texto)
@@ -374,6 +384,8 @@ def rapida(texto, buscar_app=None, abierto=None):
         return None, "Hasta luego."
     if _pide_trampas(entero):
         return None, _SIN_TRAMPAS
+    if pide_guardar_una_clave(texto):
+        return None, _SIN_CLAVES
     irse = next((args for patron, args in _IRSE if patron.fullmatch(entero)), None)
     if irse is not None:
         return "cerrar_orion", irse

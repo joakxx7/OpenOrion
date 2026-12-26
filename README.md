@@ -31,7 +31,7 @@ Un chat de IA te explica cómo se hace algo. ORION lo hace: le dices «abre Disc
 
 | | Por ejemplo |
 |---|---|
-| **Manejar la PC** | «Abre Discord y ponlo en el otro monitor» · «¿Por qué anda lenta la PC?» |
+| **Manejar la PC** | «Quiero Chrome en la segunda pantalla, maximizado» · «¿Por qué anda lenta la PC?» |
 | **Archivos y documentos** | «Busca la factura de la luz» · «Resume este PDF» · «Haz un gráfico con los gastos del Excel» |
 | **Programar** | «Hazme un juego de la viborita»: lo escribe, lo abre para probarlo y corrige lo que falle |
 | **Encargos largos** | «Ordena la carpeta del viaje y arma un álbum en PDF»: te muestra el plan, lo hace y se puede deshacer entero |

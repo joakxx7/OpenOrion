@@ -36,7 +36,9 @@ GRUPOS = {
     "codigo": ([f"test_codigo.{c}" for c in ("LaCopia", "Revision", "Usarlo")], 90, False), "codigo_hablando": (["test_codigo.Hablando", "test_codigo.DeVerdad"], 90, False),
     "skills": (["test_skills"], 60, False), "conectores": (["test_conectores"], 60, False), "crear": (["test_crear"], 60, False),
     "poderes": (["test_consola", "test_poderes"], 90, False),
-    "boca": (["test_boca"], 60, False), "bolita": (["test_bolita"], 60, False), "adjuntos": (["test_adjuntos"], 60, False), "oficio": (["test_oficio"], 60, False), "saberes": (["test_saberes"], 60, False),
+    "boca": (["test_boca"], 60, False), "bolita": (["test_bolita"], 60, False), "adjuntos": (["test_adjuntos"], 60, False),
+    "oficio": (["test_oficio"], 120, False),  # incluye abrir varias páginas en Edge y detectar una que se cuelga
+    "saberes": (["test_saberes"], 60, False),
     "yo": (["test_yo"], 60, False),
     "funciones": (["test_funciones"], 90, False), "largas": (["test_largas"], 60, False),
     "modelos": (["test_modelos"], 60, False), "lugares": (["test_lugares"], 60, False), "control": (["test_control"], 60, False), "ias": (["test_ias"], 60, False),

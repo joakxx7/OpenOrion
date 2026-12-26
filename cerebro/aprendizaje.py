@@ -10,7 +10,7 @@ import threading
 
 from cerebro.motores import ErrorMotor, Mensaje, Pedido
 from cerebro.trabajos import Cancelado, Trabajo
-from memoria import normal
+from memoria import dato_sensible, normal
 
 _PISTAS = re.compile(
     r"\b(siempre|nunca|prefiero|me gusta|no me gusta|odio|de ahora en (mas|adelante)|la proxima|te dije|no era|eso no|"
@@ -48,7 +48,8 @@ class Aprendizaje:
             return None
         quiso_guardar = any(h.nombre in ("recordar_dato", "corregir_recuerdo") for h in trabajo.acciones)
         if (quiso_guardar or trabajo.origen != "charla" or trabajo.ajeno or not self._ajustes["segundo_plano"]
-                or self._motor.reducido or self._motor.suspendido or not _PISTAS.search(normal(trabajo.pedido))):
+                or self._motor.reducido or self._motor.suspendido or not _PISTAS.search(normal(trabajo.pedido))
+                or dato_sensible(trabajo.pedido)):  # el pedido también quedaría escrito en el origen del recuerdo
             return None
         self._interno = Trabajo(trabajo.pedido, "interno")
         self._interno.datos["proyecto"] = trabajo.datos.get("proyecto") or None

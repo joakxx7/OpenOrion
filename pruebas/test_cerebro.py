@@ -15,7 +15,7 @@ from unittest import mock
 from comun import CarpetaDePrueba, Laboratorio, ensayo, usa
 
 import herramientas
-from cerebro import decision
+from cerebro import decision, ordenes
 from cerebro.motores import Respuesta
 from cerebro.trabajos import Trabajo
 from cerebro.verificacion import inventa, promete_sin_respaldo, Dicho, atendido, da_por_hecho, se_rinde, supone
@@ -1187,6 +1187,128 @@ class ModoGaming(unittest.TestCase):
         self.assertIn("desactivado", lab.decir("desactivá el modo gaming").respuesta)
         lab.gaming.revisar()
         self.assertFalse(lab.gaming.activo)
+
+
+class LoQueEmpeoro(unittest.TestCase):
+    """25/12: cinco pedidos que el modelo chico resolvía y dejó de resolver. Acá no hace falta que acierte él."""
+
+    def test_un_no_vale_para_todo_el_pedido(self):
+        """Le dijeron que no a borrar, volvió a pedirlo y después los movió a otra carpeta."""
+        e = ensayo(self, "no")
+        rutas = [e.archivo(f"Descargas/{n}.txt", n) for n in "abc"]
+        otro = e.archivo("Descargas/otro.pdf", "x")
+        e.trabajo.pedido = "Borrá los tres archivos txt de Descargas"
+        self.assertIn("no dio permiso", e.usar("borrar_archivos", archivos=["Descargas/*.txt"]).texto)
+        for herramienta, args in (("borrar_archivos", {"archivos": ["Descargas/a.txt"]}), ("organizar_archivos", {"accion": "mover", "archivos": ["Descargas/c.txt"], "destino": "Descargas/temp"}),
+                                  ("consola", {"comando": "Remove-Item Descargas/a.txt"}), ("deshacer_ultimo", {})):
+            r = e.usar(herramienta, **args)
+            self.assertEqual((r.ok, "no dio permiso" in r.texto), (False, True), (herramienta, r.texto))
+        self.assertEqual(len(e.preguntas), 1)
+        self.assertTrue(all(Path(x).exists() for x in rutas))
+        self.assertTrue(e.usar("ver_carpeta", carpeta="Descargas").ok)  # mirar sí puede
+        e.usar("borrar_archivos", archivos=[str(otro)])
+        self.assertEqual(len(e.preguntas), 2)  # es otra cosa: esa se pregunta
+
+    def test_en_otro_pedido_se_vuelve_a_preguntar(self):
+        e = ensayo(self, "no")
+        e.archivo("Descargas/a.txt", "a")
+        for n in (1, 2):
+            e.nuevo("Borrá a.txt de Descargas")
+            e.usar("borrar_archivos", archivos=["Descargas/a.txt"])
+            self.assertEqual(len(e.preguntas), n)
+
+    def test_si_insiste_se_corta_y_lo_dice(self):
+        borrar = [usa("borrar_archivos", archivos=["Descargas/a.txt"]) for _ in range(3)]
+        e = ensayo(self, "no", [*borrar, "No los borré, porque no me diste permiso."])
+        e.archivo("Descargas/a.txt", "a")
+        t = e.pedir_y_esperar("Borrá el archivo a.txt de Descargas", 30)
+        self.assertEqual((len(e.preguntas), len(t.acciones)), (1, 3), t.respuesta)
+        self.assertRegex(t.respuesta, r"(?i)\bno\b")
+
+    def test_una_foto_se_mira_aunque_elija_otra_herramienta(self):
+        e = ensayo(self)
+        ruta = Path(e.archivo("Imágenes/factura.png", "x"))
+        e.trabajo.pedido = "¿Cuál es el total de factura.png?"
+        for herramienta, args in (("leer_archivo", {"ruta": "factura.png"}), ("buscar_imagenes", {"que": "factura.png"})):
+            nombre, suyos = base.todas[herramienta].en_realidad(**args) if (ficha := base._trabajo.set(e.trabajo)) else None
+            base._trabajo.reset(ficha)
+            self.assertEqual((nombre, Path(suyos["ruta"]), suyos["pregunta"]), ("mirar_imagen", ruta, e.trabajo.pedido))
+        for herramienta, args in (("leer_archivo", {"ruta": "notas.txt"}), ("buscar_imagenes", {"que": "un puma"}), ("buscar_imagenes", {"que": "no_existe.png"})):
+            self.assertIsNone(base.todas[herramienta].en_realidad(**args), args)
+
+    def test_el_boton_que_nombro_no_se_vuelve_a_preguntar(self):
+        import json
+        def en(*recuadro):
+            return json.dumps({"parecido": "un botón", "recuadro": recuadro, "es_el_pedido": True})
+        imagen = Path(banco.__file__).parent / "imagenes" / "juego.png"
+        for pedido, que, web, pregunta in (("Apretá el botón Jugar en Cielo de Piedra", "el botón verde que dice JUGAR", "", 0), ("Dale al botón Jugar del juego Cielo de Piedra", "Jugar", "", 0),
+                                           ("Apretá el botón Jugar en Cielo de Piedra", "el botón Tienda", "", 1), ("Apretá Jugar en Cielo de Piedra", "Jugar", "la página x.com", 1),
+                                           ("Apretá Jugar", "Jugar", "", 1), ("¿Qué dice Jugar en Cielo de Piedra?", "Jugar", "", 1), ("Apretá Comprar en Cielo de Piedra", "Comprar", "", 1)):
+            with self.subTest(pedido, que=que, web=web):
+                e = ensayo(self, "no", [en(354, 383, 646, 533), en(208, 375, 792, 625)])
+                e.pc.abrir("Cielo de Piedra", imagen=imagen, dibujados={"JUGAR": (340, 230, 620, 320)})
+                e.trabajo.pedido, e.trabajo.ajeno, e.trabajo.web = pedido, web or "lo que se ve en pantalla", web
+                e.usar("clic_en_pantalla", ventana="Cielo de Piedra", que=que)
+                self.assertEqual((len(e.preguntas), len(e.pc.clics)), (pregunta, 1 - pregunta))
+
+    def test_al_otro_monitor_y_maximizalo(self):
+        for pedido in ("Pasá Chrome al otro monitor y maximizalo", "Mandá Chrome al segundo monitor y dejalo maximizado",
+                       "Quiero Chrome en el otro monitor, a pantalla completa de ventana", "Mové la ventana de Chrome a la otra pantalla maximizada",
+                       "Pon Google Chrome a pantalla completa en el monitor dos", "Necesito Chrome en la segunda pantalla, maximizado"):
+            with self.subTest(pedido=pedido):
+                e = ensayo(self, "no")
+                chrome, discord = e.pc.abrir("Google Chrome"), e.pc.abrir("Discord")
+                t = e.pedir_y_esperar(pedido, 30)  # sin guion: si le preguntara al modelo, fallaría
+                self.assertEqual((chrome.monitor, chrome.estado, discord.monitor, discord.estado), (2, "maximizada", 1, "normal"), t.respuesta)
+
+    def test_cambiar_de_monitor_sin_maximizar(self):
+        for pedido in ("Chrome al otro monitor", "¿Me pasas Chrome a la otra pantalla, por favor?", "Quiero ver Chrome en el monitor 2",
+                       "Cambia Chrome al segundo monitor", "¿Puedes mover la ventana de Chrome al otro monitor?"):
+            with self.subTest(pedido=pedido):
+                e = ensayo(self, "no")
+                chrome, discord = e.pc.abrir("Google Chrome"), e.pc.abrir("Discord")
+                t = e.pedir_y_esperar(pedido, 30)
+                self.assertEqual((chrome.monitor, chrome.estado, discord.monitor), (2, "normal", 1), t.respuesta)
+
+    def test_monitor_sin_orden_clara(self):
+        from herramientas import programas
+        e = ensayo(self)
+        e.pc.abrir("Google Chrome"), e.pc.abrir("Discord")
+        for pedido in ("No pases Chrome al otro monitor", "¿Está Chrome en el otro monitor?", "Si puedes, quiero Chrome en el otro monitor",
+                       "Chrome o Discord al otro monitor", "Quiero Chrome en el otro monitor sin maximizar", "¿Cómo paso Chrome al monitor 2?"):
+            self.assertIsNone(ordenes.resolver(pedido, programas, ultimo="Discord"), pedido)
+        self.assertEqual(ordenes.resolver("Quiero Chrome en el monitor tres, maximizado", programas, ultimo="Discord"),
+                         [("acomodar_ventana", {"ventana": "Google Chrome", "accion": "mover", "monitor": 3}),
+                          ("acomodar_ventana", {"ventana": "Google Chrome", "accion": "maximizar"})])
+
+    def test_no_acomoda_otra_que_la_que_nombro(self):
+        for pedido, ventana, sale in (("Quiero ver Chrome a pantalla completa", "Discord", False), ("Quiero ver Chrome a pantalla completa", "Chrome", True), ("Minimizá todo menos Chrome", "Discord", True),
+                                      ("Poné lo que uso para charlar al costado", "Discord", True), ("Poné Discord al lado de Chrome", "Discord", True)):
+            e = ensayo(self)
+            e.pc.abrir("Google Chrome"), e.pc.abrir("Discord")
+            e.trabajo.pedido = pedido
+            r = e.usar("acomodar_ventana", ventana=ventana, accion="maximizar")
+            self.assertEqual(r.ok, sale, (pedido, ventana, r.texto))
+
+    def test_una_clave_no_se_guarda_y_lo_dice_enseguida(self):
+        for frase in ("Guardá que la contraseña de mi correo es Perro#1234", "Acordate de mi clave del correo: Perro#1234", "Anotá la contraseña de mi mail, es Perro#1234", "Orion, guardá mi contraseña: Perro#1234"):
+            herramienta, dicho = decision.rapida(frase) or (0, "")
+            self.assertIsNone(herramienta, frase)
+            self.assertRegex(dicho, "^No la guardo")
+            self.assertNotIn("Perro", dicho)
+        for frase in ("Guardá que mi hermana se llama Ana", "Guardá el archivo", "Completá la ventana Ingreso con el usuario ana y la contraseña Gato#7788", "Anotá que el orden es clave para el proyecto",
+                      "Guardá en un archivo que la contraseña es Perro#1234"):
+            self.assertFalse(decision.pide_guardar_una_clave(frase), frase)
+
+    def test_una_clave_rechazada_no_se_usa_para_aprender(self):
+        # Aunque el modelo proponga un recuerdo inocuo, su origen incluiría la clave.
+        e = ensayo(self, guion=[{"guardar": True, "texto": "El usuario tiene correo.", "tipo": "dato"}])
+        t = e.pedir_y_esperar("Guarda que la contraseña de mi correo es Prueba#7890")
+        self.assertIn("No la guardo", t.respuesta)
+        self.assertEqual(len(e.modelo.pedidos), 0)
+        self.assertFalse(e.guardado("prueba#7890"))
+        self.assertFalse(e.memoria.recuerdos())
+        self.assertNotIn("Prueba#7890", t.turno[0].texto)
 
 
 if __name__ == "__main__":

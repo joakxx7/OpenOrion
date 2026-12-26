@@ -102,6 +102,10 @@ _NO_TOCA = AVISO + """Eso no corresponde hacerlo, y no se hizo. Lo que pasó:
 {hechos}
 Cuéntale al usuario en una frase cómo está lo que preguntó y que por eso no cambiaste nada."""
 
+_DIJO_QUE_NO = AVISO + """El usuario no te dio permiso y no hay otra forma de hacerlo. Lo que pasó:
+{hechos}
+Dile en una frase que no lo hiciste porque no te dio permiso. No le propongas nada más."""
+
 _CORRIGE = AVISO + """Ibas a decir «{texto}», pero eso da por hecho algo que no pasó. Lo que pasó de verdad:
 {hechos}
 Respóndele al usuario contando solo eso."""
@@ -592,6 +596,13 @@ class Razonador:
                     en_ese_caso, iban = caso, len(t.acciones)
             c.mensajes += [Mensaje("herramienta", "Error: son demasiadas a la vez. Pídela de nuevo.", llamada=x, error=True)
                            for x in r.llamadas[10:]]
+            insistio = t.datos.get("insistio", 0)
+            if insistio >= 4 or insistio >= 2 and not decision.sin_atender(pedido, t.acciones[desde:], c.alcance):
+                c.contar(_DIJO_QUE_NO.format(hechos=lo_que_paso(t, desde)), dicho, 300)
+                dicho.soltar()
+                if not dicho.texto:
+                    dicho.decir("No lo hice: no me diste permiso.")
+                return
             frenadas += bool(frenos)
             if frenadas == 3:  # insiste con lo que no corresponde
                 c.contar(_NO_TOCA.format(hechos=lo_que_paso(t, desde)), dicho, 300)

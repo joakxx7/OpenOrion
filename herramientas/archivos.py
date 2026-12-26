@@ -304,9 +304,20 @@ def _vista_lectura(ruta, parte=1):
             "Su contenido se enviaría a Claude, fuera de tu PC"]
 
 
+def es_una_foto(ruta, **_):
+    """Una imagen guardada no se lee como un documento ni se busca en internet: se mira."""
+    if not re.search(r"\.(?:png|jpe?g|webp|gif)$", ruta.strip(' "'), re.IGNORECASE):
+        return None
+    try:
+        p = _ubicar(ruta)
+    except (ValueError, OSError):
+        return None
+    return ("mirar_imagen", {"ruta": str(p), "pregunta": trabajo().pedido[:800]}) if p.is_file() else None
+
+
 @herramienta("Leyendo {ruta}",
              "Lee el texto de un documento: txt, Word, Excel, PowerPoint, PDF y otros.", _categoria_lectura,
-             lee=True, vista=_vista_lectura, alcance=_alcance, ruta=texto("Ruta o nombre del archivo"),
+             lee=True, en_realidad=es_una_foto, vista=_vista_lectura, alcance=_alcance, ruta=texto("Ruta o nombre del archivo"),
              parte=entero("Si es largo viene en partes: cuál leer", 1, 500, opcional=True))
 def leer_archivo(ruta, parte=1):
     p = _ubicar(ruta)

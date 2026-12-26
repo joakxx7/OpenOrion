@@ -155,7 +155,8 @@ def _preparar(ventana, que):
 
 
 # «Apretá Guardar partida» nombra un botón: si no está, apretar «Opciones» no es lo que pidió.
-_UN_BOTON = re.compile(r"\b(?:apreta|aprieta|toca|pulsa|presiona|clique[ae]|dale a|clic en)\b")
+_UN_BOTON = re.compile(r"\b(?:apreta|aprieta|toca|pulsa|presiona|clique[ae]|dale al?|clic en)\b")
+_COLORES = raices("verde verdes rojo roja azul amarillo amarilla blanco blanca negro negra gris naranja violeta celeste rosa grande chico chica central centro")
 _NO_DICEN_CUAL = raices("botón botones texto dice ventana juego pantalla opción icono")
 
 
@@ -163,6 +164,14 @@ def _que_sea_el_que_dijo(que):
     t = trabajo()
     if t.datos.get("no_estaba") and t.origen == "charla" and not t.paso_fijo and _UN_BOTON.search(normal(t.pedido)) and not (raices(que) - _NO_DICEN_CUAL) & raices(t.pedido):
         raise MalPedido(f"el usuario pidió un botón que no está, y «{que}» es otro: no lo pulses. Dile que no lo ves y pregúntale si quiere que pruebes con ese")
+
+
+def _lo_nombro(ventana, que, veces=1, derecho=False):
+    """«Apretá Jugar en Cielo de Piedra»: es su pedido, aunque antes ORION haya mirado la pantalla. Tiene que nombrar el botón y la ventana, sin nada de internet de por medio."""
+    t = trabajo()
+    boton, pide, v = raices(que) - _NO_DICEN_CUAL - _COLORES, raices(t.pedido), ventanas.buscar(ventana)
+    return bool(t.origen == "charla" and not t.web and not programas.categoria_de_boton(que) and _UN_BOTON.search(normal(t.pedido))
+                and boton and boton <= pide and (raices(f"{v.titulo} {v.programa}") - _NO_DICEN_CUAL - boton) & pide)
 
 
 def _categoria_clic(ventana, que, veces=1, derecho=False):
@@ -188,7 +197,7 @@ def _vista_clic(ventana, que, veces=1, derecho=False):
 @herramienta(lambda que, veces, **_: f"{'Llevando el mouse a' if veces == 0 else 'Haciendo clic en'} {que}",
              "Último recurso: busca algo mirando la ventana y le hace clic con el mouse, o solo deja el mouse encima. Úsala solo si usar_control "
              "no lo encuentra, por ejemplo en un programa que dibuja sus propios botones.", _categoria_clic, manos=True,
-             repetible=True, vista=_vista_clic, alcance=programas.alcance, ventana=texto("Programa o título"),
+             repetible=True, vista=_vista_clic, nombrado=_lo_nombro, alcance=programas.alcance, ventana=texto("Programa o título"),
              que=texto("Cómo es lo que hay que pulsar, por ejemplo «el botón verde que dice Jugar»"),
              veces=entero("Cuántos clics. Dos para doble clic, cero para solo dejar el mouse ahí", 0, 2, opcional=True),
              derecho=si_no("true para el botón derecho, que abre el menú de esa cosa", opcional=True))

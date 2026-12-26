@@ -21,10 +21,15 @@ _TRAER = r"(?:tra(?:e|er|eme|igas)|mostr(?:a|ar|ame)|muestr(?:a|ame)|(?:cambia|v
 _PONER = r"(?:pon(?:e|er|eme|me|gas)?|pas(?:a|ar|ame|es)|mov(?:e|er|eme)|mueve(?:me)?|mand(?:a|ar|ame)|llev(?:a|ar|ame)|dej(?:a|ar|ame)|tra(?:e|er|eme))"
 _ORDENES = [(re.compile(rf"{verbos} (.{{2,50}})"), que) for verbos, que in ((_ABRIR, "abrir"), (_CERRAR, "cerrar"), (_MINIMIZAR, "minimizar"), (_MAXIMIZAR, "maximizar"), (_RESTAURAR, "restaurar"))]
 _DE_TRAER = re.compile(rf"{_TRAER} (.{{2,50}}?)(?: (?:al frente|adelante|a primer plano))?")
-_DE_PONER = re.compile(rf"{_PONER} (.{{2,50}}?) (?:(?:al |a la |en el |en la |a |en )?"
-                       r"(?:(?P<otro>otr[oa] (?:monitor|pantalla))|(?:monitor|pantalla) (?P<n>\d|uno|dos|tres|cuatro)|(?P<cual>primer|primera|segundo|segunda|tercer|tercera) (?:monitor|pantalla)|"
-                       r"(?P<lado>izquierda|derecha)|(?P<grande>pantalla completa|grande)|(?P<chica>minimizad[oa])|(?P<frente>frente|adelante|primer plano)))")
-_CON_LO = re.compile(r"(?P<verbo>cerra|cierra|cerrar|minimiza|minimizar|maximiza|maximizar|trae|mostra|muestra|pasa|pone|pon|move|mueve|manda)(?:me)?l[oa](?P<resto> .+)?")
+_MONITOR = (r"(?P<otro>otr[oa] (?:monitor|pantalla))|(?:monitor|pantalla) (?P<n>\d|uno|dos|tres|cuatro)|"
+            r"(?P<cual>primer|primera|segundo|segunda|tercer|tercera) (?:monitor|pantalla)")
+_DE_PONER = re.compile(rf"{_PONER} (.{{2,50}}?) (?:al |a la |en el |en la |a |en )?"
+                       rf"(?:{_MONITOR}|(?P<lado>izquierda|derecha)|(?P<grande>pantalla completa|grande|maximizad[oa])|(?P<chica>minimizad[oa])|(?P<frente>frente|adelante|primer plano))")
+_GRANDE = r"(?:(?:a |en )?pantalla completa(?: de ventana)?|maximizad[oa])"
+_AL_MONITOR = re.compile(rf"(?:(?P<verbo>{_PONER}|pasas|moves|mueves|muevas|llevas|mandas|cambi(?:a|ar|ame|es)) )?"
+                         rf"(?P<nombre>[^,]{{2,50}}?)(?: (?P<antes>{_GRANDE}))? (?P<a>al|a la|a|en el|en la|en) (?:{_MONITOR})"
+                         rf"(?:,? (?:y )?(?P<despues>(?:(?:deja|pon|pone)l[oa] )?{_GRANDE}|maximizal[oa]))?")
+_CON_LO = re.compile(r"(?P<verbo>cerra|cierra|cerrar|minimiza|minimizar|maximiza|maximizar|trae|mostra|muestra|pasa|pone|pon|move|mueve|manda|deja)(?:me)?l[oa](?P<resto> .+)?")
 _NUMERO = {"uno": 1, "dos": 2, "tres": 3, "cuatro": 4, "primer": 1, "primera": 1, "segundo": 2, "segunda": 2, "tercer": 3, "tercera": 3}
 _ESTA = re.compile(r"(?:la|esta|esa) ventana(?: (?:activa|actual|de adelante))?|esto")
 _ESO = re.compile(r"(?:eso|ese|esa|ese programa|esa app|l[oa] que (?:abriste|abri)(?: recien)?)")
@@ -83,6 +88,26 @@ def _ventana(dicho, args, pc, ultimo):
     if cual:
         return "acomodar_ventana", {"ventana": cual, **args}
     return _no_esta(dicho, pc, "no está abierto")
+
+
+def _al_monitor(t, texto, pc, ultimo):
+    """«Chrome al otro monitor» o «quiero Chrome en la otra pantalla, maximizado»."""
+    m = _AL_MONITOR.fullmatch(t)
+    if not m or _DEPENDE.search(normal(texto)) or re.search(r"\b(?:o|y|sin|cuando|como)\b", m["nombre"]):
+        return None
+    nombre = m["nombre"]
+    if not m["verbo"]:
+        # _limpio ya quitó «quiero» o «necesito». Sin eso, «en» puede ser una pregunta.
+        if re.search(r"\b(?:quiero|necesito)\b", normal(texto)):
+            nombre = nombre.removeprefix("ver ").removeprefix("tener ")
+        elif m["a"].startswith("en") or "?" in texto:
+            return None
+    mover = _ventana(nombre, _donde(m), pc, ultimo)
+    if not mover:
+        return None
+    if not mover[0] or not (m["antes"] or m["despues"]):
+        return [mover]
+    return [mover, ("acomodar_ventana", {"ventana": mover[1]["ventana"], "accion": "maximizar"})]
 
 
 def que_busco(args):
@@ -174,6 +199,8 @@ def _resolver(texto, pc, ultimo, dije, hablado, web):
     if len(texto) > 160:
         return None
     t = _limpio(texto)
+    if mover := _al_monitor(t, texto, pc, ultimo):
+        return mover
     if dije.rstrip().endswith(CUAL_CIERRO) and len(t.split()) <= 4:
         cual = _abierto(t, pc)
         if cual:
@@ -192,6 +219,8 @@ def _resolver(texto, pc, ultimo, dije, hablado, web):
                 return None
             varias.append(hecho)
             que = suyo or que
+            nombro = str((hecho[1] or {}).get("ventana") or hecho[1].get("nombre") or "") if hecho[0] in ("acomodar_ventana", "abrir_programa") else ""
+            ultimo = nombro if nombro not in ("", "activa", "todas") else ultimo  # «pasá Chrome al otro monitor y maximizalo»
         return varias
     m = _ORDENES[1][0].fullmatch(t) if hablado else None
     if m and len(_nombres(m[1])[-1].split()) < 3 and not _NO_ES_UN_PROGRAMA.search(m[1]):  # «cerrá orayo»: oyó mal. Preguntar es mejor que ponerse a probar

@@ -362,6 +362,23 @@ def _acomodar_todas(accion):
     return Resultado(f"{accion} todas: {len(lugares)} ventanas{menos}", not quedan, {"con": "ventanas", "lugares": lugares} if lugares else None, dicho=dicho)
 
 
+_HABLA_DE_VARIAS = re.compile(r"\b(?:tod[oa]s?|menos|salvo|excepto|otr[oa]s? (?:ventanas?|programas?)|demas|resto|ventanas|programas|ordena\w*|acomoda\w*)\b")
+
+
+def _que_sea_la_que_nombro(v):
+    """El usuario dijo «Chrome», que está abierto, y el modelo iba a mover Discord."""
+    t = trabajo()
+    pide = normal(t.pedido)
+    if t.origen != "charla" or t.paso_fijo or _HABLA_DE_VARIAS.search(pide):
+        return
+    dichas = [x for x in ventanas.ventanas() if any(len(p) > 3 and re.search(rf"\b{re.escape(p)}\b", pide) for p in normal(x.programa).split() if p not in _DE_VARIOS)]
+    if dichas and v.id not in {x.id for x in dichas} and not raices(v.titulo) & (raices(pide) - _DE_CUALQUIERA):
+        raise MalPedido(f"el usuario habló de {dichas[0].programa}, no de {v.programa}: hazlo con ventana «{dichas[0].programa}»")
+
+
+_DE_VARIOS = {"microsoft", "google", "windows", "para", "desktop", "studio", "monitor"}
+
+
 _ACOMODANDO = {"activar": "Trayendo {} al frente", "minimizar": "Minimizando {}", "maximizar": "Maximizando {}", "restaurar": "Restaurando {}",
                "izquierda": "Poniendo {} a la izquierda", "derecha": "Poniendo {} a la derecha", "arriba": "Poniendo {} arriba", "abajo": "Poniendo {} abajo",
                "arriba izquierda": "Poniendo {} arriba a la izquierda", "arriba derecha": "Poniendo {} arriba a la derecha",
@@ -386,6 +403,7 @@ def acomodar_ventana(ventana, accion, monitor=None):
     if _TODAS.fullmatch(normal(ventana)):
         return _acomodar_todas(accion)
     v = ventanas.buscar(ventana)
+    _que_sea_la_que_nombro(v)
     if accion == "mover" and monitor is None:
         otros = [m.numero for m in ventanas.monitores() if m.numero != v.monitor]
         if not otros:

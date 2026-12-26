@@ -2,6 +2,14 @@
 
 Lo que cambió en cada versión. Esta lista también la muestran el instalador y el aviso de actualización.
 
+## 3.5.10
+
+- **Mueve y maximiza la misma ventana.** Puedes decirle «Quiero Chrome en la otra pantalla, maximizado». Lo hace sin esperar al modelo, aunque tengas otro programa delante. Si solo le pides cambiar de monitor, conserva el tamaño siempre que quepa.
+- **Un «no» vale para todo el pedido.** Si rechazas una acción, ORION respeta tu decisión aunque intente hacer lo mismo por otro camino. Si insiste, se detiene y te lo cuenta.
+- **Las contraseñas van en Permisos → Contraseñas.** Si le pides que recuerde una por el chat, te indica dónde guardarla. También la oculta en el historial que recibe el modelo y descarta ese pedido al buscar nuevos recuerdos.
+- Si le dices qué botón pulsar y en qué ventana, como «Pulsa Jugar en Cielo de Piedra», evita preguntarte dos veces. Sigue pidiendo permiso si interviene una página web o el botón tiene consecuencias, como comprar.
+- Si le preguntas por el total de una factura en una imagen, la mira en vez de intentar leerla como un archivo de texto.
+
 ## 3.5.9
 
 - **La bola es nueva.** Un núcleo con rayos, partículas y anillos que cambia según lo que hace: escucha, piensa, habla, programa, pide permiso o termina. Sigue el mouse, la puedes girar arrastrándola, y si la PC anda justa baja sola la calidad.
