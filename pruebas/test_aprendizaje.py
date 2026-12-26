@@ -450,6 +450,22 @@ class Correcciones(unittest.TestCase):
 class Costumbres(unittest.TestCase):
     """Lo que el usuario pide siempre a la misma hora."""
 
+    def test_fechas_rotas_no_ocultan_las_demas(self):
+        lab = self.con(*(("¿Cómo está el clima?", n, "10:00") for n in range(1, 6)))
+        lab.memoria.ejecutar("INSERT INTO trabajos(pedido, origen, estado, creado) VALUES (?, 'charla', 'hecho', ?)",
+                             "¿Cómo está el clima?", "9999-13-65T08:00")
+        lab.memoria.ejecutar("INSERT INTO agenda(tipo, texto, cuando, creado) VALUES ('recordatorio', 'prueba', 'sin fecha', '2026-01-01')")
+        self.assertEqual(lab.habitos.temprano(), (10, 0))
+        self.assertEqual(lab.habitos.frecuentes(), ["¿Cómo está el clima?"])
+        self.assertEqual(lab.habitos.costumbres()[0]["dias"], 5)
+
+    def test_empate_horario_y_repeticiones(self):
+        tardes = [datetime(2026, 5, d, 17) for d in range(1, 5)]
+        dias = [datetime(2026, 5, d, 8) for d in range(1, 4)] + [datetime(2026, 5, 4, 9)]
+        self.assertEqual(habitos._patron(tardes + dias * 15)[0], "17:00")
+        self.assertEqual(habitos._patron(dias + tardes)[0], "08:00")
+        self.assertIsNone(habitos._patron(dias[:3] * 10))
+
     def con(self, *pedidos):
         """pedidos: (qué dijo, hace cuántos días, «HH:MM», herramienta, argumentos)"""
         lab = Laboratorio(guion=[])

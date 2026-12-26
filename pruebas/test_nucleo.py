@@ -648,6 +648,44 @@ class VariosTrabajos(unittest.TestCase):
 
 
 class Configuracion(unittest.TestCase):
+    def test_perfil_importado_al_reiniciar(self):
+        from array import array
+        import perfiles_voz
+        casa = CASA / uuid.uuid4().hex
+        a = Ajustes(casa)
+        perfiles_voz.guardar(a.perfil_voz, array("f", [0.5]) * 12800, array("f", [0.5]) * 128)
+        a.cambiar("voz", "importada")
+        self.assertEqual(Ajustes(casa)["voz"], "importada")
+        a.perfil_voz.write_text("{}", encoding="utf-8")
+        self.assertEqual(Ajustes(casa)["voz"], "7")
+
+    def test_si_falla_el_guardado_no_cambia_el_valor(self):
+        from unittest.mock import patch
+        casa = CASA / uuid.uuid4().hex
+        a = Ajustes(casa)
+        a.cambiar("limites.trabajos", 2)
+        with patch("ajustes.escribir", side_effect=OSError("disco lleno")), self.assertRaises(OSError):
+            a.cambiar("limites.trabajos", 3)
+        self.assertEqual(a["limites"]["trabajos"], 2)
+        self.assertEqual(a.editables()["limites.trabajos"], 2)
+        a.cambiar("detalle", "breve")
+        self.assertEqual(Ajustes(casa)["limites.trabajos"], 2)
+
+    def test_arranque_con_ajustes_incompletos(self):
+        casa = CASA / uuid.uuid4().hex
+        casa.mkdir()
+        archivo = casa / "config.json"
+        for voz in (None, "importada", "mezcla:1:2:400"):
+            with self.subTest(voz):
+                datos = {"voz": voz, "detalle": "breve", "limites": {"trabajos": 0, "hilos": 4}}
+                archivo.write_text(json.dumps(datos), encoding="utf-8")
+                a = Ajustes(casa)
+                self.assertEqual(a["voz"], "7")
+                self.assertEqual(a["limites.trabajos"], 3)
+                self.assertEqual(a["limites.hilos"], 4)
+                self.assertEqual(a["detalle"], "breve")
+                self.assertEqual(json.loads(archivo.read_text("utf-8")), datos)
+
     def test_guarda_solo_lo_distinto(self):
         a = Ajustes()
         a.cambiar("gaming.inferencia", "suspender")
@@ -669,6 +707,24 @@ class Configuracion(unittest.TestCase):
 
 class Danados(unittest.TestCase):
     """Un archivo roto no puede dejar a ORION sin arrancar."""
+
+    def test_actualiza_historial_sin_perder_mensajes(self):
+        ruta = CASA / (uuid.uuid4().hex + ".db")
+        m = Memoria(ruta)
+        try:
+            m.ejecutar("DROP INDEX mensajes_por_charla")
+            m.anotar_mensaje("asistente", "Primero")
+            m.anotar_mensaje("usuario", "Segundo")
+            m.charla_nueva()
+            m.anotar_mensaje("usuario", "Tercero")
+        finally:
+            m.cerrar()
+        m = Memoria(ruta)
+        self.addCleanup(m.cerrar)
+        self.assertEqual([x["primero"] for x in m.charlas()], ["Tercero", "Segundo"])
+        self.assertEqual([x["texto"] for x in m.una_charla(1)], ["Primero", "Segundo"])
+        self.assertEqual(m.charlas("Segundo")[0]["mensajes"], 2)
+        self.assertEqual(m.esta_charla(), [])
 
     def test_ajustes(self):
         propio = CASA / "config.json"

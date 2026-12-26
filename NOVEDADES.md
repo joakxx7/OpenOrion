@@ -2,6 +2,12 @@
 
 Lo que cambió en cada versión. Esta lista también la muestran el instalador y el aviso de actualización.
 
+## 3.6.2
+
+- **Historial más rápido.** ORION encuentra los mensajes de cada conversación sin recorrer todo el historial. También hace menos cálculos al consultar tus ajustes y reconocer hábitos.
+- **Menos consultas de consumo.** Si empiezan o terminan varios pedidos juntos, la ventana consulta una sola vez el uso de la PC. Espera a que termine la lectura anterior y deja de consultar cuando está oculta.
+- **Ajustes y arranque.** Si falta el perfil de voz elegido o un límite de trabajo está dañado, ORION usa el valor de fábrica para ese ajuste. Si falla el guardado, conserva el valor anterior. Una fecha dañada en el historial ya no interrumpe las sugerencias de hábitos.
+
 ## 3.6.1
 
 - **GitHub desde el chat.** Prueba «busca repositorios de dibujo en GitHub». Puedes consultar la última versión estable y elegir un instalador de Windows con huella SHA-256. ORION comprueba la descarga y pide permiso aparte para abrir el instalador.

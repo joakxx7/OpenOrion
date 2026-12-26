@@ -19,13 +19,25 @@ export function conectarConsumo(orbe, paneles) {
   caja.append(...PARTES.map(([id]) => mini[id].nodo), modelo);
   caja.onclick = () => paneles.id === "equipo" ? paneles.cerrar() : paneles.abrir("equipo");
 
-  let tapada = false, reloj = 0;
+  let tapada = false, reloj = 0, consultando = false, pendiente = false;
   const giga = ([usada, total]) => [usada / total, `${numero(usada, 1)} GB`];
+  function programar(ms) {
+    clearTimeout(reloj);
+    if (!tapada && !document.hidden) reloj = setTimeout(mirar, ms);
+  }
   async function mirar() {
     clearTimeout(reloj);
     if (tapada || document.hidden) return;
+    if (consultando) {
+      pendiente = true;
+      return;
+    }
+    pendiente = false;
     if (caja.offsetWidth) {
+      consultando = true;
       const e = await api("pulso").catch(() => null);
+      consultando = false;
+      if (tapada || document.hidden) return;
       if (e) {
         mini.cpu.poner(e.cpu == null ? null : e.cpu / 100, `${e.cpu} %`);
         mini.gpu.poner(e.gpu == null ? null : e.gpu / 100, `${e.gpu} %`);
@@ -37,8 +49,7 @@ export function conectarConsumo(orbe, paneles) {
           "El modelo no ocupa memoria de video. Se carga solo cuando le pides algo.";
       }
     }
-    clearTimeout(reloj);
-    reloj = setTimeout(mirar, CADA);
+    programar(pendiente ? 300 : CADA);
   }
   let vence = 0;
   const tapar = si => {
@@ -51,7 +62,11 @@ export function conectarConsumo(orbe, paneles) {
   };
   al("tapada", e => tapar(e.si));
   for (const que of ["pointermove", "keydown", "focus"]) addEventListener(que, () => tapada && tapar(false), {passive: true});  // si la está usando, la está viendo
-  al("fin trabajo gaming", () => setTimeout(mirar, 300));
+  al("fin trabajo gaming", () => {
+    if (tapada || document.hidden || pendiente) return;
+    pendiente = true;
+    if (!consultando) programar(300);
+  });
   document.addEventListener("visibilitychange", mirar);
   mirar();
 }

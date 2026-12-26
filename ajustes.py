@@ -13,7 +13,7 @@ from pathlib import Path
 import mudanza
 from cerebro import nubes
 
-VERSION = "3.6.1"
+VERSION = "3.6.2"
 AQUI = Path(__file__).parent
 CARPETA = Path(os.environ.get("ORION_HOME") or mudanza.carpeta())
 OIDO = Path(os.environ.get("ORION_OIDO") or CARPETA / "oido")  # el programa y los modelos de voz
@@ -83,26 +83,36 @@ class Ajustes:
         self._candado = threading.RLock()
         self._archivo = carpeta / "config.json"
         self.perfil_voz = carpeta / "perfil-voz.json"
-        self._fabrica = json.loads((AQUI / "config.json").read_text(encoding="utf-8"))
-        self._cambios = {}
+        self._fabrica = _aplanar(json.loads((AQUI / "config.json").read_text(encoding="utf-8")))
         carpeta.mkdir(parents=True, exist_ok=True)
         # Cada ensayo del laboratorio tiene su carpeta: empieza con los ajustes generales, y lo que cambia no le llega a los demás.
         leidos = leer(self._archivo if self._archivo.exists() else CARPETA / "config.json")
-        self._cambios = {c: v for c, v in _aplanar(leidos).items() if c in _aplanar(self._fabrica)}
+        self._cambios = {c: v for c, v in _aplanar(leidos).items() if c in self._fabrica}
+        # Un límite roto puede bloquear todos los pedidos. Conserva los demás ajustes.
+        for c in ("limites.trabajos", "limites.hilos", "limites.cuadros", "gaming.hilos", "voz"):
+            if c in self._cambios:
+                try:
+                    self.validar(c, self._cambios[c])
+                    if c == "voz" and self._cambios[c] == "importada":
+                        from perfiles_voz import leer as leer_perfil
+                        leer_perfil(self.perfil_voz)
+                except ValueError:
+                    del self._cambios[c]
 
     def __getitem__(self, clave):
         """ajustes["gaming.inferencia"], o ajustes["gaming"] para el grupo completo."""
         with self._candado:
-            planos = {**_aplanar(self._fabrica), **self._cambios}
-            if clave in planos:
-                return planos[clave]
-            grupo = {c[len(clave) + 1:]: v for c, v in planos.items() if c.startswith(clave + ".")}
+            if clave in self._fabrica:
+                return self._cambios.get(clave, self._fabrica[clave])
+            prefijo = clave + "."
+            grupo = {c[len(prefijo):]: self._cambios.get(c, v) for c, v in self._fabrica.items() if c.startswith(prefijo)}
             if not grupo:
                 raise KeyError(clave)
             return grupo
 
     def editables(self):
-        return {c: self[c] for c in _REGLAS}
+        with self._candado:
+            return {c: self._cambios.get(c, self._fabrica[c]) for c in _REGLAS}
 
     @staticmethod
     def opciones(clave):
@@ -141,11 +151,13 @@ class Ajustes:
         if clave == "motor" and valor not in ("local", "claude", *nubes.CONOCIDAS, *(x["id"] for x in self["nubes"])):
             raise ValueError(f"no conozco esa IA: {valor}")
         with self._candado:
-            if valor == _aplanar(self._fabrica)[clave]:
-                self._cambios.pop(clave, None)
+            cambios = self._cambios.copy()
+            if valor == self._fabrica[clave]:
+                cambios.pop(clave, None)
             else:
-                self._cambios[clave] = valor
-            escribir(self._archivo, _anidar(self._cambios))
+                cambios[clave] = valor
+            escribir(self._archivo, _anidar(cambios))
+            self._cambios = cambios
 
 
 def _aplanar(datos, prefijo=""):

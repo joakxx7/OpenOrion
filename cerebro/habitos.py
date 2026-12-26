@@ -68,8 +68,9 @@ class Habitos:
 
     def temprano(self):
         """A qué hora suele empezar el día en la PC, para lo que tiene día y no hora: a las 9 estaría apagada. Sin datos, las 9."""
-        primeros = [datetime.fromisoformat(f["primero"]) for f in self._memoria.filas(
-            "SELECT min(creado) AS primero FROM trabajos WHERE origen = 'charla' AND substr(creado, 12, 2) >= '05' AND creado > ? GROUP BY substr(creado, 1, 10)", _desde())]
+        primeros = [m for f in self._memoria.filas(
+            "SELECT min(creado) AS primero FROM trabajos WHERE origen = 'charla' AND substr(creado, 12, 2) >= '05' AND creado > ? GROUP BY substr(creado, 1, 10)", _desde())
+            if (m := _fecha(f["primero"]))]
         if len(primeros) < _VECES or not self._memoria.recuerda():
             return 9, 0
         minutos = min(14 * 60, max(6 * 60, 5 * round(median(m.hour * 60 + m.minute for m in primeros) / 5)))
@@ -88,10 +89,19 @@ class Habitos:
                 clave = "pregunta:" + " ".join(sorted(raices(t["pedido"])))
             else:
                 continue
-            grupos[clave].append((datetime.fromisoformat(t["creado"]), t["pedido"]))
+            if momento := _fecha(t["creado"]):
+                grupos[clave].append((momento, t["pedido"]))
         for a in self._memoria.filas("SELECT texto, cuando FROM agenda WHERE tipo = 'recordatorio' AND repetir = 'no' AND estado != 'cancelada' AND cuando > ? ORDER BY cuando", _desde()):
-            grupos[_AVISO + normal(a["texto"])].append((datetime.fromisoformat(a["cuando"]), a["texto"]))
+            if momento := _fecha(a["cuando"]):
+                grupos[_AVISO + normal(a["texto"])].append((momento, a["texto"]))
         return grupos
+
+
+def _fecha(valor):
+    try:
+        return datetime.fromisoformat(valor)
+    except (ValueError, TypeError):
+        return None
 
 
 def _argumentos(guardados):
@@ -114,7 +124,23 @@ def _se_puede(herramienta, args):
 def _patron(momentos):
     """(hora, cada cuánto, cuántos días, el último día) si pasa casi siempre a la misma hora. Si no, None."""
     minutos = [(m.hour * 60 + m.minute, m.date()) for m in momentos]
-    juntos = max(([(x, d) for x, d in minutos if desde <= x <= desde + _MARGEN] for desde, _ in minutos), key=lambda v: len({d for _, d in v}), default=[])
+    if len(minutos) < _VECES:
+        return None
+    # Cuenta días una sola vez por minuto de inicio. En un empate gana el primero
+    # del historial. Para la mediana sí cuentan todas las repeticiones.
+    por_minuto = defaultdict(set)
+    for minuto, dia in minutos:
+        por_minuto[minuto].add(dia)
+
+    def cuantos(desde):
+        dias = set()
+        for x in range(desde, desde + _MARGEN + 1):
+            if x in por_minuto:
+                dias.update(por_minuto[x])
+        return len(dias)
+
+    inicio = max(por_minuto, key=cuantos)
+    juntos = [(x, d) for x, d in minutos if inicio <= x <= inicio + _MARGEN]
     dias = sorted({d for _, d in juntos})
     if len(dias) < _VECES:
         return None

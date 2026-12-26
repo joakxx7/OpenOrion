@@ -98,6 +98,8 @@ En **Ajustes → Cómo te hablo**, con la voz local instalada, elige **Relator d
 
 **Importar perfil** abre el selector de Windows. Usa un archivo JSON local de Supertonic 3 que tengas permiso de usar, de hasta 1 MB. Debe contener las tablas numéricas style_ttl de dimensiones 1 × 50 × 256 y style_dp de 1 × 8 × 16. Se guarda un perfil importado a la vez. El selector no acepta grabaciones ni clona voces desde un video.
 
+Si al iniciar falta el perfil importado o está dañado, ORION vuelve a la voz predeterminada. Puedes elegir otra voz o importar de nuevo el archivo desde **Ajustes → Cómo te hablo**.
+
 ## Panel de inicio
 
 Si tienes poco espacio, pulsa el botón **Panel de inicio** junto a *Detener todo*. Con **Ocultar** recuperas el espacio para el orbe. Abajo puedes desplegar la agenda y activar **Ahorrar energía** para limitar la animación a 12 cuadros por segundo en reposo.
@@ -240,6 +242,8 @@ En **modo privado** habla solo con una voz de tu PC, y no escucha, no mira la pa
 Tus datos están en la carpeta `.orion` de tu usuario, sin cifrar: quien use tu cuenta de Windows los puede leer. Si algo parece una clave, lo tapa antes de guardarlo. Las contraseñas que le guardes van aparte, cifradas, en el Administrador de credenciales de Windows.
 
 ## Consumo
+
+La barra superior agrupa los avisos que llegan juntos y espera a que termine cada lectura antes de pedir otra. Si minimizas la ventana, deja de pedir lecturas hasta que vuelvas a abrirla.
 
 Medido en una RTX 3060 de 12 GB:
 

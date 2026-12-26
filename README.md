@@ -29,7 +29,9 @@ Un chat de IA te explica cómo se hace algo. ORION lo hace: le dices «abre Disc
 
 ## Qué puede hacer
 
-**Nuevo en la 3.6.1** · [GitHub, Spotify y voces locales](GUIA.md#github-spotify-y-voces)
+**En la 3.6.2** el historial se abre más rápido, ORION agrupa las consultas de [consumo](GUIA.md#consumo) y puede recuperar la voz predeterminada si falta un perfil importado.
+
+**Desde la 3.6.1** · [GitHub, Spotify y voces locales](GUIA.md#github-spotify-y-voces)
 
 | Pídele | Qué ocurre |
 |---|---|
