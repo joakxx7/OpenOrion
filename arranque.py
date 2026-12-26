@@ -106,6 +106,7 @@ class Orion:
 
         self.trabajos = Trabajos(self.memoria, self.ajustes, self.parada, avisar)
         self.trabajos.atender, self.trabajos.al_cerrar = self.cerebro.atender, self._al_cerrar
+        self.trabajos.preparar_charla = self.cerebro.preparar_charla
         self.rutinas = Rutinas(self.memoria, self.trabajos, self.gaming, avisar)
         self.ensenanza = Ensenanza(avisar, self.trabajos.despachar)
         # Mientras el usuario muestra algo, que nadie más mueva las ventanas.
@@ -407,11 +408,16 @@ class Orion:
                     "parar": True}
         pendientes = self.permisos.pendientes()
         si = decision.si_o_no(texto) if pendientes else None
+        ultimo = next(iter(self.trabajos.historial(1, "charla")), {})
         if si and lejos:
             return {"respuesta": "Eso se aprueba con un clic en la PC."}
         if si is not None:
+            trabajo = pendientes[0].get("trabajo")
+            # Un rechazo único también vale desde el celular, aunque no venga el trabajo.
+            if len(pendientes) > 1 or (si and (trabajo is None or ultimo.get("id", 0) > trabajo or any(
+                    t.origen == "charla" and t.id != trabajo for t in self.trabajos.activos()))):
+                return {"respuesta": "Hay varios pedidos. Elige en la pantalla a cuál le respondes."}
             return self._confirmar(pendientes[0], si)
-        ultimo = next(iter(self.trabajos.historial(1, "charla")), {})
         if "oido" in datos and re.fullmatch(r"\W*(?:no\W*)+", decision.normal(texto)) and not str(ultimo.get("respuesta") or "").rstrip().endswith("?"):
             return {"respuesta": ""}  # un «no, no» suelto cerca del micrófono no pide nada
         if datos.pop("suelto", False) and not self.rutinas.por_frase(texto) and not self.cerebro.es_para_mi(texto, decision.pregunto(ultimo.get("respuesta"))):

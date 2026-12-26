@@ -152,13 +152,15 @@ class Api:
     # ---------- Pedidos ----------
 
     @ruta
-    def pedir(self, texto, voz=False, motor=None, simular=False, oido=0, suelto=False, adjuntos=()):
+    def pedir(self, texto, voz=False, motor=None, simular=False, oido=0, suelto=False, adjuntos=(), envio=None):
         """oido: los segundos que tardó en entender el audio, para medir la espera completa. suelto: seguía escuchando después de contestar, y nadie lo nombró."""
         if len(texto) > 20000:
             raise ValueError("ese mensaje es demasiado largo")
         if motor not in (None, *self.j.motores.nombres()):
             raise ValueError("ese motor no existe")
         escuchar = {"oido": min(float(oido), 60.0)} if isinstance(oido, (int, float)) and oido > 0 else {}
+        if type(envio) is int and 0 < envio < 2**53:
+            escuchar["envio"] = envio
         return self.j.pedir(texto, simular is True, voz=bool(voz), **({"motor": motor} if motor else {}), **escuchar, **({"suelto": True} if suelto is True else {}),
                             **(self.j.adjuntos.dar([x for x in adjuntos if isinstance(x, int)]) if isinstance(adjuntos, list) and adjuntos else {}))
 

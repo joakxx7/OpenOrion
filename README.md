@@ -29,7 +29,11 @@ Un chat de IA te explica cómo se hace algo. ORION lo hace: le dices «abre Disc
 
 ## Qué puede hacer
 
-**Nuevo en la 3.6.3** · [Consultas rápidas sobre tu PC](GUIA.md#consumo)
+**Nuevo en la 3.6.4** · [Dos pedidos a la vez](GUIA.md#dos-pedidos-a-la-vez)
+
+Si haces otra pregunta mientras ORION trabaja, cada respuesta queda junto a su pedido en el chat. La voz da prioridad al último y lee mejor las fechas, los decimales y las siglas.
+
+**Desde la 3.6.3** · [Consultas rápidas sobre tu PC](GUIA.md#consumo)
 
 Prueba «¿Qué programas usan más RAM?» o «¿Cuánto espacio me queda en C?». ORION lee el dato en Windows sin cargar la IA. También revisa menos registros para avisarte a tiempo y reconocer tus hábitos.
 

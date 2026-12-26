@@ -47,9 +47,9 @@ def _dato_equipo(dato, unidad):
             try:
                 gb = equipo.libre(letra)
                 libre = f"{gb:.1f} GB" if gb >= 1 else f"{gb * 1024:.0f} MB"
-                lineas.append(f"En {letra} quedan {libre} libres")
+                lineas.append(f"En el disco {letra.rstrip(':')} quedan {libre} libres")
             except OSError:
-                lineas.append(f"No pude medir el espacio en {letra}")
+                lineas.append(f"No pude medir el espacio en el disco {letra.rstrip(':')}")
         if not lineas:
             raise ValueError("no encontré discos locales")
         return ". ".join(lineas) + "."

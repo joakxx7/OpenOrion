@@ -8,12 +8,26 @@ const CORTA = /^\W*(par[aáe]|basta|c[aá]llate|callate|silencio|cort[aá]|ya es
 
 // ---------- Boca ----------
 
-const paraDecir = t => t.replace(/```[\s\S]*?```/g, " ").replace(/\bORION\b/g, "Orión").replace(/https?:\/\/\S+/g, "el enlace").replace(/[*_`#>|]/g, "")
+const paraDecir = t => t.replace(/```[\s\S]*?(?:```|$)/g, " ").replace(/\bORION\b/g, "Orión")
+  .replace(/\[([^\]\n]+)\]\(https?:\/\/[^\s)]+\)/g, "$1").replace(/https?:\/\/\S+/g, "el enlace").replace(/[*_`#>|]/g, "")
   .replace(/^\s*[-•]\s+/gm, "").replace(/([^\s.!?…:,;])\s*\n+/g, "$1. ").replace(/\p{Extended_Pictographic}/gu, "")
   .replace(/\s+/g, " ").trim();
 
-/** Corta en oraciones, para empezar a hablar antes. Las larguísimas se cortan en las comas. */
-const oraciones = t => paraDecir(t).split(/(?<=[.!?…]["»)]?)\s+/).flatMap(o => o.length > 240 ? o.split(/(?<=[,;:])\s+/) : o)
+/** Las frases largas se dividen por pausas naturales y, si no las hay, entre palabras. */
+function trozos(o) {
+  const partes = [];
+  while (o.length > 240) {
+    const comienzo = o.slice(0, 240);
+    let corte = comienzo.search(/[,;:]\s+[^,;:]*$/);
+    corte = corte >= 90 ? corte + 1 : comienzo.lastIndexOf(" ");
+    if (corte <= 0) corte = 240;
+    partes.push(o.slice(0, corte));
+    o = o.slice(corte).trimStart();
+  }
+  return [...partes, o];
+}
+
+const oraciones = t => paraDecir(t).split(/(?<=[.!?…]["»)]?)\s+/).flatMap(trozos)
   .filter(o => /[\p{L}\p{N}]/u.test(o));
 
 class Boca {
@@ -67,6 +81,11 @@ class Boca {
 
   seguir() {
     if (this.actual || !this.cola.length) return;
+    if (this.callada) {
+      for (const {n} of this.cola) emitir({tipo: "dice", n, desde: Infinity});
+      this.callar();
+      return;
+    }
     if (this.propia) this.sonar(this.cola[0]);
     else this.leer();
   }
@@ -95,6 +114,7 @@ class Boca {
     this.dichas = (this.dichas + " " + texto).slice(-1200);
     try {
       const {muestras, ritmo} = await this.preparar(frase);
+      if (this.actual !== frase) return;
       if (!this.salida) {
         this.salida = new AudioContext();
         this.medidor = new AnalyserNode(this.salida, {fftSize: 1024});
@@ -148,7 +168,7 @@ class Boca {
     };
     // Algunas voces no avisan que terminaron: si pasa demasiado tiempo, sigue con la próxima.
     const reloj = setTimeout(fin, 6000 + texto.length * 130 / gustos.velocidad);
-    u.onstart = () => dice(0);
+    u.onstart = () => { if (this.actual === u) dice(0); };
     u.onboundary = e => { if (this.actual === u) dice(e.charIndex); };
     u.onend = fin;
     u.onerror = e => {

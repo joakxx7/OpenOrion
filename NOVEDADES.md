@@ -2,6 +2,12 @@
 
 Lo que cambió en cada versión. Esta lista también la muestran el instalador y el aviso de actualización.
 
+## 3.6.4
+
+- **Dos pedidos a la vez.** Puedes hacer otra pregunta mientras ORION sigue trabajando. Cada respuesta queda junto a su pedido aunque terminen al revés. La voz da prioridad al más reciente y la respuesta anterior queda en el chat.
+- **Voz más clara.** La voz local lee mejor los decimales, las temperaturas bajo cero, las fechas y las siglas. Las respuestas largas se dividen en frases más cortas y los enlaces con título se leen por su nombre.
+- **Menos confusiones en el chat.** Cada pedido conserva sus adjuntos. Si hay varias confirmaciones pendientes, ORION te pide que elijas en pantalla. También se corrigió la superposición del título y el buscador en ventanas anchas.
+
 ## 3.6.3
 
 - **Preguntas rápidas sobre tu PC.** Prueba «¿Qué programas usan más RAM?», «¿Qué consume más CPU?», «¿Cuánta VRAM me queda?», «¿Cuánto espacio tengo en C?» o «¿Cuánto lleva la PC encendida?». ORION consulta Windows sin cargar el modelo de IA ni cerrar programas.

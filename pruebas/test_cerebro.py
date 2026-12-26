@@ -79,7 +79,7 @@ class ConsultasDeEquipo(unittest.TestCase):
             leer.assert_not_called()
             informe = _dato_equipo("espacio", "")
             self.assertIn("No pude medir", informe)
-            self.assertIn("512 MB", informe)
+            self.assertIn("En el disco D quedan 512 MB libres.", informe)
         with mock.patch("windows.equipo.placa", return_value=None), self.assertRaises(ValueError):
             _dato_equipo("vram", "")
 
@@ -866,6 +866,87 @@ class SoloLaVerdad(unittest.TestCase):
         explica.agregar("Abrí Configuración y tocá Personalización.")
         explica.cortar()
         self.assertTrue(explica.texto)
+
+
+class PedidosSimultaneos(unittest.TestCase):
+    def test_no_adivina_a_que_permiso_contesto(self):
+        lab = Laboratorio(guion=[])
+        with mock.patch.object(lab.permisos, "pendientes", return_value=[{"trabajo": 1}, {"trabajo": 2}]), \
+                mock.patch.object(lab.permisos, "responder") as responder:
+            for texto in ("sí", "no"):
+                self.assertIn("Elige", lab.pedir(texto)["respuesta"])
+            responder.assert_not_called()
+
+    def test_un_si_no_autoriza_un_pedido_anterior(self):
+        lab = Laboratorio(guion=[])
+        anterior = lab.decir("¿Qué hora es?")
+        lab.decir("¿Qué día es hoy?")
+        pregunta = {"id": 17, "categoria": "archivos", "trabajo": anterior.id}
+        with mock.patch.object(lab.permisos, "pendientes", return_value=[pregunta]), \
+                mock.patch.object(lab.permisos, "responder") as responder:
+            self.assertIn("Elige", lab.pedir("sí")["respuesta"])
+            responder.assert_not_called()
+            lab.pedir("no")
+            responder.assert_called_once_with(17, "no")
+
+    def test_el_envio_solo_se_usa_para_identificar_el_pedido(self):
+        lab = Laboratorio(guion=[])
+        t = lab.decir("¿Qué hora es?", envio=83001)
+        [e] = [e for e in lab.eventos if e["tipo"] == "trabajo" and e["trabajo"] == t.id]
+        self.assertEqual(e["envio"], 83001)
+        self.assertNotIn("envio", t.datos)
+        self.assertNotIn("envio", lab.memoria.filas("SELECT datos FROM trabajos WHERE id = ?", t.id)[0]["datos"])
+
+    def solapar(self, lab, segundo):
+        empezo, seguir, termino = threading.Event(), threading.Event(), threading.Event()
+        primero = "Explica por qué flotan los barcos"
+
+        def esperar(pedido):
+            if pedido == primero:
+                empezo.set()
+                if not seguir.wait(8):
+                    raise TimeoutError("no llegó el segundo pedido")
+
+        with mock.patch.object(lab.cerebro, "_sigue_estudiando", side_effect=esperar):
+            uno = lab.trabajos.lanzar(primero, al_terminar=lambda t: termino.set())
+            try:
+                self.assertTrue(empezo.wait(5))
+                dos = segundo()
+            finally:
+                seguir.set()
+            self.assertTrue(termino.wait(8))
+        self.assertIn("agua", uno.respuesta)
+        return uno, dos
+
+    def test_el_lento_no_ve_pedidos_futuros(self):
+        lab = Laboratorio(guion=["Por el agua que desplazan."])
+        uno, dos = self.solapar(lab, lambda: lab.decir("¿Qué hora es?"))
+        self.assertNotIn(dos.pedido, [m.texto for m in lab.modelo.pedidos[0].mensajes])
+        self.assertEqual([x[0].texto for x in lab.cerebro._turnos], [uno.pedido, dos.pedido])
+
+    def test_parejas_al_reabrir(self):
+        lab = Laboratorio(guion=["Por el agua que desplazan."])
+        uno, dos = self.solapar(lab, lambda: lab.decir("¿Qué hora es?"))
+        esperado = [uno.pedido, uno.respuesta, dos.pedido, dos.respuesta]
+        m = lab.memoria
+        self.assertEqual([x["texto"] for x in m.esta_charla()], esperado)
+        self.assertEqual([x["texto"] for x in m.una_charla(m.charla)], esperado)
+        self.assertEqual([x["texto"] for x in m.esta_charla(2)], esperado[-2:])
+        lab.cerebro.seguir_charla(m.charla)
+        self.assertEqual([[x.texto for x in t] for t in lab.cerebro._turnos], [esperado[:2], esperado[2:]])
+
+    def test_cambiar_de_charla_descarta_respuesta_tardia(self):
+        lab = Laboratorio(guion=["Por el agua que desplazan."])
+        self.solapar(lab, lab.cerebro.charla_nueva)
+        self.assertEqual(lab.memoria.esta_charla(), [])
+        self.assertFalse(lab.cerebro._turnos)
+
+    def test_privados_no_se_cruzan_ni_se_escriben(self):
+        lab = Laboratorio(guion=["Por el agua que desplazan."])
+        lab.poner("privado.activo", True)
+        uno, dos = self.solapar(lab, lambda: lab.decir("¿Qué hora es?"))
+        self.assertEqual([x["texto"] for x in lab.memoria.esta_charla()], [uno.pedido, uno.respuesta, dos.pedido, dos.respuesta])
+        self.assertEqual(lab.memoria.charlas(), [])
 
 
 class DePuntaAPunta(unittest.TestCase):

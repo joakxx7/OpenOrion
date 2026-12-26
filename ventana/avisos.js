@@ -80,7 +80,7 @@ export function conectarAvisos(datos, voz, paneles) {
     if (e.estado === "en pausa" && e.motivo === "la pausaste" || e.callado && e.estado !== "hecho") return;
     const corta = e.respuesta.length > 180 ? e.respuesta.slice(0, 180).replace(/\s+\S*$/, "…") : e.respuesta;
     mostrar(e.pedido, [estado(e.estado), el("small", {}, corta || frase(e.motivo || ""))], "tareas");
-    if (e.callado) return;  // lo estudió por su cuenta, quizá de madrugada: queda la tarjeta, sin sonar
+    if (e.callado || e.ocupado) return;  // la tarjeta queda sin interrumpir la respuesta en curso
     voz.campana(660, 880, 1100);
     hablar(e.estado === "hecho" ? `Terminé esto: ${e.pedido}.` : `Esto no salió del todo: ${e.pedido}.`);
   });

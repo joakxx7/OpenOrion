@@ -58,9 +58,11 @@ def en_palabras(n, genero=""):
 
 def _decimal(entero, cola, genero=""):
     """7,45 es «siete coma cuarenta y cinco», y 0,05 es «cero coma cero cinco»."""
+    if not cola.strip("0"):
+        return en_palabras(int(entero), genero)
     ceros = len(cola) - len(cola.lstrip("0"))
     resto = cola[ceros:]
-    return " ".join([en_palabras(int(entero), genero), "coma", *["cero"] * ceros, *([en_palabras(int(resto))] if resto and len(resto) < 4 else [_HASTA_29[int(d)] for d in resto])])
+    return " ".join([en_palabras(int(entero)), "coma", *["cero"] * ceros, *([en_palabras(int(resto))] if len(resto) < 4 else [_HASTA_29[int(d)] for d in resto])])
 
 
 _MASCULINOS_EN_A = re.compile(r"(?:dia|problema|programa|sistema|tema|mapa|idioma|planeta|clima|drama|esquema|diagrama|panorama|giga|mega|tera|euro)s?$")
@@ -106,7 +108,7 @@ def _numero(dicho, genero=""):
 
 
 def _uno(dicho):
-    return dicho in ("1", "1,0")
+    return bool(re.fullmatch(r"1(?:,0+|\.0{1,2})?", dicho))
 
 
 def _hora(m):
@@ -150,7 +152,23 @@ def _archivo(m):
     return f"{m[1]} punto {m[2] if m[2].lower() in ('zip', 'log', 'bin', 'com', 'net', 'org') else _letras(m[2])}"
 
 
+def _fecha_iso(m):
+    from datetime import date
+    try:
+        dia = date.fromisoformat(m[0])
+    except ValueError:
+        return m[0]
+    return _fecha((m[0], str(dia.day), str(dia.month), str(dia.year)))
+
+
+_SIGLAS = {"CPU": "ce pe u", "GPU": "ge pe u", "VRAM": "memoria de video", "USB": "u ese be", "IA": "i a", "SSD": "ese ese de"}
+
+
 _PASOS = [
+    (re.compile(r"\b\d{4}-\d{2}-\d{2}\b"), _fecha_iso),
+    (re.compile(r"\b1/2 (?=(?:taza|hora|cucharada|cucharadita|botella)\b)", re.I), lambda m: "media "),
+    (re.compile(r"\b1/2 (?=(?:litro|kilo|vaso|metro|minuto)\b)", re.I), lambda m: "medio "),
+    (re.compile(r"(?<![\w.,-])[-−](?=\d)"), lambda m: "menos "),
     (re.compile(r"[A-Za-z]:\\(?:[^\\\s\"«»]+\\)*([^\\\s\"«»,;]*)"), lambda m: m[1] or f"el disco {m[0][0].upper()}"),  # de una ruta, dónde termina
     (re.compile(r"\b(?:ctrl|alt|shift|win|esc|tab)(?:\s?\+\s?\w+)+", re.IGNORECASE),
      lambda m: " más ".join(_TECLAS.get(t.strip().lower(), re.sub(r"^f(?=\d)", "efe ", t.strip().lower())) for t in m[0].split("+"))),
@@ -168,7 +186,6 @@ _PASOS = [
     (re.compile(rf"(?<![\w.,])({_N})\s?(%|[°º]C|[°º](?!\w)|(?:GB/s|MB/s|km/h|kWh|Mbps|GHz|MHz|Hz|GB|MB|TB|KB|kW|Wh|W|km|cm|mm|kg|ml|fps|FPS|ms|seg|min|hs|px|[mgslhV])(?![\w/]))"), _con_unidad),
     (re.compile(r"\b(\d+)((?:\.\d+){2,})\b(?!\.?\d)"), lambda m: m[0] if re.fullmatch(r"\d{1,3}(?:\.\d{3})+", m[0]) else " punto ".join(en_palabras(int(x)) for x in m[0].split("."))),  # una versión
     (re.compile(rf"(?<![\w.,-])({_N})\s?[-–]\s?({_N})(?![\w-])"), lambda m: f"{_numero(m[1])} a {_numero(m[2])}"),
-    (re.compile(rf"(?<![\w.,])[-−](?={_N})"), lambda m: "menos "),
     (re.compile(rf"(?<=\d)\s?[x×*]\s?(?=\d)"), lambda m: " por "),
     (re.compile(rf"({_N})(\s+)([^\W\d_]{{3,}})"), lambda m: f"{_numero(m[1], _genero(m[3]))}{m[2]}{m[3]}"),
     (re.compile(_N), lambda m: f"{'' if m.start() == 0 or not m.string[m.start() - 1].isalpha() else ' '}{_numero(m[0])}{' ' if m.end() < len(m.string) and m.string[m.end()].isalpha() else ''}"),
@@ -181,6 +198,7 @@ def para_decir(texto):
     texto = re.sub(r"(?<!\w)@(?=\w)", "", texto.replace("ORION", "Orión"))  # un usuario se nombra sin decir «arroba»
     for patron, cambio in _PASOS:
         texto = patron.sub(cambio, texto)
+    texto = re.sub(r"\b(?:CPU|GPU|VRAM|USB|IA|SSD)\b", lambda m: _SIGLAS[m[0]], texto)
     return texto.strip()
 
 

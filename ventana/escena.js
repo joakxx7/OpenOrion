@@ -41,6 +41,9 @@ export class Escena {
   constructor(datos, orbe, voz) {
     Object.assign(this, {datos, orbe, voz});
     this.trabajos = new Map();   // los que están en marcha
+    this.envios = new Map();     // los archivos se asignan al pedido que los envió
+    this.ultimoEnvio = Date.now();
+    this.inicioCharla = 0;
     this.actual = null;          // el que se ve en el centro
     this.permisos = new Map();
     this.oyendo = this.entendiendo = false;
@@ -118,13 +121,23 @@ export class Escena {
 
   /** voz: si lo dijo hablando. oido: los segundos que llevó entenderlo. soloCallar: dijo «callate» mientras le hablaba. suelto: lo oyó sin que lo nombraran. */
   async pedir(texto, {voz = false, soloCallar = false, oido = 0, suelto = false, pasados = []} = {}) {
+    const envio = ++this.ultimoEnvio;
+    const previo = this.actual;
+    if (previo && !previo.listo) previo.sinVoz = true;
     this.voz.boca.callar();
     this.voz.conversa = voz;
     try {
       if (texto && !soloCallar) this.orbe.recibir();
-      if (pasados.length) this.pasados = pasados;  // los muestra el pedido, cuando empiece
-      const r = await api("pedir", {texto, voz, oido, suelto, ...(pasados.length && {adjuntos: pasados.map(x => x.id)})});
+      if (pasados.length) this.envios.set(envio, pasados);
+      const r = await api("pedir", {texto, voz, oido, suelto, envio, ...(pasados.length && {adjuntos: pasados.map(x => x.id)})});
+      if (!r.trabajo) this.envios.delete(envio);
+      if (envio < this.inicioCharla) return;
+      if (envio !== this.ultimoEnvio) {
+        if (r.respuesta) this.enLaCharla(r.respuesta, texto);
+        return;
+      }
       if (!r.respuesta) {
+        if (!r.trabajo && previo && !previo.otraCharla && !soloCallar) previo.sinVoz = false;
         if (!r.trabajo) this.voz.conversa = this.trabajos.size > 0 && voz;  // no era para él: deja de escuchar
         return;
       }
@@ -132,6 +145,9 @@ export class Escena {
       if (r.parar) this.decir(r.respuesta, texto);
       else this.contestar(r.respuesta, texto);
     } catch (e) {
+      this.envios.delete(envio);
+      if (envio < this.inicioCharla) return;
+      if (envio !== this.ultimoEnvio) return this.enLaCharla(e.message, texto, "error");
       this.contestar(e.message, texto, "error");
     }
     this.voz.conversa = this.trabajos.size > 0 && voz;
@@ -187,8 +203,10 @@ export class Escena {
       desde: performance.now(), etapa: "", tiempos: {}, orden: ["escuchar"]};
     t.vistas = el("div.imagenes");  // las mismas que en la charla, para el centro
     t.cambios = new Map();          // de cada archivo que cambió, qué
-    const pasados = e.origen === "charla" && this.pasados?.length ? this.pasados : [];
-    if (pasados.length) this.pasados = null;
+    const pasados = this.envios.get(e.envio) || [];
+    this.envios.delete(e.envio);
+    t.sinVoz = Boolean(e.envio && e.envio < this.ultimoEnvio);
+    t.otraCharla = Boolean(e.envio && e.envio < this.inicioCharla);
     t.pasados = pasados;
     t.anda = el("span", {role: "status"});
     t.lleva = el("small", {"aria-hidden": "true"});
@@ -199,8 +217,9 @@ export class Escena {
       e.origen === "rutina" ? ["rutinas", t.solo ? `Rutina, ${e.por}` : "Rutina"] : null;
     t.turno = el("article.turno", {}, de && el("p.origen", {}, icono(de[0]), de[1]), mio(this, t.pedido, pasados), Object.values(t.nodos));
     this.trabajos.set(t.id, t);
-    if (!t.fondo) this.charla.append(t.turno);  // una misión entra en la charla recién cuando termina
-    if (!t.fondo && !(t.solo && this.trabajos.has(this.actual?.id))) {  // lo que salió solo no tapa lo que estás mirando
+    if (!t.fondo && !t.otraCharla) this.charla.append(t.turno);  // una misión entra en la charla recién cuando termina
+    if (!t.fondo && !t.sinVoz && !(t.solo && this.trabajos.has(this.actual?.id))) {
+      if (!t.solo && this.actual && this.voz.boca.hablando) this.voz.boca.callar();
       this.actual = t;
       this.limpiar(t.pedido);
       this.pintarPasos(t);
@@ -223,7 +242,7 @@ export class Escena {
     if (t !== this.actual) return;
     $("dicho").classList.toggle("error", Boolean(t.fallo));
     if (codigo) this.pintarPasos(t);
-    else this.voz.boca.decir(texto, {muda: !this.enVozAlta(t)});
+    else this.voz.boca.decir(texto, {muda: t.sinVoz || !this.enVozAlta(t)});
   }
 
   escribirTexto(t) {
@@ -295,9 +314,10 @@ export class Escena {
     else if (t === this.actual && t.acciones.length && !t.simulado && e.estado === "falló") this.unMomento("falla", "No me salió", 2600);
     if (t.fondo && e.estado !== "cancelado") {
       if (e.estado !== "en pausa") this.charla.append(t.turno);
-      emitir({tipo: "mision_lista", id: t.id, pedido: t.pedido, estado: e.estado, motivo: t.motivo, respuesta: t.texto, simulado: t.simulado, callado: t.callado});
-    } else if (t !== this.actual && t.texto && e.estado !== "cancelado" && this.enVozAlta(t)) {
-      this.voz.boca.decir(`Sobre «${t.pedido}»: ${t.texto}`, {oculta: true});
+      emitir({tipo: "mision_lista", id: t.id, pedido: t.pedido, estado: e.estado, motivo: t.motivo, respuesta: t.texto, simulado: t.simulado, callado: t.callado,
+        ocupado: this.trabajos.has(this.actual?.id) || this.voz.boca.hablando});
+    } else if (t !== this.actual && t.texto && e.estado !== "cancelado" && !t.otraCharla) {
+      avisar("Terminó otro pedido. Puedes ver su respuesta en el chat.");
     }
     if (t === this.actual) {
       this.pintarPasos(t);
@@ -308,7 +328,7 @@ export class Escena {
 
   alCallar() {
     this.dicha = "";
-    if (![...this.trabajos.values()].some(t => !t.fondo)) this.voz.seguir();
+    if (!this.trabajos.has(this.actual?.id)) this.voz.seguir();
   }
 
   recordarMensaje(m) { deAntes(this, this.charla, m); }
@@ -322,7 +342,19 @@ export class Escena {
   }
 
   /** La conversación empieza de cero, sin tocar lo que se ve en el centro. */
-  vaciarCharla() { this.charla.replaceChildren(); }
+  vaciarCharla() {
+    this.envios.clear();
+    this.inicioCharla = ++this.ultimoEnvio;
+    for (const t of this.trabajos.values()) {
+      if (!t.fondo) t.otraCharla = t.sinVoz = true;
+    }
+    if (this.actual?.otraCharla) {
+      this.actual = null;
+      this.voz.boca.callar();
+      this.limpiar();
+    }
+    this.charla.replaceChildren();
+  }
 
   // ---------- Lo que se ve ----------
 
@@ -434,11 +466,15 @@ export class Escena {
 
   /** Qué está pasando, de lo más urgente a lo menos. */
   modo() {
-    const todos = [...this.trabajos.values()], vivos = todos.filter(t => !t.fondo), {voz} = this;
+    const todos = [...this.trabajos.values()], vivos = todos.filter(t => !t.fondo && !t.otraCharla), {voz} = this;
     const en = (cuales, donde = vivos) => { const t = donde.find(x => cuales.includes(x.estado)); return t && [andando(t)[0], (t.simulado ? "Simulando: " : "") + (t.detalle || andando(t)[1])]; };
     if (this.datos.parada) return ["detenido", "Detenido"];
     if (this.permisos.size) return [...this.permisos.values()].every(x => x.pregunta) ? ["pregunta", "Necesito que me contestes"] : ["permiso", "Necesito tu permiso"];
     if (this.ejercicio) return ["respira", this.ejercicio];
+    if (vivos.includes(this.actual)) {
+      if (voz.boca.hablando) return ["habla", "Hablando"];
+      return [andando(this.actual)[0], this.actual.detalle || andando(this.actual)[1]];
+    }
     const ocupado = en(["ejecutando"]) || en(["investigando"]);
     if (ocupado) return ocupado;
     if (voz.boca.hablando) return ["habla", "Hablando"];
@@ -524,6 +560,7 @@ export class Escena {
     tarjeta.focus({preventScroll: true});
     $("permisos").scrollTop += tarjeta.getBoundingClientRect().top - $("permisos").getBoundingClientRect().top - 8;  // si no entra entera, que se vea qué pide y no solo los botones
     emitir({tipo: "urgente"});
+    if (t?.otraCharla || (t !== this.actual && this.trabajos.has(this.actual?.id))) return;
     if (!t || !(this.enVozAlta(t) || t.fondo && !this.muda)) return this.voz.campana(520, 520);
     this.voz.boca.decir(pregunta ? `Necesito que me contestes. ${frase(p.accion)}` : `Necesito tu permiso para ${minuscula(p.accion)}.`, {oculta: true});
     if (t.voz) this.voz.frase(20, false, true);  // se puede contestar «sí» o «no»

@@ -297,7 +297,7 @@ class Cuaderno:
         filas, charla = [], None
         leidas = {f["respuesta"].strip() for f in self._m.filas("SELECT respuesta, datos FROM trabajos WHERE terminado >= ? AND terminado < ? AND respuesta != ''", dia, dia + "~")
                   if _DE_LA_RED.match(str(_json(f["datos"], {}).get("ajeno")))} if "trabajos" in self._hay else ()
-        for m in self._m.filas("SELECT * FROM mensajes WHERE momento >= ? AND momento < ? ORDER BY id", dia, dia + "~"):
+        for m in self._m.filas("SELECT * FROM mensajes WHERE momento >= ? AND momento < ? ORDER BY coalesce(responde_a, id), id", dia, dia + "~"):
             if m["charla"] != charla:
                 charla = m["charla"]
                 filas += ["", f"## Charla de las {m['momento'][11:16]}"]

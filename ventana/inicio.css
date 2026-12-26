@@ -17,14 +17,14 @@ body[data-modo=reposo] #centro:has(#dicho:empty):has(#pedido:empty) #estado:empt
   body:not(.en-chat):has(#panel[hidden]) #escena:has(#mesa:not([hidden])) {
     grid-template-columns:minmax(0,1fr) clamp(380px,35vw,540px); grid-template-rows:auto minmax(0,1fr) auto auto; column-gap:26px;
   }
-  #escena:has(#mesa:not([hidden])) #cabeza { grid-column:1/-1; }
-  #escena:has(#mesa:not([hidden])) :is(#centro,#entrada,#adjuntos) { grid-column:1; min-width:0; }
-  #escena:has(#mesa:not([hidden])) #centro > :is(#dicho,#permisos,#pasos,#sugerencias,#pedido) { max-width:min(100%,660px); }
-  #escena:has(#mesa:not([hidden])) #entrada { border-radius:18px; }
-  #escena:has(#mesa:not([hidden])) #enviar { border-radius:12px; }
+  body:not(.en-chat):has(#panel[hidden]) #escena:has(#mesa:not([hidden])) #cabeza { grid-column:1/-1; }
+  body:not(.en-chat):has(#panel[hidden]) #escena:has(#mesa:not([hidden])) :is(#centro,#entrada,#adjuntos) { grid-column:1; min-width:0; }
+  body:not(.en-chat):has(#panel[hidden]) #escena:has(#mesa:not([hidden])) #centro > :is(#dicho,#permisos,#pasos,#sugerencias,#pedido) { max-width:min(100%,660px); }
+  body:not(.en-chat):has(#panel[hidden]) #escena:has(#mesa:not([hidden])) #entrada { border-radius:18px; }
+  body:not(.en-chat):has(#panel[hidden]) #escena:has(#mesa:not([hidden])) #enviar { border-radius:12px; }
 }
 @media (min-width:1051px) and (max-width:1270px) {
-  #escena:has(#mesa:not([hidden])) #siempre { width:42px; padding:0; font-size:0; gap:0; }
+  body:not(.en-chat):has(#panel[hidden]) #escena:has(#mesa:not([hidden])) #siempre { width:42px; padding:0; font-size:0; gap:0; }
 }
 @media (max-width:1050px) {
   #mesa { grid-area:auto; position:absolute; inset:76px 14px 14px auto; width:min(470px,calc(100% - 28px)); z-index:4; box-shadow:0 12px 70px #000b; }

@@ -246,6 +246,7 @@ class Trabajos:
         self._activos = {}
         self._cerrando = False
         self.atender = None
+        self.preparar_charla = lambda t: None
         self.al_cerrar = lambda trabajo: None    # lo pone el aprendizaje
         self.leer_plan = lambda datos: None      # lo pone la planificación: de JSON a Plan
         self.hay_que_esperar = lambda: False     # lo pone el modo gaming: la cola se detiene
@@ -282,6 +283,7 @@ class Trabajos:
     def lanzar(self, pedido, origen="charla", al_terminar=None, plan=None, simulado=False, permisos=(), ajeno="", **datos):
         """Empieza ya, u Ocupado. permisos: categorías que el usuario dejó dadas para esto. ajeno: si algo no lo escribió él."""
         self._puede()
+        envio = datos.pop("envio", None)  # solo enlaza este pedido con los adjuntos de la ventana
         datos |= {c: v for c, v in (("ajeno", ajeno), ("permisos", ",".join(permisos))) if v}
         with self._candado:
             if len(self._ocupados()) >= self._ajustes["limites.trabajos"]:
@@ -289,8 +291,13 @@ class Trabajos:
             reservado = not self._memoria.guarda()
             id = self._anotar(PRIVADO, origen, "en curso", None, {}, simulado=simulado) if reservado else \
                 self._anotar(pedido, origen, "en curso", plan, datos, simulado=simulado)
-            t = self._activos[id] = self._armar(id, pedido, origen, plan, datos)
+            t = self._armar(id, pedido, origen, plan, datos)
             t.simulado, t.reservado = simulado, reservado
+            if envio is not None:
+                t.datos["envio"] = envio
+            if origen == "charla":
+                self.preparar_charla(t)
+            self._activos[id] = t
         self._empezar(t, al_terminar)
         return t
 
@@ -364,6 +371,7 @@ class Trabajos:
         self.al_empezar()
         t.emitir("trabajo", pedido=t.pedido, origen=t.origen, simulado=t.simulado, solo=t.solo,
                  **{k: v for k, v in t.datos.items() if isinstance(v, (str, int, bool))})
+        t.datos.pop("envio", None)
         threading.Thread(target=self._correr, args=(t, al_terminar), daemon=True, name=f"trabajo-{t.id}").start()
 
     def _correr(self, t, al_terminar):

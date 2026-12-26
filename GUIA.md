@@ -42,6 +42,16 @@ La bola del centro te muestra en qué anda: se agita cuando te oye, gira cuando 
 
 Para interrumpirlo, háblale encima o di «basta». **Para frenar todo lo que esté haciendo: Ctrl + Mayús + F12**, o el botón «Detener todo».
 
+### Dos pedidos a la vez
+
+Pídele «Resume las notas del taller». Mientras prepara el resumen, pregúntale «¿Cuánto espacio queda en C?». Puedes leer el dato del disco enseguida y volver al resumen cuando termine. Cada respuesta aparece debajo de su pregunta, con los archivos que enviaste en ese pedido.
+
+![Dos preguntas en el chat, cada una con su respuesta](docs/turnos.png)
+
+Si ORION estaba hablando, deja de leer el primer pedido. Con la voz activada, lee la respuesta más reciente. La anterior queda en el chat. Para cancelar solo un pedido, pulsa **Detener** junto a ese pedido.
+
+Cuando hay varias solicitudes de permiso, elige en pantalla cuál quieres autorizar. Así un «sí» queda asociado a la acción correcta.
+
 ## Qué pedirle
 
 | | |

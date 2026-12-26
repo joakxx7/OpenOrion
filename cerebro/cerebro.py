@@ -7,6 +7,7 @@ import contextlib
 import re
 import threading
 import time
+from bisect import bisect_left
 
 from cerebro import decision, nubes, oficio, ordenes, razonamiento
 from cerebro.motores import ErrorMotor, Llamada, Mensaje, SinClave
@@ -55,7 +56,7 @@ class Cerebro:
 
     def charla_nueva(self):
         with self._candado:
-            self._turnos = []   # cada uno es la lista de mensajes de un pedido
+            self._reiniciar_turnos([])
             self._fijas = {}    # herramientas de cada motor de internet: no cambian durante la charla
             self._memoria.charla_nueva()
 
@@ -68,7 +69,8 @@ class Cerebro:
             elif turnos:
                 turnos[-1].append(Mensaje("orion", m["texto"]))
         with self._candado:
-            self._turnos, self._fijas = [t for t in turnos if len(t) > 1], {}
+            self._reiniciar_turnos([t for t in turnos if len(t) > 1])
+            self._fijas = {}
             self._memoria.seguir_charla(id)
 
     def borrar_charlas(self, todas=False):
@@ -139,11 +141,35 @@ class Cerebro:
 
     # ---------- Atender un pedido ----------
 
+    def _reiniciar_turnos(self, turnos):
+        self._sesion = object()
+        self._turnos = turnos
+        self._orden = list(range(len(turnos)))
+        self._siguiente = len(turnos)
+
+    def preparar_charla(self, t):
+        """Antes de arrancar el hilo, reserva su turno y toma solo las respuestas ya completas."""
+        with self._candado:
+            t.sesion_charla = self._sesion
+            t.orden_charla = self._siguiente
+            self._siguiente += 1
+            t.anteriores = tuple(self._turnos)
+            t.pregunta_id = None
+            if t.origen == "charla" and t.reservado != self._memoria.guarda():
+                t.pregunta_id = self._memoria.anotar_mensaje("usuario", t.pedido)
+
     def atender(self, t):
         """Lo llama Trabajos, en el hilo de ese trabajo. Devuelve lo que le dijo al usuario."""
+        if not hasattr(t, "sesion_charla"):
+            self.preparar_charla(t)
+        try:
+            return self._atender(t)
+        finally:
+            del t.anteriores, t.pregunta_id, t.sesion_charla, t.orden_charla
+
+    def _atender(self, t):
         if t.origen == "charla":
             self._aprendizaje.interrumpir()
-            self._anotar(t, "usuario", t.pedido)
         # En modo privado piensa siempre el modelo de esta PC, salvo que pida otro con todas las letras.
         pedido_motor = decision.motor_pedido(t.pedido)
         if pedido_motor and pedido_motor not in self._motores.nombres():
@@ -157,7 +183,7 @@ class Cerebro:
                     t.pedido, programas.buscar_app, programas.abierto) or self._programas(t) or decision.por_sonido(t.pedido, programas.nombres) or self._saludo(t) or self._no_se_entiende(t)
                 if not t.plan and not directa and not t.datos.get("adjuntos"):
                     self._ya_sabe(t)
-            t.datos["dudoso"] = t.origen == "charla" and not (directa or t.plan or t.datos.get("adjuntos") or self._pregunte()) and decision.es_vago(t.pedido)
+            t.datos["dudoso"] = t.origen == "charla" and not (directa or t.plan or t.datos.get("adjuntos") or self._pregunte(t)) and decision.es_vago(t.pedido)
             if directa:
                 self._al_instante(t, directa if isinstance(directa, list) else [directa], dicho, turno)
             else:
@@ -186,10 +212,9 @@ class Cerebro:
         self._guardar(t, turno, dicho.texto)
         return dicho.texto
 
-    def _pregunte(self):
+    def _pregunte(self, t):
         """Si lo último que le dijo fue una pregunta: «Duki» solo, ahí, es la respuesta."""
-        with self._candado:
-            return bool(self._turnos) and "?" in self._turnos[-1][-1].texto[-160:]
+        return bool(t.anteriores) and "?" in t.anteriores[-1][-1].texto[-160:]
 
     def _programas(self, t):
         """Abrir, cerrar o acomodar programas, dicho de cualquier forma: el modelo tarda más, y a veces se enreda."""
@@ -198,12 +223,12 @@ class Cerebro:
         if decision.abrir_y_reproducir(t.pedido):
             return [("abrir_programa", {"nombre": "Spotify"}), ("controlar_spotify", {"accion": "reproducir"})]
         ultimo, dije, web = "", "", None
-        with self._candado:
-            dije = self._turnos[-1][-1].texto if self._turnos else ""
-            for x in (x for turno in reversed(self._turnos[-2:]) for m in reversed(turno) for x in reversed(m.llamadas)):
+        if t.anteriores:
+            dije = t.anteriores[-1][-1].texto
+            for x in (x for turno in reversed(t.anteriores[-2:]) for m in reversed(turno) for x in reversed(m.llamadas)):
                 ultimo = str(x.argumentos.get({"abrir_programa": "nombre", "acomodar_ventana": "ventana"}.get(x.nombre, ""), ""))
                 break
-            for x in (x for turno in reversed(self._turnos[-4:]) for m in reversed(turno) for x in reversed(m.llamadas)):
+            for x in (x for turno in reversed(t.anteriores[-4:]) for m in reversed(turno) for x in reversed(m.llamadas)):
                 if x.nombre in ("abrir_web", "reproducir"):
                     web = ordenes.que_busco(x.argumentos)
                     break
@@ -216,7 +241,7 @@ class Cerebro:
 
     def _no_se_entiende(self, t):
         """Una palabra suelta o una frase cortada: se lo pregunta, en vez de inventar qué quiso decir. Si es el nombre de un programa, ofrece abrirlo."""
-        if t.origen != "charla" or self._pregunte():
+        if t.origen != "charla" or self._pregunte(t):
             return None
         falta = decision.le_falta(t.pedido)
         if falta.startswith("Entendí «"):
@@ -234,8 +259,7 @@ class Cerebro:
         if t.origen == "charla" and decision.pide_codigo(t.pedido) and not oficio.pide_armar(t.pedido):
             filas.append(razonamiento.CON_CODIGO)
         if decision.insiste(t.pedido):
-            with self._candado:
-                antes = next((turno[0].texto for turno in reversed(self._turnos) if not decision.insiste(turno[0].texto)), "")
+            antes = next((turno[0].texto for turno in reversed(t.anteriores) if not decision.insiste(turno[0].texto)), "")
             if antes:
                 filas.append(f"Insiste con lo que pidió antes: «{antes[:400]}». Hazlo ahora con las herramientas, por otro camino si el de antes falló")
         if t.datos.get("dudoso"):
@@ -246,13 +270,12 @@ class Cerebro:
     def _guardar(self, t, turno, respuesta):
         turno[0].texto = tapar(turno[0].texto)  # también en el historial que verá el modelo en el próximo pedido
         with self._candado:
-            if t.reservado != self._memoria.guarda():  # si entró o salió del modo privado mientras tanto, ya es otra charla
-                self._turnos.append(turno)
-        self._anotar(t, "orion", respuesta)
-
-    def _anotar(self, t, rol, texto):
-        if not (t.reservado and self._memoria.guarda()):
-            self._memoria.anotar_mensaje(rol, texto)
+            if t.sesion_charla is not self._sesion or t.reservado == self._memoria.guarda():
+                return
+            i = bisect_left(self._orden, t.orden_charla)
+            self._orden.insert(i, t.orden_charla)
+            self._turnos.insert(i, turno)
+            self._memoria.anotar_mensaje("orion", respuesta, t.pregunta_id)
 
     def _ya_sabe(self, t):
         """Si el usuario autorizó una habilidad para este mismo pedido, se hace directo con sus pasos."""
@@ -321,9 +344,9 @@ class Cerebro:
             if not hecha:
                 with t.midiendo("comprender"):
                     turno[0].contexto = self._percepcion.describir(t, motor.local) + self._habilidades.en_contexto(t) + (self.skills.en_contexto(t.pedido) if self.skills and not reducido else "") + self._segun_el_pedido(t)
-                    grupos = capacidades.grupos_de(t.pedido, self._usadas()) + ["programacion"] * (self._percepcion.nombra_un_proyecto(t.pedido) or oficio.pide_armar(t.pedido)) + ["ias"] * self._percepcion.nombra_una_ia(t.pedido) + self._percepcion.de_lo_que_paso(t)
+                    grupos = capacidades.grupos_de(t.pedido, self._usadas(t)) + ["programacion"] * (self._percepcion.nombra_un_proyecto(t.pedido) or oficio.pide_armar(t.pedido)) + ["ias"] * self._percepcion.nombra_una_ia(t.pedido) + self._percepcion.de_lo_que_paso(t)
                     herramientas = self._herramientas(motor, reducido, grupos)
-                    c = Charla(t, motor, self._sistema(motor), herramientas, [*self._historial(motor), turno[0]], fijas=capacidades.fijas(herramientas),
+                    c = Charla(t, motor, self._sistema(motor), herramientas, [*self._historial(motor, t.anteriores), turno[0]], fijas=capacidades.fijas(herramientas),
                                pensar=self._conviene_pensar(t.pedido) and not reducido)
                     if motor.local and not reducido and self._ajustes["modelos.pesado"] and (t.origen == "mision" or "programacion" in grupos and decision.ordena(t.pedido)):
                         c.rol = "pesado"  # programar y los encargos: ahí un modelo chico se equivoca de más
@@ -331,7 +354,7 @@ class Cerebro:
                         aca = self._motores.local
                         c.relevo = lambda: (aca, self._sistema(aca), self._herramientas(aca, aca.reducido, grupos))
                     if motor.local:
-                        dicho.dichas, dicho.arranques = self._dichas(t.pedido)
+                        dicho.dichas, dicho.arranques = self._dichas(t.pedido, t.anteriores)
                 hecha.extend((c, len(c.mensajes)))
             return hecha[0]
 
@@ -372,24 +395,23 @@ class Cerebro:
         with self._candado:
             return self._fijas.setdefault(motor.nombre, [h for h in base.disponibles(False) if not h.interna])
 
-    def _usadas(self):
+    def _usadas(self, t):
         """Con qué se viene trabajando en esta charla: «ahora borralo» no dice de qué habla."""
-        with self._candado:
-            return {x.nombre for turno in self._turnos[-5:] for m in turno for x in m.llamadas}
+        return {x.nombre for turno in t.anteriores[-5:] for m in turno for x in m.llamadas}
 
-    def _dichas(self, pedido):
+    def _dichas(self, pedido, turnos):
         """(las oraciones que dijo hace poco para contestar otra cosa, y cómo las empezó): el modelo local a veces se queda repitiéndolas."""
         if _QUE_REPITA.search(normal(pedido)):
             return frozenset(), frozenset()
-        with self._candado:
-            otras = [turno[-1].texto for turno in self._turnos[-6:] if parecido(turno[0].texto, pedido) < 0.5]
+        otras = [turno[-1].texto for turno in turnos[-6:] if parecido(turno[0].texto, pedido) < 0.5]
         empezo = [comienzo(x) for x in otras[-4:] if x.count(" ") >= 3]
         return (frozenset(f for x in otras for f in frases(x) if f.count(" ") >= 4),
                 frozenset(x for x in empezo if empezo.count(x) > 1 or x in ("vos", "usted")))
 
-    def _historial(self, motor):
-        with self._candado:
-            turnos = list(self._turnos)
+    def _historial(self, motor, turnos=None):
+        if turnos is None:
+            with self._candado:
+                turnos = tuple(self._turnos)
         if not motor.local:
             return [m for turno in turnos for m in turno]  # tal cual ocurrió: Claude lo comprueba
         # El modelo local tiene poco lugar: van los últimos pedidos, sin las guías internas ni las respuestas repetidas, que lo invitan a repetirlas.

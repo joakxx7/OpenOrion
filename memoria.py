@@ -205,6 +205,8 @@ class Memoria:
             self._base.execute("PRAGMA synchronous=NORMAL")
             self._base.execute("PRAGMA secure_delete=ON")  # lo que se borra, se borra: si no, queda en el archivo hasta que se pise
             self._base.executescript(_ESQUEMA)
+            self.columna("mensajes", "responde_a", "INTEGER")
+            self._base.execute("CREATE INDEX IF NOT EXISTS mensajes_por_turno ON mensajes(charla, coalesce(responde_a, id), id)")
             self.columna("recuerdos", "proyecto", "INTEGER")  # de cuál es; vacío: del usuario en general
             self.columna("agenda", "lista", "TEXT")    # de qué proyecto es una tarea, si es de alguno
             self.columna("agenda", "depende", "TEXT")  # las que hay que terminar antes
@@ -359,12 +361,26 @@ class Memoria:
 
     # ---------- Charlas ----------
 
-    def anotar_mensaje(self, rol, texto):
-        if not self.guarda():
-            self._de_paso.append({"rol": rol, "texto": tapar(texto), "momento": ahora()})
-            return
-        self.ejecutar("INSERT INTO mensajes(charla, momento, rol, texto) VALUES (?, ?, ?, ?)",
-                      self.charla, ahora(), rol, tapar(texto))
+    def anotar_mensaje(self, rol, texto, responde_a=None):
+        """Devuelve la referencia del mensaje para mantener juntas pregunta y respuesta."""
+        with self._candado:
+            if not self.guarda():
+                mensaje = {"rol": rol, "texto": tapar(texto), "momento": ahora()}
+                if responde_a is None:
+                    self._de_paso.append(mensaje)
+                else:
+                    for i, anterior in enumerate(self._de_paso):
+                        if anterior is responde_a:
+                            filas = list(self._de_paso)
+                            filas.insert(i + 1, mensaje)
+                            self._de_paso.clear()
+                            self._de_paso.extend(filas)
+                            break
+                return mensaje
+            if isinstance(responde_a, dict):
+                return None  # venía de una charla privada
+            return self.ejecutar("INSERT INTO mensajes(charla, momento, rol, texto, responde_a) VALUES (?, ?, ?, ?, ?)",
+                                 self.charla, ahora(), rol, tapar(texto), responde_a).lastrowid
 
     def dicho_por_el_usuario(self, limite=8):
         """Lo último que dijo en esta charla."""
@@ -372,8 +388,12 @@ class Memoria:
 
     def esta_charla(self, limite=60):
         """Los últimos mensajes de la charla en curso, para volver a mostrarlos."""
-        guardados = self.filas("SELECT rol, texto, momento FROM mensajes WHERE charla = ? ORDER BY id DESC LIMIT ?", self.charla, limite)
-        return [*guardados[::-1], *self._de_paso][-limite:]
+        with self._candado:
+            return [*self._ultimos(self.charla, limite), *self._de_paso][-limite:]
+
+    def _ultimos(self, charla, limite):
+        return self.filas("SELECT rol, texto, momento FROM mensajes WHERE charla = ? "
+                          "ORDER BY coalesce(responde_a, id) DESC, id DESC LIMIT ?", charla, limite)[::-1]
 
     def charlas(self, texto="", limite=60):
         """Las conversaciones guardadas, de la última a la primera. Con un texto, solo las que hablan de eso."""
@@ -384,7 +404,7 @@ class Memoria:
             f"ORDER BY rol = 'usuario' DESC, id LIMIT 1) primero FROM mensajes m {donde} GROUP BY charla ORDER BY charla DESC LIMIT ?", limite)
 
     def una_charla(self, id):
-        return self.filas("SELECT rol, texto, momento FROM mensajes WHERE charla = ? ORDER BY id DESC LIMIT 500", id)[::-1]
+        return self._ultimos(id, 500)
 
     def borrar_charla(self, id):
         self.ejecutar("DELETE FROM mensajes WHERE charla = ?", id)
