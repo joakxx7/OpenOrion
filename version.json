@@ -1,6 +1,6 @@
 {
-  "version": "3.6.2",
-  "url": "https://github.com/joakxx7/OpenOrion/releases/download/v3.6.2/ORION-Setup-3.6.2.exe",
-  "sha256": "1e2ee459319e158f09a81d5b77e4533c3f1d6d620a3b19305484c8af0f14121c",
-  "notas": "- **Historial más rápido.** ORION encuentra los mensajes de cada conversación sin recorrer todo el historial. También hace menos cálculos al consultar tus ajustes y reconocer hábitos.\n- **Menos consultas de consumo.** Si empiezan o terminan varios pedidos juntos, la ventana consulta una sola vez el uso de la PC. Espera a que termine la lectura anterior y deja de consultar cuando está oculta.\n- **Ajustes y arranque.** Si falta el perfil de voz elegido o un límite de trabajo está dañado, ORION usa el valor de fábrica para ese ajuste. Si falla el guardado, conserva el valor anterior. Una fecha dañada en el historial ya no interrumpe las sugerencias de hábitos."
+  "version": "3.6.3",
+  "url": "https://github.com/joakxx7/OpenOrion/releases/download/v3.6.3/ORION-Setup-3.6.3.exe",
+  "sha256": "a3c696e0f016842fac5a91d58707e34be3dbfdbe78b9ad0552ff8631952e06fa",
+  "notas": "- **Preguntas rápidas sobre tu PC.** Prueba «¿Qué programas usan más RAM?», «¿Qué consume más CPU?», «¿Cuánta VRAM me queda?», «¿Cuánto espacio tengo en C?» o «¿Cuánto lleva la PC encendida?». ORION consulta Windows sin cargar el modelo de IA ni cerrar programas.\n- **Menos trabajo en segundo plano.** ORION busca los avisos pendientes sin recorrer los ya terminados, revisa menos datos para detectar hábitos y registra juntos los recuerdos usados en cada pedido.\n- **Recordatorios más fiables.** Si una entrada de la agenda tiene la fecha dañada, ORION avisa y sigue con las demás. No ejecuta a destiempo el pedido afectado."
 }
