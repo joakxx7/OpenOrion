@@ -1,6 +1,6 @@
 {
-  "version": "3.6.0",
-  "url": "https://github.com/joakxx7/OpenOrion/releases/download/v3.6.0/ORION-Setup-3.6.0.exe",
-  "sha256": "8ac7ddcbd9b0430bde0f8afe66b7664be811e191ce3b6f4a38c399991317d1c4",
-  "notas": "- **Nuevo inicio.** Junto al orbe puedes ver tus espacios, revisar cambios, elegir atajos y retomar un proyecto. Puedes ocultar el panel y limitar la animación en reposo con «Ahorrar energía».\n- **Tu escritorio a un clic.** Guarda el monitor y la posición de cada programa. Con las ventanas abiertas, pulsa «Preparar espacio» o usa tu frase por voz o por escrito. Si hay dos ventanas del mismo programa, ORION te avisa.\n- **Tú eliges qué mover.** En Cambios puedes revisar Descargas, marcar archivos y ver a qué carpeta irá cada uno. Puedes revisar los movimientos y deshacerlos.\n- **Retoma tu proyecto.** Deja una nota para el próximo pedido sobre el proyecto activo. En el editor del chat, «Comparar» te muestra las líneas que agregaste y quitaste antes de guardar."
+  "version": "3.6.1",
+  "url": "https://github.com/joakxx7/OpenOrion/releases/download/v3.6.1/ORION-Setup-3.6.1.exe",
+  "sha256": "f97e7e043f5200e99a05abc3c6ecf65a6a0fbf94921cc893966ff0e7ff5c36a8",
+  "notas": "- **GitHub desde el chat.** Prueba «busca repositorios de dibujo en GitHub». Puedes consultar la última versión estable y elegir un instalador de Windows con huella SHA-256. ORION comprueba la descarga y pide permiso aparte para abrir el instalador.\n- **Spotify para Windows.** Dile «abre Spotify y pon música», «pausa Spotify» o «siguiente canción en Spotify». Controla la sesión de la aplicación. Si buscas un título, abre los resultados para que elijas qué escuchar.\n- **Voces en tu PC.** En Ajustes → Cómo te hablo puedes elegir Relator deportivo, Calma o Narrador, mezclar dos voces o importar un perfil compatible de Supertonic 3 que tengas permiso de usar."
 }
