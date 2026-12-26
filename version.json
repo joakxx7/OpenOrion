@@ -1,6 +1,6 @@
 {
-  "version": "3.6.3",
-  "url": "https://github.com/joakxx7/OpenOrion/releases/download/v3.6.3/ORION-Setup-3.6.3.exe",
-  "sha256": "a3c696e0f016842fac5a91d58707e34be3dbfdbe78b9ad0552ff8631952e06fa",
-  "notas": "- **Preguntas rápidas sobre tu PC.** Prueba «¿Qué programas usan más RAM?», «¿Qué consume más CPU?», «¿Cuánta VRAM me queda?», «¿Cuánto espacio tengo en C?» o «¿Cuánto lleva la PC encendida?». ORION consulta Windows sin cargar el modelo de IA ni cerrar programas.\n- **Menos trabajo en segundo plano.** ORION busca los avisos pendientes sin recorrer los ya terminados, revisa menos datos para detectar hábitos y registra juntos los recuerdos usados en cada pedido.\n- **Recordatorios más fiables.** Si una entrada de la agenda tiene la fecha dañada, ORION avisa y sigue con las demás. No ejecuta a destiempo el pedido afectado."
+  "version": "3.6.4",
+  "url": "https://github.com/joakxx7/OpenOrion/releases/download/v3.6.4/ORION-Setup-3.6.4.exe",
+  "sha256": "6812eca3b7080d149ea5787c5075a096c9542fe6cc1e3ca48d149b5e3b1f5197",
+  "notas": "- **Dos pedidos a la vez.** Puedes hacer otra pregunta mientras ORION sigue trabajando. Cada respuesta queda junto a su pedido aunque terminen al revés. La voz da prioridad al más reciente y la respuesta anterior queda en el chat.\n- **Voz más clara.** La voz local lee mejor los decimales, las temperaturas bajo cero, las fechas y las siglas. Las respuestas largas se dividen en frases más cortas y los enlaces con título se leen por su nombre.\n- **Menos confusiones en el chat.** Cada pedido conserva sus adjuntos. Si hay varias confirmaciones pendientes, ORION te pide que elijas en pantalla. También se corrigió la superposición del título y el buscador en ventanas anchas."
 }
