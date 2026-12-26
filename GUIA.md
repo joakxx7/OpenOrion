@@ -243,6 +243,21 @@ Tus datos están en la carpeta `.orion` de tu usuario, sin cifrar: quien use tu 
 
 ## Consumo
 
+Puedes hacer estas preguntas en el chat sin cargar el modelo de IA. ORION solo consulta información y deja abiertos tus programas.
+
+| Pregunta | Respuesta |
+|---|---|
+| ¿Qué programas usan más RAM? | Hasta cinco programas ordenados por memoria usada, en MB. |
+| ¿Qué consume más CPU? | Los programas con más actividad durante una medición breve. El orden puede cambiar entre consultas. |
+| ¿Cuánta RAM me queda? | Memoria en uso, total y disponible aproximada. |
+| ¿Cuánta VRAM me queda? | Memoria de video usada y disponible si la placa da ese dato. |
+| ¿Cuánto espacio tengo en C? | Espacio libre en esa unidad local. Con «espacio libre» consulta todos los discos locales fijos. |
+| ¿Cuánto lleva la PC encendida? | Tiempo desde el último inicio de Windows. Incluye el tiempo en suspensión. |
+
+Ejemplos del chat con datos simulados.
+
+![Ejemplos de consultas sobre la PC](docs/consultas-pc.png)
+
 La barra superior agrupa los avisos que llegan juntos y espera a que termine cada lectura antes de pedir otra. Si minimizas la ventana, deja de pedir lecturas hasta que vuelvas a abrirla.
 
 Medido en una RTX 3060 de 12 GB:

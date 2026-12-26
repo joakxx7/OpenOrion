@@ -2,6 +2,12 @@
 
 Lo que cambió en cada versión. Esta lista también la muestran el instalador y el aviso de actualización.
 
+## 3.6.3
+
+- **Preguntas rápidas sobre tu PC.** Prueba «¿Qué programas usan más RAM?», «¿Qué consume más CPU?», «¿Cuánta VRAM me queda?», «¿Cuánto espacio tengo en C?» o «¿Cuánto lleva la PC encendida?». ORION consulta Windows sin cargar el modelo de IA ni cerrar programas.
+- **Menos trabajo en segundo plano.** ORION busca los avisos pendientes sin recorrer los ya terminados, revisa menos datos para detectar hábitos y registra juntos los recuerdos usados en cada pedido.
+- **Recordatorios más fiables.** Si una entrada de la agenda tiene la fecha dañada, ORION avisa y sigue con las demás. No ejecuta a destiempo el pedido afectado.
+
 ## 3.6.2
 
 - **Historial más rápido.** ORION encuentra los mensajes de cada conversación sin recorrer todo el historial. También hace menos cálculos al consultar tus ajustes y reconocer hábitos.

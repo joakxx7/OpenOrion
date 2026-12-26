@@ -304,7 +304,7 @@ def arranque():
     hallados = [Hallazgo(ATENCION if len(activos) > 8 else BIEN, f"Se abren {len(activos)} programas con Windows: {', '.join(dict.fromkeys(activos))}"
                          if activos else "No se abre ningún programa con Windows",
                          "Los que no uses todos los días conviene que no se abran solos: dime cuáles y los saco del inicio" if len(activos) > 4 else "")]
-    dias = ventanas.kernel32.GetTickCount64() / 86_400_000
+    dias = equipo.segundos_desde_inicio() / 86400
     if dias > 7:
         hallados.append(Hallazgo(ATENCION, f"La PC lleva {dias:.0f} días sin reiniciarse", "Reiniciar limpia la memoria y termina las actualizaciones"))
     if any(_existe(rf"SOFTWARE\Microsoft\Windows\CurrentVersion\{x}") for x in (

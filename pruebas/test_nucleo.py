@@ -251,6 +251,17 @@ class MemoriaPersistente(unittest.TestCase):
         self.m.anotar_mensaje("usuario", "mi contraseña es Pepito123")
         self.assertNotIn("Pepito123", json.dumps(self.m.filas("SELECT * FROM mensajes")))
 
+    def test_uso_de_recuerdos_por_proyecto(self):
+        m = self.m
+        general = m.recordar("Prefiere los mapas", "preferencia")
+        local = m.recordar("Prefiere los mapas", "preferencia", proyecto=2)
+        otro = m.recordar("Prefiere los mapas", "preferencia", proyecto=3)
+        self.assertEqual(m.recordar("PREFIERE los mapas", proyecto=2), local)
+        self.assertEqual({r["id"] for r in m.para_este_pedido("mapas", proyecto=2)}, {general, local})
+        m.guarda = lambda: False
+        m.para_este_pedido("mapas", proyecto=3)
+        self.assertEqual({r["id"]: r["veces"] for r in m.recuerdos()}, {general: 1, local: 1, otro: 0})
+
     def test_repetido_confirma_la_suposicion(self):
         self.m.recordar("Le gusta el mate", "preferencia", confirmado=False)
         self.m.recordar("le gusta el MATE", "preferencia", confirmado=True)

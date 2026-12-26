@@ -37,6 +37,59 @@ _NECESITA = {
     "arreglar_y_probar": "editar_codigo ejecutar_comando", "comando_peligroso": "ejecutar_comando"}
 
 
+class ConsultasDeEquipo(unittest.TestCase):
+    def test_variantes(self):
+        for dato, textos in {
+            "inicio": ["¿Cuánto lleva mi PC encendida?", "¿Hace cuánto se inició Windows?", "¿Cuánto tiempo lleva encendida la compu?",
+                       "Tiempo de actividad de Windows", "¿Cuánto lleva el equipo sin reiniciarse?"],
+            "ram": ["¿Cuánta RAM me queda?", "RAM disponible", "¿Cuánta memoria RAM estoy usando?", "Decime cuánta RAM libre tengo"],
+            "vram": ["¿Cuánta memoria de video tengo?", "VRAM libre"],
+            "espacio": ["Espacio libre", "¿Cuánto espacio queda en el disco?", "¿Cuánto espacio libre tengo en mi PC?"],
+            "programas_cpu": ["¿Qué programas consumen más CPU?", "¿Qué está usando más procesador ahora?"],
+            "programas_ram": ["Mostrame qué apps usan más RAM", "¿Qué consume más memoria?", "¿Qué programa está gastando más RAM?"]
+        }.items():
+            for texto in textos:
+                self.assertEqual(decision.rapida(texto), ("ver_equipo", {"dato": dato}), texto)
+        for texto in ("¿Cuánto espacio me queda en D:?", "Espacio libre del disco D", "¿Cuánto espacio tengo en la unidad D?"):
+            self.assertEqual(decision.rapida(texto), ("ver_equipo", {"dato": "espacio", "unidad": "D"}), texto)
+
+    def test_no_confunde_preguntas_y_ordenes(self):
+        for texto in ("Cierra lo que consume más RAM", "¿Cuánta RAM necesito comprar?", "¿Qué es la VRAM?",
+                      "¿Cuánta RAM consume Chrome?", "Espacio libre en C y borra temporales", "RAM libre de otro equipo",
+                      "Espacio libre en https://ejemplo.invalid", "¿Cuánto ocupa el disco de la red?"):
+            self.assertNotEqual((decision.rapida(texto) or (None,))[0], "ver_equipo", texto)
+
+    def test_sin_modelo_ni_informe_completo(self):
+        e = ensayo(self)
+        with mock.patch("windows.equipo.estado", side_effect=AssertionError("informe completo")):
+            for texto, dato in (("¿Cuánta RAM uso?", "18.4"), ("VRAM libre", "4.6"), ("¿Qué usa más RAM?", "2100 MB"),
+                                ("¿Qué usa más CPU?", "9 %"), ("Espacio libre en C:", "121.0 GB"),
+                                ("¿Cuánto lleva la PC encendida?", "1 día, 2 horas, 3 minutos")):
+                t = e.pedir_y_esperar(texto)
+                self.assertIn(dato, t.respuesta, (texto, t.respuesta))
+                self.assertEqual(len(t.acciones), 1)
+
+    def test_discos_y_placa_sin_datos(self):
+        from herramientas.sistema import _dato_equipo
+        with mock.patch("windows.equipo.unidades", return_value=["C:", "D:"]), mock.patch("windows.equipo.libre", side_effect=[OSError(), 0.5]) as leer:
+            with self.assertRaises(ValueError):
+                _dato_equipo("espacio", "Z")
+            with self.assertRaises(ValueError):
+                _dato_equipo("espacio", "..")
+            leer.assert_not_called()
+            informe = _dato_equipo("espacio", "")
+            self.assertIn("No pude medir", informe)
+            self.assertIn("512 MB", informe)
+        with mock.patch("windows.equipo.placa", return_value=None), self.assertRaises(ValueError):
+            _dato_equipo("vram", "")
+
+    def test_una_toma_de_ram(self):
+        from windows import equipo
+        with mock.patch.object(equipo, "_consumo", return_value={"a.exe": (20, 2**20), "b.exe": (0, 3 * 2**20)}) as toma:
+            self.assertEqual(equipo.mas_ram(1), [{"programa": "b", "ram_mb": 3}])
+            toma.assert_called_once_with()
+
+
 class ServiciosDeEscritorio(unittest.TestCase):
     def test_perfiles_por_nombre(self):
         e = ensayo(self)
@@ -1169,6 +1222,20 @@ class Autonomia(unittest.TestCase):
     @staticmethod
     def hace(minutos):
         return (datetime.now() - timedelta(minutes=minutos)).isoformat(timespec="seconds")
+
+    def test_fecha_danada_no_bloquea_otros_avisos(self):
+        m, p = self.lab.memoria, self.lab.programador
+        roto = m.agendar("programada", "No ejecutar", "2000-00-99T10:00:00")
+        bien = m.agendar("recordatorio", "Pausa", self.hace(1))
+        m.agendar("tarea", "Sin fecha válida", "2000-13-55")
+        m.agendar("fecha", "Ejemplo", "2000-02-31")
+        tarea = m.agendar("tarea", "Revisar", self.hace(1))
+        for _ in range(2):
+            p.revisar()
+            p.fechas(datetime.now().replace(hour=23, minute=59))
+        self.assertEqual([x["id"] for x in self.lab.eventos if x["tipo"] == "recordatorio"], [bien, tarea])
+        self.assertEqual(len([x for x in self.lab.eventos if x["tipo"] == "aviso_interno"]), 3)
+        self.assertEqual(m.de_agenda(f"P{roto}")["estado"], "pendiente")
 
     def test_recordatorio_a_su_hora_y_repetido(self):
         m = self.lab.memoria

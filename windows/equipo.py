@@ -19,6 +19,7 @@ from ctypes import byref, wintypes as w
 from windows import ventanas
 
 _kernel = ventanas.kernel32
+_kernel.GetTickCount64.restype = ctypes.c_ulonglong  # después de 25 días ya no cabe en un entero con signo de 32 bits
 _pdh = ctypes.WinDLL("pdh")
 _psapi = ctypes.WinDLL("psapi")
 _kernel.CreateFileW.argtypes = [w.LPCWSTR, w.DWORD, w.DWORD, ctypes.c_void_p, w.DWORD, w.DWORD, w.HANDLE]
@@ -190,6 +191,10 @@ def _buscar_cpu(nodo, en_cpu=False):
 class _Memoria(ctypes.Structure):
     _fields_ = [("largo", w.DWORD), ("uso", w.DWORD), ("total", ctypes.c_ulonglong),
                 ("libre", ctypes.c_ulonglong), ("resto", ctypes.c_ulonglong * 5)]
+
+
+def segundos_desde_inicio():
+    return _kernel.GetTickCount64() // 1000
 
 
 def memoria():
@@ -415,6 +420,13 @@ def ram_de(*pids):
             _kernel.CloseHandle(manija)
             total += m.trabajo
     return total
+
+
+def mas_ram(cuantos=5):
+    """Para ordenar por memoria alcanza con una toma, sin esperar a medir el procesador."""
+    filas = [{"programa": exe.removesuffix(".exe"), "ram_mb": round(ram / 2**20)}
+             for exe, (_, ram) in _consumo().items() if ram > 0]
+    return sorted(filas, key=lambda f: -f["ram_mb"])[:cuantos]
 
 
 def los_que_mas_usan(cuantos=5, segundos=0.6):

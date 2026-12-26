@@ -78,10 +78,16 @@ class Habitos:
 
     def _grupos(self):
         """Cada cosa que pidió, con cuándo y con qué palabras: {clave: [(momento, pedido), …]}, de la más vieja a la última."""
-        acciones, grupos = defaultdict(list), defaultdict(list)
-        for a in self._memoria.filas("SELECT trabajo, herramienta, argumentos FROM acciones WHERE estado = 'hecho' AND deshecho IS NULL AND momento > ? ORDER BY id", _desde()):
+        acciones, grupos, desde = defaultdict(list), defaultdict(list), _desde()
+        # Partimos de las charlas recientes. Sin este orden SQLite recorre todo el
+        # historial de acciones para devolverlas por id, incluso las de años atrás.
+        for a in self._memoria.filas(
+                "SELECT a.trabajo, a.herramienta, a.argumentos FROM trabajos t CROSS JOIN acciones a ON a.trabajo = t.id "
+                "WHERE t.origen = 'charla' AND t.estado = 'hecho' AND t.creado > ? "
+                "AND a.estado = 'hecho' AND a.deshecho IS NULL AND a.momento > ? ORDER BY a.id", desde, desde):
             acciones[a["trabajo"]].append((a["herramienta"], _argumentos(a["argumentos"])))
-        for t in self._memoria.filas("SELECT id, pedido, creado FROM trabajos WHERE origen = 'charla' AND estado = 'hecho' AND creado > ? ORDER BY id", _desde()):
+        for t in self._memoria.filas("SELECT id, pedido, creado FROM trabajos INDEXED BY trabajos_de_charla "
+                                     "WHERE origen = 'charla' AND estado = 'hecho' AND creado > ? ORDER BY id", desde):
             hizo = acciones.get(t["id"])
             if hizo and all(_se_puede(*x) for x in hizo):
                 clave = "accion:" + json.dumps(hizo, sort_keys=True, ensure_ascii=False)
@@ -91,7 +97,7 @@ class Habitos:
                 continue
             if momento := _fecha(t["creado"]):
                 grupos[clave].append((momento, t["pedido"]))
-        for a in self._memoria.filas("SELECT texto, cuando FROM agenda WHERE tipo = 'recordatorio' AND repetir = 'no' AND estado != 'cancelada' AND cuando > ? ORDER BY cuando", _desde()):
+        for a in self._memoria.filas("SELECT texto, cuando FROM agenda WHERE tipo = 'recordatorio' AND repetir = 'no' AND estado != 'cancelada' AND cuando > ? ORDER BY cuando", desde):
             if momento := _fecha(a["cuando"]):
                 grupos[_AVISO + normal(a["texto"])].append((momento, a["texto"]))
         return grupos

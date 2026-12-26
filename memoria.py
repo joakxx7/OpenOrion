@@ -44,6 +44,9 @@ CREATE TABLE IF NOT EXISTS agenda (
   id INTEGER PRIMARY KEY AUTOINCREMENT, tipo TEXT NOT NULL, texto TEXT NOT NULL, cuando TEXT,
   repetir TEXT NOT NULL DEFAULT 'no', estado TEXT NOT NULL DEFAULT 'pendiente',
   creado TEXT NOT NULL, terminado TEXT, resultado TEXT);
+CREATE INDEX IF NOT EXISTS agenda_pendiente ON agenda(cuando) WHERE estado = 'pendiente';
+CREATE INDEX IF NOT EXISTS agenda_recordatorios ON agenda(cuando)
+  WHERE tipo = 'recordatorio' AND repetir = 'no' AND estado != 'cancelada';
 CREATE TABLE IF NOT EXISTS trabajos (
   id INTEGER PRIMARY KEY AUTOINCREMENT, pedido TEXT NOT NULL, origen TEXT NOT NULL,
   estado TEXT NOT NULL, creado TEXT NOT NULL, terminado TEXT, respuesta TEXT, plan TEXT);
@@ -53,6 +56,7 @@ CREATE TABLE IF NOT EXISTS acciones (
   permiso TEXT NOT NULL, estado TEXT NOT NULL, resultado TEXT NOT NULL,
   comprobado INTEGER, deshacer TEXT, deshecho TEXT);
 CREATE INDEX IF NOT EXISTS acciones_por_trabajo ON acciones(trabajo);
+CREATE INDEX IF NOT EXISTS trabajos_de_charla ON trabajos(creado) WHERE origen = 'charla' AND estado = 'hecho';
 CREATE TABLE IF NOT EXISTS meta (clave TEXT PRIMARY KEY, valor TEXT NOT NULL);
 """ + indice("recuerdos") + indice("mensajes")
 
@@ -274,8 +278,9 @@ class Memoria:
         if motivo:
             raise ValueError(f"no lo guardo porque {motivo}")
         with self._candado:
-            for r in self.filas("SELECT * FROM recuerdos"):
-                if normal(r["texto"]) == normal(texto) and r["proyecto"] == proyecto:  # ya lo sabía: a lo sumo, queda confirmado
+            buscado = normal(texto)
+            for r in self.filas("SELECT id, texto FROM recuerdos WHERE proyecto IS ?", proyecto):
+                if normal(r["texto"]) == buscado:  # ya lo sabía: a lo sumo, queda confirmado
                     self.ejecutar("UPDATE recuerdos SET confirmado = max(confirmado, ?), "
                                   "cambiado = ? WHERE id = ?", int(confirmado), ahora(), r["id"])
                     return r["id"]
@@ -332,9 +337,10 @@ class Memoria:
         for r in self.recuerdos(texto, limite, proyecto) if texto.strip() else ():
             elegidos.setdefault(r["id"], r)
         elegidos = list(elegidos.values())[:limite]
-        for r in elegidos if self.guarda() else ():
-            self.ejecutar("UPDATE recuerdos SET usado = ?, veces = veces + 1 WHERE id = ?",
-                          ahora(), r["id"])
+        if elegidos and self.guarda():
+            marcas = ", ".join("?" * len(elegidos))
+            self.ejecutar(f"UPDATE recuerdos SET usado = ?, veces = veces + 1 WHERE id IN ({marcas})",
+                          ahora(), *(r["id"] for r in elegidos))
         return elegidos
 
     def buscar(self, tabla, texto, limite, donde="", *valores):

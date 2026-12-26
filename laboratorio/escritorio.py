@@ -192,6 +192,8 @@ class Escritorio:
                            programar=lambda accion: self.energia.append(accion) or True)),
             (papelera, dict(mandar=self._borrar, recuperar=self._recuperar)),
             (equipo, dict(estado=self._estado, los_que_mas_usan=self._consumo, actividad=self._actividad, procesos=lambda: {v.pid: v.exe for v in self.abiertas},
+                          mas_ram=lambda n: self._consumo(n)["por_memoria"], memoria=lambda: self._estado()["ram"], placa=lambda: self._estado()["gpu"],
+                          unidades=lambda: ["C:"], libre=lambda letra: {"C:": 121}[letra], segundos_desde_inicio=lambda: 93780,
                           pantalla_completa=lambda: False, resumen=lambda: "Windows 10 Pro, Ryzen 7, 32 GB de RAM, placa RTX 3060 de 12 GB")),
             (salud, dict(revisar=lambda areas=(): {a: self.salud.get(a) or [salud.Hallazgo(salud.BIEN, f"{a}: sin problemas")] for a in areas},
                          servicios=lambda buscar="": [salud.Hallazgo(salud.BIEN, f"Servicio {buscar}: funcionando")],

@@ -34,6 +34,7 @@ class Programador:
         self._planes = Planes(memoria)
         self.temprano = lambda: (9, 0)  # desde qué hora se le habla de lo que pasa ese día
         self._en_curso = set()
+        self._fechas_invalidas = set()
         self._se_fue = None  # desde cuándo no se tocan el mouse ni el teclado
         self._cortar = threading.Event()
 
@@ -67,11 +68,28 @@ class Programador:
                 self._avisar({"tipo": "resumen", "minutos": round(volvio), "trabajos": hecho})
         self._rutinas.revisar(volvio)
 
+    def _cuando(self, x):
+        """Una fecha local dañada no debe bloquear la agenda ni lanzar un pedido a destiempo."""
+        try:
+            fecha = datetime.fromisoformat(x["cuando"])
+            if fecha.tzinfo is None:
+                self._fechas_invalidas.discard(x["id"])
+                return fecha
+        except (ValueError, TypeError):
+            pass
+        if x["id"] not in self._fechas_invalidas:
+            self._fechas_invalidas.add(x["id"])
+            self._avisar({"tipo": "aviso_interno", "texto": f"Revisa la fecha de la entrada {x['id']} de la agenda. No pude interpretarla."})
+        return None
+
     def revisar(self):
         for x in self._memoria.vencidas():
             if x["id"] in self._en_curso:
                 continue
-            tarde = (datetime.now() - datetime.fromisoformat(x["cuando"])).total_seconds() > _TARDE
+            cuando = self._cuando(x)
+            if cuando is None:
+                continue
+            tarde = (datetime.now() - cuando).total_seconds() > _TARDE
             if x["tipo"] == "recordatorio":
                 self._avisar({"tipo": "recordatorio", "id": x["id"], "texto": x["texto"],
                               "cuando": en_palabras(x["cuando"]) if tarde else ""})
@@ -89,7 +107,9 @@ class Programador:
         """Los cumpleaños y demás fechas, el día antes y ese día; y las tareas, cuando están por vencer y cuando vencieron. De cada cosa avisa una sola vez."""
         ahora = ahora or datetime.now()
         for x in self._memoria.agenda("fecha"):
-            cuando = datetime.fromisoformat(x["cuando"])
+            cuando = self._cuando(x)
+            if cuando is None:
+                continue
             dias = (cuando.date() - ahora.date()).days
             if dias == 1 and x["resultado"] != "antes" and ahora.time() >= cuando.time():
                 self._recordar(x, _anuncio(dias, x["texto"], cuando))
@@ -103,7 +123,9 @@ class Programador:
         for x in self._memoria.agenda("tarea"):
             if not x["cuando"]:
                 continue
-            vence = datetime.fromisoformat(x["cuando"])
+            vence = self._cuando(x)
+            if vence is None:
+                continue
             dias = (vence.date() - ahora.date()).days
             marca = "venció" if dias < 0 else "hoy" if not dias else "antes" if dias == 1 else ""
             if not marca or x["resultado"] == marca:

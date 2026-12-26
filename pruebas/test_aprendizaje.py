@@ -508,6 +508,14 @@ class Costumbres(unittest.TestCase):
         self.assertIsNone(habitos._patron([datetime(2026, 12, d, h) for d, h in ((14, 8), (15, 11), (16, 15), (17, 20), (18, 23))]))  # a cualquier hora
         self.assertIsNone(habitos._patron([]))
 
+    def test_solo_acciones_recientes_de_charla(self):
+        lab = self.con(*( (f"Pedido {n}", n, "08:00", "abrir_programa", {"nombre": "Ejemplo"}) for n in (3, 1, 2, 4, 5, 40)))
+        ids = [t["id"] for t in lab.memoria.filas("SELECT id FROM trabajos ORDER BY id")]
+        lab.memoria.ejecutar("UPDATE trabajos SET origen = 'interno' WHERE id = ?", ids[3])
+        lab.memoria.ejecutar("UPDATE trabajos SET estado = 'fallo' WHERE id = ?", ids[4])
+        [grupo] = lab.habitos._grupos().values()
+        self.assertEqual([pedido for _, pedido in grupo], ["Pedido 3", "Pedido 1", "Pedido 2"])
+
     def test_un_registro_cortado_no_molesta(self):
         """El 25/12, tres informes largos guardados a la mitad dejaron la ventana sin abrir."""
         lab = self.con(*(("¿Cómo está el clima?", n, "08:00") for n in range(1, 8)))

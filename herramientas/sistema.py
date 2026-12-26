@@ -30,10 +30,66 @@ def controlar_spotify(accion):
 # ---------- Estado ----------
 
 
+def _dato_equipo(dato, unidad):
+    if unidad and dato != "espacio":
+        raise MalPedido("la unidad solo se usa al consultar el espacio")
+    if dato == "espacio":
+        unidades = equipo.unidades()
+        if unidad:
+            if not re.fullmatch(r"[a-zA-Z]:?", unidad):
+                raise ValueError("indica una letra de unidad local")
+            letra = unidad[0].upper() + ":"
+            if letra not in unidades:
+                raise ValueError(f"no encontré {letra} entre los discos locales")
+            unidades = [letra]
+        lineas = []
+        for letra in unidades:
+            try:
+                gb = equipo.libre(letra)
+                libre = f"{gb:.1f} GB" if gb >= 1 else f"{gb * 1024:.0f} MB"
+                lineas.append(f"En {letra} quedan {libre} libres")
+            except OSError:
+                lineas.append(f"No pude medir el espacio en {letra}")
+        if not lineas:
+            raise ValueError("no encontré discos locales")
+        return ". ".join(lineas) + "."
+    if dato == "inicio":
+        dias, resto = divmod(equipo.segundos_desde_inicio(), 86400)
+        horas, resto = divmod(resto, 3600)
+        partes = [f"{n} {nombre}" + ("s" if n != 1 else "") for n, nombre in
+                  ((dias, "día"), (horas, "hora"), (resto // 60, "minuto")) if n]
+        return "Windows se inició hace " + (", ".join(partes) or "menos de un minuto") + "."
+    if dato == "ram":
+        m = equipo.memoria()
+        return f"Usas {m['usada']} de {m['total']} GB de RAM ({m['uso']} %). Quedan unos {m['total'] - m['usada']:.1f} GB disponibles."
+    if dato == "vram":
+        gpu = equipo.placa()
+        if not gpu:
+            raise ValueError("no pude leer la memoria de la placa de video")
+        libre = gpu["vram_total"] - gpu["vram_usada"]
+        return f"Usas {gpu['vram_usada']} de {gpu['vram_total']} GB de VRAM. Quedan unos {libre:.1f} GB disponibles."
+    if dato == "programas_ram":
+        filas, recurso, clave, medida = equipo.mas_ram(5), "RAM", "ram_mb", "MB"
+    elif dato == "programas_cpu":
+        filas = [f for f in equipo.los_que_mas_usan(5)["por_procesador"] if f["cpu"] > 0]
+        recurso, clave, medida = "procesador", "cpu", "%"
+    else:
+        raise MalPedido("dato del equipo desconocido")
+    if not filas:
+        return f"No detecté programas con uso medible de {recurso} en esta lectura."
+    lista = ", ".join(f"{f['programa']} ({f[clave]} {medida})" for f in filas)
+    return f"Mayor uso de {recurso} en esta lectura: {lista}."
+
+
 @herramienta("Revisando la PC",
              "Uso y temperatura de procesador y placa de video, memoria, discos, red, y qué programas consumen más.",
-             "informacion", lee=True)
-def ver_equipo():
+             "informacion", lee=True,
+             dato=texto("Solo este dato. Sin él, informe completo", ["espacio", "inicio", "ram", "vram", "programas_ram", "programas_cpu"], opcional=True),
+             unidad=texto("Letra del disco local para el espacio libre", largo=2, opcional=True))
+def ver_equipo(dato="", unidad=""):
+    if dato or unidad:
+        frase = _dato_equipo(dato or "espacio", unidad)
+        return Resultado(frase, dicho=frase)
     uso = equipo.los_que_mas_usan(4)
     e = equipo.estado()
     cpu, gpu, ram = e["cpu"], e["gpu"], e["ram"]

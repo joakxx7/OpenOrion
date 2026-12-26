@@ -381,6 +381,29 @@ def abrir_y_reproducir(texto):
     return re.fullmatch(r"(?:abre|abri|abrir) (?:spotify|espotifai|espotify|spotifai|espotifi) y (?:pon|pone|reproduci|reproduce|reproducir|reanuda) (?:la )?musica", _pelar(texto))
 
 
+def _consulta_equipo(t):
+    """Solo preguntas completas sobre esta PC, sin iniciar el modelo ni cambiar nada."""
+    t = re.sub(r"^(?:dime|decime|mostrame|muestrame|me decis|me dices|me podes decir|me puedes decir) ", "", t)
+    t = t.removesuffix(" ahora")
+    if m := re.fullmatch(r"(?:cuanto espacio(?: libre)? (?:me queda|queda|tengo|hay)(?: libre)?|espacio libre)"
+                         r"(?: (?:en|del?|de la) (?:(?:el |mi |la )?(?:disco|unidad)(?: ([a-z]):?)?|([a-z]):?|(?:mi |la )?(?:pc|computadora|compu)))?", t):
+        unidad = m[1] or m[2]
+        return "ver_equipo", {"dato": "espacio", **({"unidad": unidad.upper()} if unidad else {})}
+    if re.fullmatch(r"(?:(?:hace )?cuanto (?:tiempo )?(?:hace )?(?:que )?(?:lleva|esta) (?:mi |la |el )?"
+                    r"(?:(?:pc|compu|computadora|equipo) (?:encendid[oa]|prendid[oa]|sin reiniciar(?:se)?)|"
+                    r"(?:encendid[oa]|prendid[oa]) (?:mi |la |el )?(?:pc|compu|computadora|equipo))|"
+                    r"(?:hace )?cuanto (?:tiempo )?(?:hace )?(?:que )?(?:se inicio|se reinicio) windows|"
+                    r"tiempo de actividad(?: de windows)?)", t):
+        return "ver_equipo", {"dato": "inicio"}
+    if m := re.fullmatch(r"(?:cuanta (ram|memoria(?: ram| de video)?|vram) (?:libre )?(?:me queda|queda|tengo|hay|uso|estoy usando)(?: libre| disponible)?|"
+                         r"(ram|memoria ram|vram) (?:libre|disponible))", t):
+        return "ver_equipo", {"dato": "vram" if (m[1] or m[2]) in ("vram", "memoria de video") else "ram"}
+    if m := re.fullmatch(r"(?:(?:que|cuales) (?:programas?|aplicacion(?:es)?|apps?|procesos?)|que|quien) "
+                         r"(?:(?:esta|estan) (?:usando|consumiendo|gastando)|usan?|consumen?|gastan?) mas "
+                         r"(ram|memoria(?: ram)?|cpu|procesador)", t):
+        return "ver_equipo", {"dato": "programas_cpu" if m[1] in ("cpu", "procesador") else "programas_ram"}
+
+
 def _servicios(t):
     """Órdenes completas. Una consulta jamás se convierte en un comando de consola."""
     if "spotify" in t or "espotif" in t or "spotifai" in t:
@@ -445,6 +468,8 @@ def rapida(texto, buscar_app=None, abierto=None):
         return None, _SIN_CLAVES
     if servicio := _servicios(t):
         return servicio
+    if consulta := _consulta_equipo(t):
+        return consulta
     irse = next((args for patron, args in _IRSE if patron.fullmatch(entero)), None)
     if irse is not None:
         return "cerrar_orion", irse

@@ -29,6 +29,16 @@ Un chat de IA te explica cómo se hace algo. ORION lo hace: le dices «abre Disc
 
 ## Qué puede hacer
 
+**Nuevo en la 3.6.3** · [Consultas rápidas sobre tu PC](GUIA.md#consumo)
+
+Prueba «¿Qué programas usan más RAM?» o «¿Cuánto espacio me queda en C?». ORION lee el dato en Windows sin cargar la IA. También revisa menos registros para avisarte a tiempo y reconocer tus hábitos.
+
+<details><summary>Ver cuatro consultas con datos de ejemplo</summary>
+
+![Consultas rápidas de memoria, disco y tiempo desde el inicio](docs/consultas-pc.png)
+
+</details>
+
 **En la 3.6.2** el historial se abre más rápido, ORION agrupa las consultas de [consumo](GUIA.md#consumo) y puede recuperar la voz predeterminada si falta un perfil importado.
 
 **Desde la 3.6.1** · [GitHub, Spotify y voces locales](GUIA.md#github-spotify-y-voces)
