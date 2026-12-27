@@ -1,6 +1,6 @@
 {
-  "version": "3.6.5",
-  "url": "https://github.com/joakxx7/OpenOrion/releases/download/v3.6.5/ORION-Setup-3.6.5.exe",
-  "sha256": "d9c31d7c7e68d1eeaa7228462dc90723c8bb40bf19287b4a4a400b1ab0687b17",
-  "notas": "- **Menos trabajo en reposo.** La ventana evita actualizar controles que siguen iguales. El reloj se actualiza al cambiar el minuto y al volver a la ventana.\n- **Tareas en espera.** ORION localiza antes los encargos pendientes, las pausas y los avisos sin ver. Cuando hay lugar para empezar una tarea, lee solo la primera de la cola.\n- **Historial más ágil.** Al mostrar las charlas, busca el primer pedido de cada una sin reordenar todos sus mensajes."
+  "version": "3.6.6",
+  "url": "https://github.com/joakxx7/OpenOrion/releases/download/v3.6.6/ORION-Setup-3.6.6.exe",
+  "sha256": "ab65ee7b654b43d6adf3bbbfb24067591de67486b161dc7286f9d481af2486ad",
+  "notas": "- **Controla la lectura.** Di o escribe «habla más despacio», «habla más rápido» o «habla a velocidad normal». Con «repite lo último», ORION vuelve a leer la respuesta de la charla actual sin ejecutar otra vez el pedido.\n- **Menos cortes y repeticiones.** ORION reconoce mejor su propio eco al decir cifras, horas y siglas. Si detecta una frase de fondo, espera a saber si es para él antes de cortar la respuesta. Puedes interrumpirlo con «pará».\n- **Cada cosa a su tiempo.** Si llega un recordatorio mientras ORION contesta, aparece enseguida y espera para hablar. Si una voz en línea de Windows falla e indica hasta dónde leyó, ORION intenta continuar desde ahí."
 }
