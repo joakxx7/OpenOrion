@@ -42,6 +42,21 @@ La bola del centro te muestra en qué anda: se agita cuando te oye, gira cuando 
 
 Para interrumpirlo, háblale encima o di «basta». **Para frenar todo lo que esté haciendo: Ctrl + Mayús + F12**, o el botón «Detener todo».
 
+### Controlar la lectura
+
+Puedes usar estas frases al hablar con ORION o escribirlas en el chat de la ventana de Windows.
+
+| Pídele | Qué hace |
+|---|---|
+| «Habla más despacio» o «Hablá más lento» | Baja la velocidad un paso. |
+| «Habla más rápido» | Sube la velocidad un paso. |
+| «Habla a velocidad normal» | Vuelve a la velocidad inicial de 1,05×. |
+| «Repite lo último» o «Repetí la última respuesta» | Lee de nuevo la última respuesta de texto de esta charla sin repetir la acción. |
+
+La velocidad cambia desde la siguiente frase y se guarda en esta ventana. Puedes ajustarla entre 0,8× y 1,5×. Para pedir una repetición, espera a que termine la tarea. La lectura respeta el modo silencioso, omite respuestas con bloques de código y se olvida al cambiar de conversación.
+
+Si ORION oye una frase de fondo, comprueba si es para él antes de cortar la respuesta. Para interrumpirlo de inmediato, di «pará». Si llega un recordatorio mientras habla, la tarjeta aparece enseguida y la lectura espera al final de la respuesta.
+
 ### Dos pedidos a la vez
 
 Pídele «Resume las notas del taller». Mientras prepara el resumen, pregúntale «¿Cuánto espacio queda en C?». Puedes leer el dato del disco enseguida y volver al resumen cuando termine. Cada respuesta aparece debajo de su pregunta, con los archivos que enviaste en ese pedido.

@@ -48,6 +48,20 @@ class Texto(unittest.TestCase):
         self.assertFalse(voz.es_eco("¿y el fin de semana?", diciendo))
         self.assertFalse(voz.es_eco("pará", diciendo + " Pará de contar."))  # cortar siempre se obedece
 
+    def test_eco_de_cifras_cortas_y_siglas(self):
+        for oido, dicho in (("24,5 GB.", "24,5 GB."), ("3.6.5", "3.6.5."), ("Quince por ciento.", "15 %."),
+                            ("Son veinticinco.", "Son 25."), ("A las nueve y treinta.", "A las 9:30."),
+                            ("La ge pe u.", "La GPU."), ("La GP.", "La GPU."), ("El 15 %", "El quince por ciento.")):
+            with self.subTest(oido):
+                self.assertTrue(voz.es_eco(oido, dicho))
+
+    def test_no_descarta_correcciones_ni_ordenes_de_parar(self):
+        for oido, dicho in (("Pon el volumen al 50 %", "Pon el volumen al 30 %."), ("Son 10.", "Son 25."),
+                            ("No lo hagas", "Si no lo hagas es tu respuesta, cancelo."), ("Pará", "Pará un momento."),
+                            ("No", "No queda espacio."), ("¿Y mañana?", "Hoy es lunes.")):
+            with self.subTest(oido):
+                self.assertFalse(voz.es_eco(oido, dicho))
+
     def test_si_dice_su_nombre_no_se_llama_a_si_mismo(self):
         diciendo = "Soy ORION, y tengo diez voces para elegir."
         for oido, propio in {"Orión y tengo diez voces": True, "Soy Orión.": True, "Orión.": True, "Orión, pará.": False, "Orión, abrí Spotify": False,

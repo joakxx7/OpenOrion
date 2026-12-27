@@ -4,6 +4,7 @@
 import {$, al, api, avisar, boton, el, emitir, frase, gustos, icono, intentar, numero, quitar} from "./nucleo.js";
 import {cuadrosCambios, fichasCambios, lineaDeVista} from "./cambios.js";
 import {ponerFormato} from "./chatformato.js";
+import {ordenDeVoz} from "./voz.js";
 import {deAntes, deRespuesta, mio, pedirOtraVez} from "./chatmensajes.js";
 import {cuadro, cuadroVideo} from "./imagenes.js";
 import {elegir, enlace, estado, fila, grupo, lista} from "./piezas.js";
@@ -46,6 +47,8 @@ export class Escena {
     this.trabajos = new Map();   // los que están en marcha
     this.envios = new Map();     // los archivos se asignan al pedido que los envió
     this.ultimoEnvio = Date.now();
+    this.envioConVoz = 0;
+    this.ultimaLectura = "";
     this.inicioCharla = 0;
     this.actual = null;          // el que se ve en el centro
     this.permisos = new Map();
@@ -95,6 +98,7 @@ export class Escena {
     al("entendiendo", e => { this.entendiendo = e.si; this.pintar(); });
     al("ajustes", () => {
       const si = Boolean(this.datos.ajustes["privado.activo"]);
+      if (si !== this.privado) this.ultimaLectura = "";
       if (si && !this.privado) this.unMomento(...(this.voz.apagado ? ["silencio", "Micrófono apagado"] : ["privado", "Modo privado"]), 2400);
       this.privado = si;
     });
@@ -122,12 +126,40 @@ export class Escena {
 
   // ---------- Pedidos ----------
 
+  controlarLectura(orden, voz) {
+    const {boca} = this.voz;
+    if (orden === "repetir") {
+      if (this.datos.parada || this.permisos.size || this.trabajos.has(this.actual?.id)) return avisar("Espera a que termine el pedido.");
+      if (!this.ultimaLectura) return avisar("Todavía no tengo una respuesta para leer en esta charla.");
+      if (this.muda || boca.callada) return avisar("La lectura en voz alta está desactivada.");
+      this.voz.conversa = false;
+      boca.callar();
+      this.voz.conversa = voz;
+      boca.decir(this.ultimaLectura, {oculta: true});
+      return;
+    }
+    boca.cambiarVelocidad(orden);
+    avisar(`Velocidad de la voz: ${numero(gustos.velocidad, 2)}×`);
+    if (voz && !boca.hablando && !this.muda && !this.datos.parada && !this.permisos.size && !this.trabajos.has(this.actual?.id)) {
+      boca.decir("Así hablo ahora.", {oculta: true});
+    }
+  }
+
   /** voz: si lo dijo hablando. oido: los segundos que llevó entenderlo. soloCallar: dijo «callate» mientras le hablaba. suelto: lo oyó sin que lo nombraran. */
   async pedir(texto, {voz = false, soloCallar = false, oido = 0, suelto = false, pasados = []} = {}) {
+    const orden = !pasados.length && !soloCallar && ordenDeVoz(texto);
+    if (orden) return this.controlarLectura(orden, voz);
     const envio = ++this.ultimoEnvio;
     const previo = this.actual;
-    if (previo && !previo.listo) previo.sinVoz = true;
-    this.voz.boca.callar();
+    // Si se oyó algo de fondo, no perder el resto del audio mientras se decide si era para ORION.
+    const porConfirmar = suelto && !soloCallar;
+    const tomarVoz = () => {
+      this.envioConVoz = envio;
+      if (previo && !previo.listo) previo.sinVoz = true;
+      this.voz.conversa = false;
+      this.voz.boca.callar();
+    };
+    if (!porConfirmar) tomarVoz();
     this.voz.conversa = voz;
     try {
       if (texto && !soloCallar) this.orbe.recibir();
@@ -135,9 +167,16 @@ export class Escena {
       const r = await api("pedir", {texto, voz, oido, suelto, envio, ...(pasados.length && {adjuntos: pasados.map(x => x.id)})});
       if (!r.trabajo) this.envios.delete(envio);
       if (envio < this.inicioCharla) return;
-      if (envio !== this.ultimoEnvio) {
+      if (envio < this.envioConVoz) {
         if (r.respuesta) this.enLaCharla(r.respuesta, texto);
         return;
+      }
+      if (porConfirmar) {
+        if (r.ajeno || (!r.trabajo && !r.respuesta)) return;
+        if (this.actual === previo) {
+          tomarVoz();
+          this.voz.conversa = voz;
+        }
       }
       if (!r.respuesta) {
         if (!r.trabajo && previo && !previo.otraCharla && !soloCallar) previo.sinVoz = false;
@@ -150,7 +189,8 @@ export class Escena {
     } catch (e) {
       this.envios.delete(envio);
       if (envio < this.inicioCharla) return;
-      if (envio !== this.ultimoEnvio) return this.enLaCharla(e.message, texto, "error");
+      if (porConfirmar) return avisar(e.message, "error");
+      if (envio < this.envioConVoz) return this.enLaCharla(e.message, texto, "error");
       this.contestar(e.message, texto, "error");
     }
     this.voz.conversa = this.trabajos.size > 0 && voz;
@@ -169,6 +209,7 @@ export class Escena {
   /** Algo que contesta la ventana sin que haya un trabajo. */
   decir(texto, pedido = "", clase = "") {
     this.actual = null;
+    if (pedido) this.ultimaLectura = clase === "error" ? "" : texto;
     this.enLaCharla(texto, pedido, clase);
     this.limpiar(pedido);
     $("dicho").classList.toggle("error", clase === "error");
@@ -208,7 +249,7 @@ export class Escena {
     t.cambios = new Map();          // de cada archivo que cambió, qué
     const pasados = this.envios.get(e.envio) || [];
     this.envios.delete(e.envio);
-    t.sinVoz = Boolean(e.envio && e.envio < this.ultimoEnvio);
+    t.sinVoz = Boolean(e.envio && e.envio < this.envioConVoz);
     t.otraCharla = Boolean(e.envio && e.envio < this.inicioCharla);
     t.pasados = pasados;
     t.anda = el("span", {role: "status"});
@@ -221,9 +262,15 @@ export class Escena {
     t.turno = el("article.turno", {}, de && el("p.origen", {}, icono(de[0]), de[1]), mio(this, t.pedido, pasados), Object.values(t.nodos));
     this.trabajos.set(t.id, t);
     if (!t.fondo && !t.otraCharla) this.charla.append(t.turno);  // una misión entra en la charla recién cuando termina
-    if (!t.fondo && !t.sinVoz && !(t.solo && this.trabajos.has(this.actual?.id))) {
-      if (!t.solo && this.actual && this.voz.boca.hablando) this.voz.boca.callar();
+    if (!t.fondo && !t.otraCharla && !t.sinVoz && !(t.solo && this.trabajos.has(this.actual?.id))) {
+      if (e.envio) this.envioConVoz = e.envio;
+      if (!t.solo && this.voz.boca.hablando) {
+        this.voz.conversa = false;
+        this.voz.boca.callar();
+        this.voz.conversa = t.voz;
+      }
       this.actual = t;
+      if (t.origen === "charla") this.ultimaLectura = "";
       this.limpiar(t.pedido);
       this.pintarPasos(t);
     }
@@ -323,6 +370,7 @@ export class Escena {
       avisar("Terminó otro pedido. Puedes ver su respuesta en el chat.");
     }
     if (t === this.actual) {
+      if (t.origen === "charla" && e.estado === "hecho" && !t.conCodigo && !t.otraCharla) this.ultimaLectura = t.texto;
       this.pintarPasos(t);
       if (!this.voz.boca.hablando) this.alCallar();
     }
@@ -346,6 +394,11 @@ export class Escena {
 
   /** La conversación empieza de cero, sin tocar lo que se ve en el centro. */
   vaciarCharla() {
+    this.ultimaLectura = "";
+    if (this.voz.boca.hablando) {
+      this.voz.conversa = false;
+      this.voz.boca.callar();
+    }
     this.envios.clear();
     this.inicioCharla = ++this.ultimoEnvio;
     for (const t of this.trabajos.values()) {
@@ -353,7 +406,6 @@ export class Escena {
     }
     if (this.actual?.otraCharla) {
       this.actual = null;
-      this.voz.boca.callar();
       this.limpiar();
     }
     this.charla.replaceChildren();
@@ -566,7 +618,7 @@ export class Escena {
     tarjeta.focus({preventScroll: true});
     $("permisos").scrollTop += tarjeta.getBoundingClientRect().top - $("permisos").getBoundingClientRect().top - 8;  // si no entra entera, que se vea qué pide y no solo los botones
     emitir({tipo: "urgente"});
-    if (t?.otraCharla || (t !== this.actual && this.trabajos.has(this.actual?.id))) return;
+    if (t?.otraCharla || (t !== this.actual && (this.trabajos.has(this.actual?.id) || this.voz.boca.hablando))) return;
     if (!t || !(this.enVozAlta(t) || t.fondo && !this.muda)) return this.voz.campana(520, 520);
     this.voz.boca.decir(pregunta ? `Necesito que me contestes. ${frase(p.accion)}` : `Necesito tu permiso para ${minuscula(p.accion)}.`, {oculta: true});
     if (t.voz) this.voz.frase(20, false, true);  // se puede contestar «sí» o «no»

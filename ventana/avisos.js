@@ -24,12 +24,27 @@ export function conectarAvisos(datos, voz, paneles) {
 
   // ---------- Recordatorios y avisos ----------
 
+  // La tarjeta y la campana llegan en el momento. La lectura espera el final de la respuesta.
+  const pendientes = new Map();
+  al("fin", e => {
+    const leer = pendientes.get(e.trabajo);
+    pendientes.delete(e.trabajo);
+    if (!leer || datos.parada || paneles.escena.actual?.id !== e.trabajo || e.estado === "cancelado") return;
+    for (const aviso of leer) if (aviso.tarjeta.isConnected) hablar(aviso.texto);
+  });
+  al("parada ajustes", e => { if (e.activa || e.charla_nueva || datos.ajustes.silencio) pendientes.clear(); });
   al("recordatorio", e => {
     const t = tarjeta("campana", "Recordatorio", [e.texto, e.cuando && el("small", {}, `Era ${e.cuando}`)], [boton("Listo", () => quitar(t)), boton("En 10 minutos", async () => {
       if (await intentar("agenda_agregar", {tipo: "recordatorio", texto: e.texto, cuando: "en 10 minutos"})) quitar(t);
     })], {role: "alert"});
     voz.campana(784, 988, 1175);
-    hablar(`Recordatorio: ${e.texto}.${e.cuando ? ` Era ${e.cuando}.` : ""}`);
+    const texto = `Recordatorio: ${e.texto}.${e.cuando ? ` Era ${e.cuando}.` : ""}`;
+    const actual = paneles.escena.actual;
+    if (actual && !actual.listo && (voz.boca.hablando || actual.estado === "hablando")) {
+      if (gustos.hablar === "nunca" || voz.boca.callada) return;
+      if (!pendientes.has(actual.id)) pendientes.set(actual.id, []);
+      pendientes.get(actual.id).push({tarjeta: t, texto});
+    } else hablar(texto);
   });
 
   al("aviso", e => {

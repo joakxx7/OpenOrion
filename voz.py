@@ -133,11 +133,28 @@ def separar_nombre(texto):
 
 def es_eco(oido, diciendo):
     """Si lo que se oyó es la propia voz de ORION saliendo por los parlantes."""
-    if decision.es_parar(oido):
+    if not diciendo or decision.es_parar(oido) or decision.si_o_no(oido) is False:
         return False
+    # Puede faltar la última letra de una sigla si se cortó el audio justo ahí.
+    sigla = re.fullmatch(r"\W*(?:(?:la|el)\s+)?([A-Z]{2,3})\W*", oido, re.I)
+    if sigla and sigla[1].isupper() and re.search(rf"\b{sigla[1]}[A-Z]\b", diciendo):
+        return True
+    # Compara también cómo se pronuncian cifras, unidades y palabras cortas.
+    oidas, pronunciadas = _pronunciadas(oido), _pronunciadas(diciendo)
+    if oidas and (" " + " ".join(oidas) + " ") in (" " + " ".join(pronunciadas) + " "):
+        return True
+    # «Ponlo al 50 %» no es un eco de «ponlo al 30 %».
+    for cifra in re.findall(r"\d+(?:[.,]\d+)?", oido):
+        if not set(_pronunciadas(cifra)).issubset(pronunciadas):
+            return False
     dichas = {p[:5] for p in re.findall(r"\w+", normal(diciendo))}
     palabras = [p[:5] for p in re.findall(r"\w+", normal(oido)) if len(p) > 2]
     return bool(palabras and dichas) and sum(p in dichas for p in palabras) >= len(palabras) * 0.6
+
+
+def _pronunciadas(frase):
+    from boca import para_decir
+    return re.findall(r"\w+", normal(para_decir(frase)))
 
 
 def se_oyo(texto, nombrado, resto, diciendo):

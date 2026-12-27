@@ -6,6 +6,18 @@ import {al, api, avisar, emitir, gustos, mandarAudio, pausa, pedirVoz} from "./n
 const limitar = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x));
 const CORTA = /^\W*(par[aáe]|basta|c[aá]llate|callate|silencio|cort[aá]|ya est[aá])\W*$/i;
 
+/** Solo frases completas. Repetir la lectura nunca vuelve a ejecutar el pedido. */
+export function ordenDeVoz(texto) {
+  const t = texto.toLowerCase().normalize("NFD").replace(/\p{M}/gu, "").replace(/[^a-z0-9]+/g, " ").trim()
+    .replace(/^(?:orion |por favor )+/, "").replace(/ por favor$/, "").replace(/^(?:puedes|podes) /, "");
+  if (/^(?:repite|repeti|repetime|repiteme|repitete) (?:lo ultimo|la ultima respuesta|lo que dijiste)$/.test(t)
+      || /^(?:vuelve|volve) a leer (?:lo ultimo|la ultima respuesta)$/.test(t)) return "repetir";
+  if (/^(?:habla|hablar|hablame|lee|leer) mas (?:despacio|lento|lenta)$/.test(t)) return "lento";
+  if (/^(?:habla|hablar|hablame|lee|leer) mas (?:rapido|rapida)$/.test(t)) return "rapido";
+  if (/^(?:(?:habla|hablar|lee|leer) (?:a )?velocidad normal|(?:restaura|restablece) (?:la )?velocidad de (?:la |tu )?voz)$/.test(t)) return "normal";
+  return "";
+}
+
 // ---------- Boca ----------
 
 const paraDecir = t => t.replace(/```[\s\S]*?(?:```|$)/g, " ").replace(/\bORION\b/g, "Orión")
@@ -37,7 +49,8 @@ class Boca {
     this.cola = [];
     this.actual = null;
     this.n = 0;
-    this.dichas = "";         // lo último que dijo, para reconocer su propia voz en el micrófono
+    this.ultima = this.anterior = "";
+    this.termino = -Infinity;
     this.sinRed = 0;          // hasta cuándo conviene usar una voz de esta PC
     this.sinPropia = 0;       // si la de ORION falló, hasta cuándo habla la de Windows
     this.fuente = null;       // lo que está sonando con la voz de ORION
@@ -57,7 +70,7 @@ class Boca {
 
   voz() {
     const todas = this.voces(), privado = this.datos.ajustes["privado.activo"], local = privado || !navigator.onLine || performance.now() < this.sinRed;
-    return (local && todas.find(v => v.localService)) || (!privado && todas[0]) || null;
+    return (local ? todas.find(v => v.localService) : todas[0]) || null;
   }
 
   /** En silencio no habla. En modo privado, solo con una voz de esta PC: las otras mandan el texto a Microsoft. */
@@ -65,7 +78,22 @@ class Boca {
 
   get hablando() { return Boolean(this.actual || this.cola.length); }
 
-  get diciendo() { return this.dichas.slice(-600); }
+  // Solo cuenta lo que llegó a sonar. Una frase cancelada durante la síntesis no produjo eco.
+  get diciendo() {
+    if (performance.now() - this.termino >= 1500) return this.sonando ? this.ultima : "";
+    return [this.anterior, this.ultima].filter(Boolean).join(" ");
+  }
+
+  alSonar(texto) {
+    this.anterior = performance.now() - this.termino < 1500 ? this.ultima : "";
+    this.ultima = texto;
+    this.sonando = true;
+  }
+
+  alTerminar() {
+    if (this.sonando) this.termino = performance.now();
+    this.sonando = false;
+  }
 
   /** muda: solo se muestra. oculta: solo se oye. */
   decir(texto, {muda = false, oculta = false} = {}) {
@@ -97,7 +125,18 @@ class Boca {
 
   preparar(frase) { return frase.audio ??= pedirVoz(frase.texto, gustos.velocidad, this.corte.signal); }
 
+  cambiarVelocidad(orden) {
+    const paso = orden === "lento" ? -.1 : .1;
+    gustos.velocidad = orden === "normal" ? 1.05 : limitar(Math.round((gustos.velocidad + paso) * 100) / 100, .8, 1.5);
+    // La frase en curso sigue sonando. La siguiente se prepara con el nuevo ritmo.
+    if (this.cola[1]?.audio) {
+      delete this.cola[1].audio;
+      this.adelantar();
+    }
+  }
+
   pasar() {
+    this.alTerminar();
     this.actual = this.fuente = null;
     this.cola.shift();
     if (this.cola.length) { this.seguir(); this.adelantar(); }
@@ -111,7 +150,6 @@ class Boca {
   async sonar(frase) {
     const {n, texto} = frase;
     this.actual = frase;
-    this.dichas = (this.dichas + " " + texto).slice(-1200);
     try {
       const {muestras, ritmo} = await this.preparar(frase);
       if (this.actual !== frase) return;
@@ -130,6 +168,7 @@ class Boca {
       f.connect(this.medidor);
       this.fuente = f;
       f.start();
+      this.alSonar(texto);
       const t0 = a.currentTime, dice = desde => { if (this.actual === frase) emitir({tipo: "dice", n, desde}); };
       const reloj = setInterval(() => dice(Math.floor((a.currentTime - t0) / b.duration * texto.length)), 80);
       f.onended = () => { clearInterval(reloj); dice(Infinity); if (this.actual === frase) this.pasar(); };
@@ -153,12 +192,12 @@ class Boca {
 
   /** Con una voz de Windows. */
   leer() {
-    const {n, texto} = this.cola[0], u = new SpeechSynthesisUtterance(texto), voz = this.voz();
+    const frase = this.cola[0], {n, texto} = frase, inicio = frase.desde || 0;
+    const u = new SpeechSynthesisUtterance(texto.slice(inicio)), voz = this.voz();
     u.voice = voz;
     u.lang = voz?.lang || this.idioma;
     u.rate = gustos.velocidad;
     this.actual = u;
-    this.dichas = (this.dichas + " " + texto).slice(-1200);
     const dice = desde => emitir({tipo: "dice", n, desde});
     const fin = () => {
       clearTimeout(reloj);
@@ -168,13 +207,21 @@ class Boca {
     };
     // Algunas voces no avisan que terminaron: si pasa demasiado tiempo, sigue con la próxima.
     const reloj = setTimeout(fin, 6000 + texto.length * 130 / gustos.velocidad);
-    u.onstart = () => { if (this.actual === u) dice(0); };
-    u.onboundary = e => { if (this.actual === u) dice(e.charIndex); };
+    u.onstart = () => { if (this.actual === u) { this.alSonar(u.text); dice(inicio); } };
+    u.onboundary = e => {
+      if (this.actual !== u) return;
+      const desde = inicio + e.charIndex;
+      dice(desde);
+      if (e.name === "word") frase.desde = desde + (e.charLength || 0);
+    };
     u.onend = fin;
     u.onerror = e => {
-      if (this.actual === u && voz && !voz.localService && e.error !== "interrupted" && e.error !== "canceled") {
+      if (this.actual === u && voz && !voz.localService && !frase.reintento && e.error !== "interrupted" && e.error !== "canceled") {
+        this.sinRed = performance.now() + 300000;
+        if (!texto.slice(frase.desde || 0).match(/[\p{L}\p{N}]/u)) return fin();
         clearTimeout(reloj);
-        this.sinRed = performance.now() + 300000;  // se cortó internet: la repite con la voz de Windows
+        frase.reintento = true;
+        this.alTerminar();
         this.actual = null;
         return this.seguir();
       }
@@ -185,6 +232,7 @@ class Boca {
 
   callar() {
     const hablaba = this.hablando;
+    this.alTerminar();
     this.cola = [];
     this.actual = null;
     this.corte.abort();
@@ -386,11 +434,9 @@ export class Voz {
     this.boca = new Boca(datos);
     this.oido = null;
     this.hasta = 0;             // hasta cuándo acepta una frase sin que lo nombres
-    this.callo = -1e9;          // cuándo terminó de hablar
     this.sostenido = false;     // mientras se mantiene apretado el botón o el atajo
     this.conversa = false;      // el pedido en curso se hizo hablando
     this.abriendo = null;
-    al("callo", () => { this.callo = performance.now(); });
     al("microfono_perdido", () => { this.cerrar(); this.revisar(); });
     al("ajustes", () => { if (this.oido && (this.apagado || this.local !== this.oido instanceof OidoLocal)) this.reabrir(); });
     let reloj;
@@ -461,8 +507,8 @@ export class Voz {
       return false;
     }
     const contexto = () => {
-      const hablando = this.boca.hablando, recien = hablando || performance.now() < this.callo + 1500;
-      return {hablando, sostenido: this.sostenido, llamar: !this.atento && !hablando, diciendo: recien ? this.boca.diciendo : ""};
+      const hablando = this.boca.hablando;
+      return {hablando, sostenido: this.sostenido, llamar: !this.atento && !hablando, diciendo: this.boca.diciendo};
     };
     const o = new (local ? OidoLocal : OidoMicrosoft)(r => this.oyo(r), contexto, this.datos.idioma);
     try {
@@ -513,8 +559,11 @@ export class Voz {
     if (r.eco) return;
     // Mientras habla, lo que se oiga puede ser la tele: solo valen su nombre, un «pará» o la charla en curso.
     if (this.boca.hablando && !this.conversa && !r.nombrado && !CORTA.test(r.texto)) return;
-    const hablaba = this.boca.callar();
-    if (r.nombrado && !r.texto) return this.frase(9);  // solo «ORION»: espera el pedido
+    const hablaba = this.boca.hablando;
+    if (r.nombrado && !r.texto) {
+      this.boca.callar();
+      return this.frase(9);  // solo «ORION»: espera el pedido
+    }
     this.hasta = 0;
     this.conversa = true;
     const suelta = !r.nombrado && (this.suelta || hablaba);

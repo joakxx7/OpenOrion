@@ -242,6 +242,7 @@ function habla(caja, {datos, voz}, guardar) {
       })));
   };
   alVoces();
+  const velocidad = deslizador(.8, 1.5, .05, gustos.velocidad, v => `${numero(v, 2)}×`, v => { gustos.velocidad = v; probar(); });
   caja.append(
     bloque("Qué te digo", [
       opcion("Personalidad", "Cambia cómo te hablo, no lo que sé hacer.", elegir(CARACTERES, a.personalidad, guardar("personalidad"))),
@@ -250,7 +251,7 @@ function habla(caja, {datos, voz}, guardar) {
     bloque("En voz alta o por escrito", [
       opcion("Responder en voz alta", "", elegir([["siempre", "Siempre"], ["voz", "Solo si me hablas"], ["nunca", "Nunca"]], gustos.hablar, v => { gustos.hablar = v; })),
       opcion("Modo silencioso", "Contesto solo por escrito, y sin sonidos.", interruptor(a.silencio, guardar("silencio")))]),
-    bloque("Mi voz", [voces, opcion("Velocidad", "", deslizador(.8, 1.5, .05, gustos.velocidad, v => `${numero(v, 2)}×`, v => { gustos.velocidad = v; probar(); })),
+    bloque("Mi voz", [voces, opcion("Velocidad", "", velocidad),
     opcion("Tono", "Más agudo o más grave, sin cambiar la velocidad.", deslizador(-5, 5, 1, gustos.tono, v => v === 0 ? "Normal" : v > 0 ? `+${v}, más agudo` : `${v}, más grave`, v => { gustos.tono = v; probar(); })),
     barra(boton("Escuchar cómo sueno", probar, {icono: "lanzar"}))]));
   if (datos.boca) {
@@ -279,7 +280,12 @@ function habla(caja, {datos, voz}, guardar) {
       bloque("Importar perfil", [nota("Elige un JSON de Supertonic 3 que tengas permiso de usar. Reemplaza el perfil importado anterior. No admite grabaciones."),
         barra(botonSeguro("Importar perfil", "¿Elegir y usar el perfil?", importar, "boton"))]));
   }
-  return {al: {voces: alVoces}};
+  return {al: {voces: alVoces, gusto: e => {
+    if (e.cual !== "velocidad") return;
+    const control = velocidad.querySelector("input");
+    control.value = e.valor;
+    control.dispatchEvent(new Event("input"));
+  }}};
 }
 
 /** Con qué micrófono, y una prueba para saber si anda. */

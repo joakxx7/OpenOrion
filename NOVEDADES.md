@@ -2,6 +2,12 @@
 
 Lo que cambió en cada versión. Esta lista también la muestran el instalador y el aviso de actualización.
 
+## 3.6.6
+
+- **Controla la lectura.** Di o escribe «habla más despacio», «habla más rápido» o «habla a velocidad normal». Con «repite lo último», ORION vuelve a leer la respuesta de la charla actual sin ejecutar otra vez el pedido.
+- **Menos cortes y repeticiones.** ORION reconoce mejor su propio eco al decir cifras, horas y siglas. Si detecta una frase de fondo, espera a saber si es para él antes de cortar la respuesta. Puedes interrumpirlo con «pará».
+- **Cada cosa a su tiempo.** Si llega un recordatorio mientras ORION contesta, aparece enseguida y espera para hablar. Si una voz en línea de Windows falla e indica hasta dónde leyó, ORION intenta continuar desde ahí.
+
 ## 3.6.5
 
 - **Menos trabajo en reposo.** La ventana evita actualizar controles que siguen iguales. El reloj se actualiza al cambiar el minuto y al volver a la ventana.

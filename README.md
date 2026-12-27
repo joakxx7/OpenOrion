@@ -29,7 +29,11 @@ Un chat de IA te explica cómo se hace algo. ORION lo hace: le dices «abre Disc
 
 ## Qué puede hacer
 
-**Nuevo en la 3.6.5** · [Menos trabajo en reposo](GUIA.md#consumo)
+**Nuevo en la 3.6.6** · [Controlar la lectura](GUIA.md#controlar-la-lectura)
+
+Prueba «habla más despacio», «habla más rápido», «habla a velocidad normal» o «repite lo último». ORION puede volver a leer una respuesta sin volver a ejecutar la tarea. También reconoce mejor su propio eco al decir números y siglas.
+
+**Desde la 3.6.5** · [Menos trabajo en reposo](GUIA.md#consumo)
 
 ORION evita actualizar controles que siguen iguales y consulta la cola de tareas sin recorrer el historial de encargos terminados. También abre más rápido la lista de charlas largas.
 
