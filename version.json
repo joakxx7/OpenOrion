@@ -1,6 +1,6 @@
 {
-  "version": "3.6.4",
-  "url": "https://github.com/joakxx7/OpenOrion/releases/download/v3.6.4/ORION-Setup-3.6.4.exe",
-  "sha256": "6812eca3b7080d149ea5787c5075a096c9542fe6cc1e3ca48d149b5e3b1f5197",
-  "notas": "- **Dos pedidos a la vez.** Puedes hacer otra pregunta mientras ORION sigue trabajando. Cada respuesta queda junto a su pedido aunque terminen al revés. La voz da prioridad al más reciente y la respuesta anterior queda en el chat.\n- **Voz más clara.** La voz local lee mejor los decimales, las temperaturas bajo cero, las fechas y las siglas. Las respuestas largas se dividen en frases más cortas y los enlaces con título se leen por su nombre.\n- **Menos confusiones en el chat.** Cada pedido conserva sus adjuntos. Si hay varias confirmaciones pendientes, ORION te pide que elijas en pantalla. También se corrigió la superposición del título y el buscador en ventanas anchas."
+  "version": "3.6.5",
+  "url": "https://github.com/joakxx7/OpenOrion/releases/download/v3.6.5/ORION-Setup-3.6.5.exe",
+  "sha256": "d9c31d7c7e68d1eeaa7228462dc90723c8bb40bf19287b4a4a400b1ab0687b17",
+  "notas": "- **Menos trabajo en reposo.** La ventana evita actualizar controles que siguen iguales. El reloj se actualiza al cambiar el minuto y al volver a la ventana.\n- **Tareas en espera.** ORION localiza antes los encargos pendientes, las pausas y los avisos sin ver. Cuando hay lugar para empezar una tarea, lee solo la primera de la cola.\n- **Historial más ágil.** Al mostrar las charlas, busca el primer pedido de cada una sin reordenar todos sus mensajes."
 }
