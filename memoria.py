@@ -399,9 +399,12 @@ class Memoria:
         """Las conversaciones guardadas, de la última a la primera. Con un texto, solo las que hablan de eso."""
         cuales = [str(int(c)) for c in {m["charla"] for m in self.buscar("mensajes", texto, 300)}] if texto.strip() else None
         donde = "" if cuales is None else f"WHERE charla IN ({', '.join(cuales) or 'NULL'})"
+        # Busca el primer pedido por id, sin ordenar todos los mensajes de cada charla por rol.
         return self.filas(
-            "SELECT charla id, min(momento) desde, max(momento) hasta, count(*) mensajes, (SELECT texto FROM mensajes x WHERE x.charla = m.charla "
-            f"ORDER BY rol = 'usuario' DESC, id LIMIT 1) primero FROM mensajes m {donde} GROUP BY charla ORDER BY charla DESC LIMIT ?", limite)
+            "SELECT charla id, min(momento) desde, max(momento) hasta, count(*) mensajes, "
+            "coalesce((SELECT texto FROM mensajes x WHERE x.charla = m.charla AND x.rol = 'usuario' ORDER BY x.id LIMIT 1), "
+            "(SELECT texto FROM mensajes x WHERE x.charla = m.charla ORDER BY x.id LIMIT 1)) primero "
+            f"FROM mensajes m {donde} GROUP BY charla ORDER BY charla DESC LIMIT ?", limite)
 
     def una_charla(self, id):
         return self._ultimos(id, 500)

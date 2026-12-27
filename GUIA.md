@@ -253,6 +253,8 @@ Tus datos están en la carpeta `.orion` de tu usuario, sin cifrar: quien use tu 
 
 ## Consumo
 
+Desde la 3.6.5, el reloj se actualiza al cambiar de minuto y al volver a la ventana. ORION mantiene separada la lista de trabajos pendientes para consultarla más rápido. Estas mejoras se aplican automáticamente y conservan el historial.
+
 Puedes hacer estas preguntas en el chat sin cargar el modelo de IA. ORION solo consulta información y deja abiertos tus programas.
 
 | Pregunta | Respuesta |

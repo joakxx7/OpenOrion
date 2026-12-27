@@ -601,6 +601,41 @@ class VariosTrabajos(unittest.TestCase):
         self.trabajos = Trabajos(self.lab.memoria, self.lab.ajustes, self.lab.parada, self.lab.avisar)
         self.lab.parada.al_parar(self.trabajos.cancelar)
 
+    def test_cola_por_prioridad_y_desempate_por_antiguedad(self):
+        t = self.trabajos
+        for pedido, prioridad in (("última", 3), ("primera", 1), ("segunda", 1)):
+            t._anotar(pedido, "mision", "en cola", None, {}, prioridad=prioridad)
+        for pedido in ("primera", "segunda", "última"):
+            f, _ = t._proximo()
+            self.assertEqual(f["pedido"], pedido)
+            t.cancelar(f["id"])
+        self.assertEqual(t._proximo(), (None, None))
+
+    def test_con_cola_ocupada_pasa_el_liviano(self):
+        from types import SimpleNamespace
+        t = self.trabajos
+        t.hay_que_esperar = lambda: True
+        t.leer_plan = lambda plan: SimpleNamespace(liviano=plan == "liviano")
+        t._anotar("sin plan", "mision", "en cola", None, {})
+        for nombre in ("pesado", "liviano"):
+            t._anotar(nombre, "mision", "en cola", SimpleNamespace(como_json=lambda: nombre), {})
+        self.assertEqual(t._proximo()[0]["pedido"], "liviano")
+        t._activos = {n: Trabajo("espera") for n in range(12)}
+        self.assertEqual(t._proximo(), (None, None))
+
+    def test_pausas_y_avisos_en_una_base_anterior(self):
+        m = self.lab.memoria
+        m.ejecutar("DROP INDEX trabajos_pendientes")
+        m.ejecutar("DROP INDEX trabajos_sin_ver")
+        id = self.trabajos.postergar("Pendiente", "manual")
+        self.trabajos._anotar("Simulada", "mision", "en pausa", None, {}, simulado=True)
+        t = Trabajos(m, self.lab.ajustes, self.lab.parada, self.lab.avisar)
+        self.assertEqual(t.en_pausa("manual"), 1)
+        self.assertEqual([f["id"] for f in t.sin_ver()], [id])
+        t.marcar_vistos()
+        self.assertEqual(t.sin_ver(), [])
+        self.assertEqual(t.en_pausa("manual"), 1)
+
     def test_simultaneos_cancelar_y_tope(self):
         seguir = threading.Event()
 
@@ -718,6 +753,18 @@ class Configuracion(unittest.TestCase):
 
 class Danados(unittest.TestCase):
     """Un archivo roto no puede dejar a ORION sin arrancar."""
+
+    def test_titulos_con_y_sin_pedido(self):
+        m = Memoria(CASA / (uuid.uuid4().hex + ".db"))
+        self.addCleanup(m.cerrar)
+        for rol, texto in (("orion", "Aviso"), ("orion", "Otro aviso")):
+            m.anotar_mensaje(rol, texto)
+        m.charla_nueva()
+        for rol, texto in (("orion", "Saludo"), ("usuario", "Primera pregunta"), ("usuario", "Segunda pregunta")):
+            m.anotar_mensaje(rol, texto)
+        self.assertEqual([(c["primero"], c["mensajes"]) for c in m.charlas()], [("Primera pregunta", 3), ("Aviso", 2)])
+        self.assertEqual(m.charlas("Segunda")[0]["primero"], "Primera pregunta")
+        self.assertEqual(len(m.charlas(limite=1)), 1)
 
     def test_actualiza_historial_sin_perder_mensajes(self):
         ruta = CASA / (uuid.uuid4().hex + ".db")

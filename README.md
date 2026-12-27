@@ -29,7 +29,11 @@ Un chat de IA te explica cómo se hace algo. ORION lo hace: le dices «abre Disc
 
 ## Qué puede hacer
 
-**Nuevo en la 3.6.4** · [Dos pedidos a la vez](GUIA.md#dos-pedidos-a-la-vez)
+**Nuevo en la 3.6.5** · [Menos trabajo en reposo](GUIA.md#consumo)
+
+ORION evita actualizar controles que siguen iguales y consulta la cola de tareas sin recorrer el historial de encargos terminados. También abre más rápido la lista de charlas largas.
+
+**Desde la 3.6.4** · [Dos pedidos a la vez](GUIA.md#dos-pedidos-a-la-vez)
 
 Si haces otra pregunta mientras ORION trabaja, cada respuesta queda junto a su pedido en el chat. La voz da prioridad al último y lee mejor las fechas, los decimales y las siglas.
 

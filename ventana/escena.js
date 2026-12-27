@@ -25,6 +25,9 @@ const LUCE = [["piensa", "Así pienso"], ["investiga", "Así investigo"], ["plan
 const enSegundos = s => `${numero(s, s < 10 ? 1 : 0)} s`;
 const cuantoVa = a => a.total === 100 ? `${a.hecho} %` : `${a.hecho} de ${a.total}`;
 const minuscula = t => t.charAt(0).toLowerCase() + t.slice(1);
+function atributo(nodo, nombre, valor) {
+  if (nodo.getAttribute(nombre) !== String(valor)) nodo.setAttribute(nombre, valor);
+}
 /** El círculo cuenta lo que hace de verdad: qué clase de acción es, o en qué etapa va. */
 function andando(t) {
   const [modo, texto] = ANDA[t.estado] || ANDA.pensando;
@@ -277,11 +280,11 @@ export class Escena {
     if (t.listo) return;
     const a = t.avance?.total > 1 && t.avance, texto = (t.simulado ? "Simulando: " : "") + (a.texto || t.detalle || andando(t)[1]), lleva = Math.floor((performance.now() - t.desde) / 1000);
     if (t.anda.textContent !== texto) t.anda.textContent = texto;
-    t.barra.hidden = !a;
+    t.barra.toggleAttribute("hidden", !a);
     if (a) {
       t.barra.style.setProperty("--cuanto", a.hecho / a.total);
-      t.barra.setAttribute("aria-valuemax", a.total);
-      t.barra.setAttribute("aria-valuenow", a.hecho);
+      atributo(t.barra, "aria-valuemax", a.total);
+      atributo(t.barra, "aria-valuenow", a.hecho);
     }
     t.lleva.textContent = [a && cuantoVa(a), lleva >= 3 && `${lleva} s`].filter(Boolean).join(" · ");
   }
@@ -423,7 +426,8 @@ export class Escena {
 
   /** Por qué etapas pasó y cuánto llevó cada una. Si contesta al instante no hace falta contarlo. */
   pintarFases(t = this.actual) {
-    if (!t || t !== this.actual) return;
+    if (!t || t !== this.actual || t.fasesTerminadas) return;
+    if (t.listo) t.fasesTerminadas = true;
     const ahora = performance.now(), total = t.duro ?? (ahora - t.desde) / 1000;
     const filas = total < 1.5 ? [] : t.orden.filter(x => ETAPAS[x]).map(x => {
       const viva = !t.listo && x === t.etapa;
@@ -502,21 +506,23 @@ export class Escena {
     }
     const vivos = [...this.trabajos.values()], t = vivos.includes(this.actual) && this.actual, lleva = t ? Math.floor((performance.now() - t.desde) / 1000) : 0;
     document.body.classList.toggle("ocupado", vivos.length > 0 || voz.boca.hablando);
-    $("cuanto").textContent = lleva >= 3 && !["habla", "permiso", "pregunta"].includes(modo) ? `${lleva} s` : "";
-    $("sugerencias").hidden = this.actual !== null || !["reposo", "juega", "habla", "despierta", "privado", "silencio"].includes(modo);
+    const cuanto = lleva >= 3 && !["habla", "permiso", "pregunta"].includes(modo) ? `${lleva} s` : "";
+    if ($("cuanto").textContent !== cuanto) $("cuanto").textContent = cuanto;
+    $("sugerencias").toggleAttribute("hidden", this.actual !== null || !["reposo", "juega", "habla", "despierta", "privado", "silencio"].includes(modo));
     this.pintarFases();
     for (const x of vivos) this.pintarVivo(x);
-    $("detenido").hidden = !this.datos.parada;
-    $("detener").hidden = this.datos.parada;
-    $("micro").setAttribute("aria-pressed", voz.atento);
+    $("detenido").toggleAttribute("hidden", !this.datos.parada);
+    $("detener").toggleAttribute("hidden", Boolean(this.datos.parada));
+    atributo($("micro"), "aria-pressed", voz.atento);
     $("micro").classList.toggle("abierto", voz.abierto);
     $("micro").classList.toggle("apagado", voz.apagado);
-    $("siempre").setAttribute("aria-pressed", voz.siempre);
-    $("lugar").setAttribute("aria-label", modo === "reposo" ? "Hablarle a ORION" : "Interrumpir a ORION");
+    atributo($("siempre"), "aria-pressed", voz.siempre);
+    atributo($("lugar"), "aria-label", modo === "reposo" ? "Hablarle a ORION" : "Interrumpir a ORION");
     this.pintarMarcha();
   }
 
   pintarMarcha() {
+    if (!this.trabajos.size && this.firma === "") return;
     const vivos = [...this.trabajos.values()].map(t => {
       const hechos = t.plan?.pasos.filter(x => x.estado === "hecho").length, [cuanto, total] = t.avance ? [t.avance.hecho, t.avance.total] : [hechos, t.plan?.pasos.length];
       return {t, cuanto, total, texto: [total > 1 && cuantoVa({hecho: cuanto, total}), t.detalle || t.avance?.texto || andando(t)[1]].filter(Boolean).join(" · ")};

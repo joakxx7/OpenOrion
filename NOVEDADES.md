@@ -2,6 +2,12 @@
 
 Lo que cambió en cada versión. Esta lista también la muestran el instalador y el aviso de actualización.
 
+## 3.6.5
+
+- **Menos trabajo en reposo.** La ventana evita actualizar controles que siguen iguales. El reloj se actualiza al cambiar el minuto y al volver a la ventana.
+- **Tareas en espera.** ORION localiza antes los encargos pendientes, las pausas y los avisos sin ver. Cuando hay lugar para empezar una tarea, lee solo la primera de la cola.
+- **Historial más ágil.** Al mostrar las charlas, busca el primer pedido de cada una sin reordenar todos sus mensajes.
+
 ## 3.6.4
 
 - **Dos pedidos a la vez.** Puedes hacer otra pregunta mientras ORION sigue trabajando. Cada respuesta queda junto a su pedido aunque terminen al revés. La voz da prioridad al más reciente y la respuesta anterior queda en el chat.

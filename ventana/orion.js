@@ -54,15 +54,20 @@ al("ajustes", e => { if (e.charla_nueva) escena.vaciarCharla(); });  // lo de un
 
 // ---------- Reloj ----------
 
+let proximoMinuto;
 function ponerHora() {
+  clearTimeout(proximoMinuto);
+  if (document.hidden) return;
   const a = new Date(), hora = a.toLocaleTimeString("es", {hour: "2-digit", minute: "2-digit", hourCycle: "h23"}), caja = $("hora");
+  proximoMinuto = setTimeout(ponerHora, 60000 - a.getTime() % 60000);
+  const fecha = mayuscula(a.toLocaleDateString("es", {weekday: "long", day: "numeric", month: "long"}));
+  if ($("fecha").textContent !== fecha) $("fecha").textContent = fecha;
   if (caja.getAttribute("aria-label") === hora) return;
   caja.setAttribute("aria-label", hora);
   if (!caja.children.length) caja.append(...[...hora].map(c => c === ":" ? el("span", {}, ":") : el("span.rueda", {}, el("span", {}, [..."0123456789"].map(d => el("i", {}, d))))));
   [...hora].forEach((c, i) => caja.children[i].style.setProperty("--digito", c));
-  $("fecha").textContent = mayuscula(a.toLocaleDateString("es", {weekday: "long", day: "numeric", month: "long"}));
 }
-setInterval(ponerHora, 1000);
+document.addEventListener("visibilitychange", ponerHora);
 ponerHora();
 
 // ---------- Agenda del inicio ----------

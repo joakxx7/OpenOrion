@@ -253,6 +253,10 @@ class Trabajos:
         self.al_empezar = lambda: None           # lo pone el laboratorio: deja libre el modelo
         for nombre, tipo in _COLUMNAS.items():
             memoria.columna("trabajos", nombre, tipo)
+        # Solo los pendientes. Incluso con años de historial, la cola se recorre por prioridad y luego por id.
+        memoria.ejecutar("CREATE INDEX IF NOT EXISTS trabajos_pendientes ON trabajos(estado, prioridad) "
+                         "WHERE estado = 'en cola' OR estado = 'en pausa' OR estado = 'en curso'")
+        memoria.ejecutar("CREATE INDEX IF NOT EXISTS trabajos_sin_ver ON trabajos(id) WHERE visto = 0 AND simulado = 0")
         self._despues_de_un_corte()
 
     def _despues_de_un_corte(self):
@@ -260,7 +264,7 @@ class Trabajos:
         m = self._memoria
         m.ejecutar("UPDATE trabajos SET origen = 'mision', prioridad = ? WHERE origen = 'charla' AND plan IS NOT NULL AND simulado = 0 AND "
                    "(estado = 'en curso' AND usados > ? OR estado = 'en pausa' AND motivo = ?)", PRIORIDAD["mision"], _LARGO, _CIERRE)
-        for f in m.filas("SELECT id, plan FROM trabajos WHERE origen = 'mision' AND (estado IN ('en curso', 'en cola') OR estado = 'en pausa' AND "
+        for f in m.filas("SELECT id, plan FROM trabajos WHERE origen = 'mision' AND (estado = 'en curso' OR estado = 'en cola' OR estado = 'en pausa' AND "
                          f"motivo IN ({', '.join('?' * len(SIGUEN_SOLAS))}))", *SIGUEN_SOLAS):
             if not _solo_espera(f["plan"]):
                 m.ejecutar("UPDATE trabajos SET estado = 'en pausa', motivo = ?, visto = 0 WHERE id = ?", CORTADO, f["id"])
@@ -361,7 +365,14 @@ class Trabajos:
 
     def _proximo(self):
         lugar = (len(self._ocupados()) < max(1, self._ajustes["limites.trabajos"] - 1)) and not self.hay_que_esperar()
-        for f in self._memoria.filas("SELECT * FROM trabajos WHERE estado = 'en cola' ORDER BY prioridad, id"):
+        if not lugar and len(self._activos) >= 12:
+            return None, None
+        # Con lugar basta el primero. Sin él, un plan liviano puede adelantarse a los que necesitan el modelo.
+        consulta = "SELECT * FROM trabajos WHERE estado = 'en cola'"
+        if not lugar:
+            consulta += " AND plan IS NOT NULL"
+        consulta += " ORDER BY prioridad, id" + (" LIMIT 1" if lugar else "")
+        for f in self._memoria.filas(consulta):
             plan = self.leer_plan(f["plan"]) if f["plan"] else None
             if lugar or (plan and plan.liviano and len(self._activos) < 12):
                 return f, plan
