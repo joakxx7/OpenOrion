@@ -8,7 +8,9 @@
 
 Abre programas, ordena archivos, programa, investiga y recuerda lo que le enseñas.<br>Gratis, de código abierto y con la IA corriendo en tu computadora, no en la nube.
 
-[**Descargar**](https://github.com/joakxx7/OpenOrion/releases/latest) · [Guía de uso](GUIA.md) · [Cómo está hecho](ARQUITECTURA.md) · [Novedades](NOVEDADES.md) · [English](#in-english)
+[**Descargar**](https://github.com/joakxx7/OpenOrion/releases/latest) · [Guía de uso](GUIA.md) · [Cómo está hecho](ARQUITECTURA.md) · [Novedades](NOVEDADES.md) · [English](README.international.md#english) · [Português (Brasil)](README.international.md#português-brasil)
+
+⭐ Si ORION te resulta útil o quieres seguir su desarrollo, considera darle una estrella. [Comparte tus pruebas y sugerencias](https://github.com/joakxx7/OpenOrion/issues).
 
 `Windows 10 y 11` · `En español` · `Licencia MIT` · `Creado por Joakxx7 · Jx7`
 
