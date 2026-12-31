@@ -1,6 +1,6 @@
 {
-  "version": "3.6.6",
-  "url": "https://github.com/joakxx7/OpenOrion/releases/download/v3.6.6/ORION-Setup-3.6.6.exe",
-  "sha256": "ab65ee7b654b43d6adf3bbbfb24067591de67486b161dc7286f9d481af2486ad",
-  "notas": "- **Controla la lectura.** Di o escribe «habla más despacio», «habla más rápido» o «habla a velocidad normal». Con «repite lo último», ORION vuelve a leer la respuesta de la charla actual sin ejecutar otra vez el pedido.\n- **Menos cortes y repeticiones.** ORION reconoce mejor su propio eco al decir cifras, horas y siglas. Si detecta una frase de fondo, espera a saber si es para él antes de cortar la respuesta. Puedes interrumpirlo con «pará».\n- **Cada cosa a su tiempo.** Si llega un recordatorio mientras ORION contesta, aparece enseguida y espera para hablar. Si una voz en línea de Windows falla e indica hasta dónde leyó, ORION intenta continuar desde ahí."
+  "version": "3.6.7",
+  "url": "https://github.com/joakxx7/OpenOrion/releases/download/v3.6.7/ORION-Setup-3.6.7.exe",
+  "sha256": "97b0505932e5960d2de96309950f7edaa15a59048f2e720b2006c99c2ac79b4f",
+  "notas": "- **ORION en inglés y en portugués.** Elige el idioma en Ajustes → General → Idioma. Cambian la ventana, las respuestas, la voz, lo que entiende al escucharte y la página del celular. El catálogo viene incluido: no descarga nada. El instalador sigue en español.\n- **Pídele cosas en tu idioma.** «Open Chrome», «what time is it?», «abra o Spotify» o «abaixe o volume» se resuelven al instante, con los mismos permisos de siempre. También entiende fechas como «tomorrow at 9 pm» o «daqui a 20 minutos».\n- **Tu idioma no cambia solo.** Si ya usabas ORION, sigue en español hasta que elijas otro. En una instalación nueva toma el de Windows si es inglés o portugués.\n\n*English:* ORION now speaks English and Portuguese. Go to Ajustes → General → Idioma and choose English.\n\n*Português:* o ORION agora fala inglês e português. Vá em Ajustes → General → Idioma e escolha Português."
 }
