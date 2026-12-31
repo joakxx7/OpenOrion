@@ -1,5 +1,6 @@
 // Equipo: cómo está la PC ahora, qué problemas tiene, cuánto puede usar ORION, y si un cambio la mejoró o la empeoró.
 
+import {idioma} from "../idioma.js";
 import {api, avisar, boton, botonSeguro, cuando, el, emitir, frase, icono, intentar, mayuscula, numero} from "../nucleo.js";
 import {barras, cifras, columnas, grafico, medidor} from "../graficos.js";
 import {barra, bloque, cabecera, deslizador, elegir, estado, fichas, hileras, interruptor, nota, opcion, pestanas, rotulado, segmentos, sinNada, tabla} from "../piezas.js";
@@ -194,7 +195,7 @@ function tiempo(caja, p) {
     const semana = r.dias.slice(7), antes = porDia(r.dias.slice(0, 7));
     const masUsados = (titulo, filas) => filas.length > 0 && bloque(titulo, barras(filas.map(f => ({nombre: f.programa, valor: f.segundos, texto: enHoras(f.segundos)}))));
     const columna = d => {
-      const f = new Date(`${d.dia}T12:00`), decir = como => mayuscula(f.toLocaleDateString("es", como));
+      const f = new Date(`${d.dia}T12:00`), decir = como => mayuscula(f.toLocaleDateString(idioma, como));
       return {dia: decir({weekday: "long", day: "numeric"}), corto: decir({weekday: "short", day: "numeric"}), valores: [d.segundos / 3600]};
     };
     const hay = r.semana.length > 0;

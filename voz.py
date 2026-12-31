@@ -23,6 +23,7 @@ import wave
 from array import array
 from operator import mul
 
+import idiomas
 import red
 from ajustes import OIDO
 from cerebro import decision
@@ -37,6 +38,10 @@ _VOSEO = ("Orión, abrí Spotify. Cerrá Discord. ¿Va a llover mañana? Bajá e
           "recordame, activá el modo gaming.")
 _TUTEO = ("Orión, abre Spotify. Cierra Discord. ¿Va a llover mañana? Baja el volumen, pon música, busca, agrega, "
           "recuérdame, activa el modo gaming.")
+_GUIAS = {"en": ("Orion, open Spotify. Close Discord. Is it going to rain tomorrow? Turn the volume down, play music, search, add, remind me, turn on gaming mode.",
+                 ("close", "open"), "Remind Open Close Send Search Put Lower Raise Stop"),
+          "pt": ("Orion, abra o Spotify. Feche o Discord. Vai chover amanhã? Abaixe o volume, toque música, busque, adicione, me lembre, ative o modo gaming.",
+                 ("feche o", "abra o"), "Lembre Avise Anote Abra Mande Busque Feche Abaixe Aumente Pare")}
 PARAKEET = "parakeet"  # el valor del ajuste, y la carpeta donde está
 ARCHIVOS_PARAKEET = ("encoder.int8.onnx", "decoder.int8.onnx", "joiner.int8.onnx", "tokens.txt", "bpe.vocab")
 _CHICO = "ggml-small-q5_1.bin"
@@ -79,12 +84,15 @@ def limpiar(texto):
 def _aclarar(texto):
     """Una sola palabra casi igual a «pará» es «pará»: cortar de más no hace daño, y no cortar, sí."""
     palabra = re.sub(r"\W", "", normal(texto))
+    if idiomas.actual() != "es":
+        return "Stop." if idiomas.actual() == "en" and palabra in ("stop", "stopp", "stap", "top") else "Pare." if idiomas.actual() == "pt" and palabra in ("pare", "para", "par", "pari") else texto
     return "Pará." if difflib.SequenceMatcher(None, palabra, "para").ratio() >= 0.75 else texto
 
 
 def _es_corta_y_clara(texto):
     """«Pará», «sí, dale», «¿qué hora es?»: no hace falta volver a escucharla."""
     _, resto = separar_nombre(texto)
+    resto = idiomas.entender(resto) or resto
     return decision.es_parar(resto) or decision.si_o_no(resto) is not None or decision.rapida(resto) is not None
 
 
@@ -94,8 +102,11 @@ _PACIENCIA = 4      # segundos que se lo espera
 
 def como_termina(texto):
     """«ya» si es una orden entera y se puede hacer sin esperar más, «espera» si se cortó en el medio («abrí el…»), o «»."""
+    texto = idiomas.entender(texto) or texto
     if decision.es_parar(texto) or decision.rapida(texto) is not None or programas.cual_orden(texto):
         return "ya"
+    if idiomas.actual() != "es":
+        return ""
     return "espera" if texto and decision.le_falta(texto) and len(texto.split()) > 1 else ""
 
 
@@ -133,7 +144,8 @@ def separar_nombre(texto):
 
 def es_eco(oido, diciendo):
     """Si lo que se oyó es la propia voz de ORION saliendo por los parlantes."""
-    if not diciendo or decision.es_parar(oido) or decision.si_o_no(oido) is False:
+    dicho = idiomas.entender(oido) or oido
+    if not diciendo or decision.es_parar(dicho) or decision.si_o_no(dicho) is False:
         return False
     # Puede faltar la última letra de una sigla si se cortó el audio justo ahí.
     sigla = re.fullmatch(r"\W*(?:(?:la|el)\s+)?([A-Z]{2,3})\W*", oido, re.I)
@@ -190,7 +202,7 @@ class _Whisper:
         self._proceso = hijos.lanzar(
             [str(OIDO / "whisper-server.exe"), "-m", str(OIDO / modelo), "--host", "127.0.0.1", "--port", str(puerto),
              # -nt: escucha de una sola pasada. -nlp: sin adivinar el idioma, que duplica la demora.
-             "--request-path", camino, "-l", "es", "-t", str(hilos), "-sns", "-nt", "-nlp", *extra], OIDO, prioridad_baja)
+             "--request-path", camino, "-l", idiomas.actual(), "-t", str(hilos), "-sns", "-nt", "-nlp", *extra], OIDO, prioridad_baja)
         limite = time.monotonic() + 20
         while True:
             try:
@@ -241,15 +253,25 @@ class Oido:
     def __init__(self, ajustes, idioma, nombres=lambda: []):
         """nombres: lo que se suele nombrar en esta PC, además de los programas."""
         self._ajustes, self._nombres = ajustes, nombres
+        self._abiertos = {}
+        self._candado = threading.Lock()   # de a una frase por vez
+        self.en_idioma(idioma)
+        self._programas, self._mirados = [], -1e9
+        self._usado = {}
+        self._reducido = self._cargando = False
+
+    def en_idioma(self, idioma):
+        """Qué espera oír. Los modelos abiertos se cierran: vuelven con el idioma nuevo."""
+        self.cerrar()
+        if idioma[:2] in _GUIAS:
+            self._guia, self._verbos, sueltas = _GUIAS[idioma[:2]]
+            self._seguido = ["Orion :3.0", *(f"{v} {x}" for x in _CONOCIDOS for v in self._verbos), *_CONOCIDOS, *sueltas.split()]
+            return
+        self._verbos = "cerrá", "abrí"
         vosea = idioma in ("es-AR", "es-UY", "es-PY")
         self._guia = _VOSEO if vosea else _TUTEO
         self._seguido = ["Orión :3.0", *(f"{v} {x}" for x in _CONOCIDOS for v in (("abrí", "cerrá") if vosea else ("abre", "cierra"))), *_CONOCIDOS,
                          *("Recordame Avisame Anotame Abrime Mandá Buscá Poné Cerrá Bajá Subí" if vosea else "Recuérdame Avísame Anótame Ábreme Manda Busca Cierra Baja Sube").split()]
-        self._programas, self._mirados = [], -1e9
-        self._candado = threading.Lock()   # de a una frase por vez
-        self._abiertos = {}
-        self._usado = {}
-        self._reducido = self._cargando = False
 
     def modelo(self, cual):
         """El modelo rápido o el preciso, si está instalado."""
@@ -267,7 +289,7 @@ class Oido:
         if time.monotonic() - self._mirados > 1800:
             self._mirados = time.monotonic()
             threading.Thread(target=self._mirar_programas, daemon=True).start()
-        abiertos = [f"{v} {x}" for x in programas.abiertos()[:12] for v in ("cerrá", "abrí")]  # lo más probable es que hable de lo que tiene adelante
+        abiertos = [f"{v} {x}" for x in programas.abiertos()[:12] for v in self._verbos]  # lo más probable es que hable de lo que tiene adelante
         limpios = (" ".join(re.sub(r"\(.*?\)|[^\w\s.+'-]", " ", x).split())[:40] for x in [*abiertos, *self._nombres(), *self._programas])
         return [*self._seguido, *dict.fromkeys(x for x in limpios if len(x) > 2)][:400]
 
@@ -351,7 +373,8 @@ class Oido:
         if not self.disponible:
             raise ValueError("el oído local no está instalado")
         nada = {"texto": "", "nombrado": False, "eco": False}
-        if not hay_voz(pcm):
+        corta = not hay_voz(pcm)
+        if corta and (idiomas.actual() != "en" or len(pcm) > 2 * RITMO * 3 or not any(pcm)):
             return nada
         t0 = time.monotonic()
         with self._candado:
@@ -360,9 +383,11 @@ class Oido:
             texto, como = _aclarar(limpiar(crudo)), "rapido"
             nombrado, _ = separar_nombre(texto)
             en_ruso = _OTRAS_LETRAS.search(texto)  # el de fábrica sabe 25 idiomas, y con mucho ruido a veces se confunde
+            if corta and not (confianza >= 0 and decision.es_parar(idiomas.entender(separar_nombre(texto)[1]) or "")):
+                return nada  # la vocal de «stop» es tan breve que parece un golpe: de eso solo vale una orden de parar, bien clara
             if not texto or confianza < quien.ruido or (llamar and not nombrado) or en_ruso and not self.modelo("preciso"):
                 return nada
-            ajeno = not nombrado and decision.otro_idioma(texto)
+            ajeno = not nombrado and idiomas.actual() == "es" and decision.otro_idioma(texto)
             duda = bool(en_ruso) or ajeno or confianza < quien.duda and not _es_corta_y_clara(texto)
             if duda and not adelanto:
                 mejor = self._preciso(pcm, texto, confianza)

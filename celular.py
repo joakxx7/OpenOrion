@@ -19,6 +19,7 @@ import threading
 import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
+import idiomas
 import propio
 import qr
 from ajustes import AQUI
@@ -34,7 +35,7 @@ _ENTRA = 24_000       # bytes de un pedido
 _MALOS = 20           # intentos fallidos seguidos antes de no atender a nadie por un minuto
 _CASA = [ipaddress.ip_network(r) for r in ("192.168.0.0/16", "10.0.0.0/8", "172.16.0.0/12")]
 _PAGINAS = {"/": ("ventana/celular.html", "text/html; charset=utf-8"), "/celular.css": ("ventana/celular.css", "text/css; charset=utf-8"),
-            "/celular.js": ("ventana/celular.js", "text/javascript; charset=utf-8")}
+            "/celular.js": ("ventana/celular.js", "text/javascript; charset=utf-8"), "/idioma.js": ("ventana/idioma.js", "text/javascript; charset=utf-8")}
 _REGLAS = "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
 _PUBLICA = ("Windows tiene esta red como pública, y en una red pública no me abro. Si es la de tu casa: Configuración de Windows, Red e Internet, "
             "Propiedades, y elige «Privada». Después vuelve acá.")
@@ -239,7 +240,7 @@ class Celular:
             r = j.pedir(texto, celular=True)
             return {"respuesta": r.get("respuesta", "")}
         if que == "parar":
-            return {"respuesta": j.pedir("pará todo", celular=True).get("respuesta", "")}
+            return {"respuesta": j.pedir({"es": "pará todo", "en": "stop everything", "pt": "pare tudo"}[idiomas.actual()], celular=True).get("respuesta", "")}
         if que != "estado":
             raise ValueError("ese pedido no existe")
         return {"charla": [{"rol": m["rol"], "texto": m["texto"][:6000]} for m in j.memoria.esta_charla(30)],
@@ -291,6 +292,8 @@ class _Manejador(BaseHTTPRequestHandler):
             return self._no()
         if self.path == "/icono.ico":
             return self._responder(200, "image/x-icon", (AQUI / "icono.ico").read_bytes())
+        if self.path == "/textos":  # las traducciones del programa: no llevan nada del usuario
+            return self._responder(200, "application/json; charset=utf-8", json.dumps(idiomas.catalogo(), ensure_ascii=False).encode())
         if self.path not in _PAGINAS:
             return self._no(404)
         archivo, tipo = _PAGINAS[self.path]

@@ -21,6 +21,7 @@ from dataclasses import dataclass, field, replace
 from pathlib import Path
 from urllib.parse import urlsplit
 
+import idiomas
 import red
 from ajustes import clave
 from cerebro import a_mano, llamacpp, nubes, servidor_modelo
@@ -757,7 +758,7 @@ def _para_ollama(sistema, mensajes):
                 salida[-1]["tool_calls"] = [
                     {"function": {"name": x.nombre, "arguments": x.argumentos}} for x in m.llamadas]
         else:
-            salida.append({"role": "tool", "tool_name": m.llamada.nombre, "content": m.texto})
+            salida.append({"role": "tool", "tool_name": m.llamada.nombre, "content": m.texto + idiomas.recuerda()})
     return salida
 
 
@@ -901,7 +902,7 @@ def _para_claude(mensajes, con_crudo):
             if bloques:  # de lo que hizo otro modelo va solo lo que dijo
                 salida.append({"role": "assistant", "content": bloques})
         elif propio:
-            bloque = {"type": "tool_result", "tool_use_id": m.llamada.id, "content": m.texto,
+            bloque = {"type": "tool_result", "tool_use_id": m.llamada.id, "content": m.texto + idiomas.recuerda(),
                       "is_error": m.error}
             if salida and salida[-1]["role"] == "user" and isinstance(salida[-1]["content"], list):
                 salida[-1]["content"].append(bloque)  # todos los resultados van en un mensaje

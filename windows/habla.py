@@ -7,20 +7,24 @@ import winsound
 import comtypes
 import comtypes.client
 
+import idiomas
+
+_FAMILIA = {"es": 0x0A, "en": 0x09, "pt": 0x16}
+
 
 def boca():
-    """Un hablante en español, o None si Windows no tiene ninguno."""
+    """Un hablante del idioma elegido, o None si Windows no tiene ninguno."""
     b = comtypes.client.CreateObject("SAPI.SpVoice")
     for voz in b.GetVoices():
-        idiomas = voz.GetAttribute("Language").split(";")
-        if any(int(x, 16) & 0x3FF == 0x0A for x in idiomas if x):
+        suyos = voz.GetAttribute("Language").split(";")
+        if any(int(x, 16) & 0x3FF == _FAMILIA[idiomas.actual()] for x in suyos if x):
             b.Voice = voz
             return b
     return None
 
 
 def _dicho(texto):
-    return texto.replace("ORION", "Orión")  # en mayúsculas y sin tilde, algunas voces lo deletrean
+    return texto.replace("ORION", "Orión" if idiomas.actual() == "es" else "Orion")  # en mayúsculas y sin tilde, algunas voces lo deletrean
 
 
 def en_memoria(texto):

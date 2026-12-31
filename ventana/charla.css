@@ -254,3 +254,5 @@ textarea.ed-campo::selection { color: transparent; background: color-mix(in srgb
   #chat-lista { width: 300px; } #chat .orion { font-size: 16.5px; } .codigo pre, .editor-chat { font-size: 14px; } .chat-filas li { font-size: 15px; } #chat-barra h1 { font-size: 18px; }
 }
 @media (min-width: 2300px) and (min-height: 1200px) { body.en-chat { --lectura: 1080px; } #chat-lista { width: 360px; } #chat .orion { font-size: 18px; } .codigo pre, .editor-chat { font-size: 16px; } }
+html:lang(en) #chat .orion.error::before { content: "I couldn't. "; }
+html:lang(pt) #chat .orion.error::before { content: "Não consegui. "; }

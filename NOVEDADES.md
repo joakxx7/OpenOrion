@@ -2,6 +2,16 @@
 
 Lo que cambió en cada versión. Esta lista también la muestran el instalador y el aviso de actualización.
 
+## 3.6.7
+
+- **ORION en inglés y en portugués.** Elige el idioma en Ajustes → General → Idioma. Cambian la ventana, las respuestas, la voz, lo que entiende al escucharte y la página del celular. El catálogo viene incluido: no descarga nada. El instalador sigue en español.
+- **Pídele cosas en tu idioma.** «Open Chrome», «what time is it?», «abra o Spotify» o «abaixe o volume» se resuelven al instante, con los mismos permisos de siempre. También entiende fechas como «tomorrow at 9 pm» o «daqui a 20 minutos».
+- **Tu idioma no cambia solo.** Si ya usabas ORION, sigue en español hasta que elijas otro. En una instalación nueva toma el de Windows si es inglés o portugués.
+
+*English:* ORION now speaks English and Portuguese. Go to Ajustes → General → Idioma and choose English.
+
+*Português:* o ORION agora fala inglês e português. Vá em Ajustes → General → Idioma e escolha Português.
+
 ## 3.6.6
 
 - **Controla la lectura.** Di o escribe «habla más despacio», «habla más rápido» o «habla a velocidad normal». Con «repite lo último», ORION vuelve a leer la respuesta de la charla actual sin ejecutar otra vez el pedido.

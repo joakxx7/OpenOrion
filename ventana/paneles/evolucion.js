@@ -1,5 +1,6 @@
 // Evolución: cómo viene andando ORION. Cada número sale de lo que pasó de verdad, y donde no hay datos no hay número.
 
+import {idioma} from "../idioma.js";
 import {avisar, boton, botonSeguro, cuando, el, frase, intentar, mayuscula, numero} from "../nucleo.js";
 import {barras, cifras, columnas} from "../graficos.js";
 import {barra, bloque, cabecera, elegir, estado, grupo, hileras, interruptor, nota, opcion, pestanas, punteada, rotulado, segmentos, sinNada, tabla} from "../piezas.js";
@@ -10,7 +11,7 @@ import {plegado, renglon} from "./pasos.js";
 export const evolucion = (caja, p, vista = "resumen") => pestanas(caja, {
   resumen: ["Resumen", c => resumen(c, p)], pruebas: ["Pruebas", c => pruebas(c, p, vista === "cambios")], mejoras: ["Mejoras", c => mejoras(c, p)], ias: ["IA propia", c => ias(c, p)]}, vista === "cambios" ? "pruebas" : vista);
 
-const fecha = (dia, forma) => new Date(`${dia}T12:00`).toLocaleDateString("es", forma);
+const fecha = (dia, forma) => new Date(`${dia}T12:00`).toLocaleDateString(idioma, forma);
 const duracion = s => s < 90 ? `${Math.round(s)} segundos` : s < 5400 ? `${Math.round(s / 60)} minutos` : `${numero(s / 3600, 1)} horas`;
 const veces = n => `${n} ${n === 1 ? "vez" : "veces"}`;
 

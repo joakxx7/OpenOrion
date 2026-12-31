@@ -87,3 +87,6 @@ body[data-modo=reposo] #centro:has(#dicho:empty):has(#pedido:empty) #estado:empt
 .comparacion::backdrop { background:#0009; }
 .comparacion .cambio { margin:14px 0; max-width:100%; }
 .comparacion .cambio ol { max-height:55vh; }
+/* El saludo, en los otros idiomas de ventana/idioma.js. */
+html:lang(en) body[data-modo=reposo] #centro:has(#dicho:empty):has(#pedido:empty) #estado:empty::before { content:"What are we doing today?"; }
+html:lang(pt) body[data-modo=reposo] #centro:has(#dicho:empty):has(#pedido:empty) #estado:empty::before { content:"O que fazemos hoje?"; }

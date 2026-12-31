@@ -7,6 +7,7 @@ import time
 
 import actualizar
 import herramientas
+import idiomas
 import propio
 import red
 from adjuntos import Adjuntos
@@ -72,6 +73,12 @@ class Orion:
         self.idioma, self.pais = equipo.idioma(self.ajustes["idioma"])
         self.memoria = abrir(carpeta / "orion.db", lambda texto: avisar({"tipo": "aviso_interno", "texto": texto}))
         self.memoria.importar(carpeta / "datos.json")
+        # Hasta la 3.6.6 solo hablaba español: quien ya lo usaba así, con Windows en otro idioma, lo sigue teniendo en español hasta que lo cambie.
+        if self.ajustes["idioma"] == "auto" and not self.idioma.startswith("es") and not self.memoria.meta("idioma_elegido") and self.memoria.filas("SELECT 1 FROM mensajes LIMIT 1"):
+            self.ajustes.cambiar("idioma", "es")
+            self.idioma, self.pais = equipo.idioma("es")
+        self.memoria.meta("idioma_elegido", True)
+        idiomas.poner(self.idioma)
 
         # Seguridad: no depende del modelo ni de las herramientas.
         self.parada = Parada(avisar)
@@ -300,7 +307,13 @@ class Orion:
             self.oido.cerrar()
         if self.privacidad.sin_pantalla:
             self.ensenanza.cortar("entraste en modo privado")
-        otra = self.memoria.guarda() != guardaba or clave in ("personalidad", "detalle", "trato") and self.cerebro.con_claude
+        if clave == "idioma":
+            self.idioma, self.pais = equipo.idioma(self.ajustes["idioma"])
+            idiomas.poner(self.idioma)
+            for quien in (self.cerebro, self.ias):
+                quien._idioma, quien._pais = self.idioma, self.pais
+            self.oido.en_idioma(self.idioma)
+        otra = self.memoria.guarda() != guardaba or clave in ("personalidad", "detalle", "trato", "idioma") and self.cerebro.con_claude
         if otra:  # lo de una charla privada no pasa a la siguiente, ni al revés
             self.cerebro.charla_nueva()
         self.avisar({"tipo": "ajustes", "ajustes": self.ajustes.editables(), "charla_nueva": otra})
@@ -386,28 +399,33 @@ class Orion:
         return self.trabajos.lanzar(h["cuando"], plan=self.habilidades.como_plan(id), simulado=simulado, habilidad=id)
 
     def pedir(self, texto, simulado=False, **datos):
+        r = self._pedir(texto, simulado, **datos)
+        return {**r, "respuesta": idiomas.t(r["respuesta"])} if r.get("respuesta") else r
+
+    def _pedir(self, texto, simulado=False, **datos):
         """Atiende algo dicho o escrito. Devuelve {"trabajo": n} o {"respuesta": texto}. En datos, suelto: lo oyó sin que lo nombraran, y puede no ser para él."""
         texto = "\n".join(" ".join(x.split()) for x in texto.strip().splitlines())
         if not texto:
             raise ValueError("no dijiste nada")
+        orden = idiomas.entender(texto) or texto  # las órdenes cortas en inglés o en portugués, como se dicen en español
         lejos = datos.get("celular")  # desde el celular no se aprueba ni se cambia nada de lo que cuida
         if lejos and self.ensenanza.activa:
             return {"respuesta": "Estoy mirando lo que haces en la PC. Termina eso primero."}
         if self.ensenanza.activa:
-            if not decision.termino_de_mostrar(texto) and not decision.es_parar(texto):
+            if not decision.termino_de_mostrar(orden) and not decision.es_parar(orden):
                 return {"respuesta": "Te estoy mirando. Cuando acabes, dime «terminé»."}
             n = len(self.ensenanza.terminar())
             return {"respuesta": f"Listo, anoté {n} paso{'s' * (n != 1)}. Revísalos y guarda la rutina." if n else
                     "Listo, pero no llegué a ver ningún paso."}
-        if decision.es_parar(texto):
-            todo = "todo" in decision.normal(texto)
+        if decision.es_parar(orden):
+            todo = "todo" in decision.normal(orden)
             paro = (self.trabajos.cancelar if todo else self.trabajos.cancelar_charla)()
             siguen = [] if paro else self.trabajos.activos()
             return {"respuesta": "Listo, paré." if paro else
                     f"Sigo con «{siguen[0].pedido[:60]}». Si quieres que corte eso, dime «pará todo»." if siguen else "De acuerdo.",
                     "parar": True}
         pendientes = self.permisos.pendientes()
-        si = decision.si_o_no(texto) if pendientes else None
+        si = decision.si_o_no(orden) if pendientes else None
         ultimo = next(iter(self.trabajos.historial(1, "charla")), {})
         if si and lejos:
             return {"respuesta": "Eso se aprueba con un clic en la PC."}
@@ -418,18 +436,18 @@ class Orion:
                     t.origen == "charla" and t.id != trabajo for t in self.trabajos.activos()))):
                 return {"respuesta": "Hay varios pedidos. Elige en la pantalla a cuál le respondes."}
             return self._confirmar(pendientes[0], si)
-        if "oido" in datos and re.fullmatch(r"\W*(?:no\W*)+", decision.normal(texto)) and not str(ultimo.get("respuesta") or "").rstrip().endswith("?"):
+        if "oido" in datos and re.fullmatch(r"\W*(?:no\W*)+", decision.normal(orden)) and not str(ultimo.get("respuesta") or "").rstrip().endswith("?"):
             return {"respuesta": ""}  # un «no, no» suelto cerca del micrófono no pide nada
         if datos.pop("suelto", False) and not self.rutinas.por_frase(texto) and not self.cerebro.es_para_mi(texto, decision.pregunto(ultimo.get("respuesta"))):
             return {"respuesta": "", "ajeno": True}  # alguien habla cerca del micrófono, y no con él
-        if decision.que_siga(texto) and not lejos and self.trabajos.en_pausa(CORTADO):
+        if decision.que_siga(orden) and not lejos and self.trabajos.en_pausa(CORTADO):
             n = self.trabajos.seguir(motivo=CORTADO)
             return {"respuesta": "Sigo con lo que quedó a medias." if n == 1 else f"Sigo con los {n} encargos que quedaron a medias."}
-        if decision.que_siga(texto) and ultimo.get("pedido") and ultimo["estado"] in ("cancelado", "interrumpido"):
+        if decision.que_siga(orden) and ultimo.get("pedido") and ultimo["estado"] in ("cancelado", "interrumpido"):
             texto = ultimo["pedido"]
-        if decision.pide_resumen(texto):
+        if decision.pide_resumen(orden):
             return {"respuesta": self.resumen.del_dia()}
-        cambio = decision.modo(texto)
+        cambio = decision.modo(orden)
         if cambio and lejos and cambio[0].startswith("privado."):
             return {"respuesta": "Eso cámbialo en la PC."}
         if cambio:
@@ -454,7 +472,7 @@ class Orion:
                 return {"respuesta": f"Dale, me pongo con {'lo que dejaste' if n == 1 else f'las {n} cosas que dejaste'} para ahora."}
         self._opina(texto)
         self.bienestar.oir(texto)
-        ensayo = decision.simular(texto)
+        ensayo = idiomas.ensayo(texto) or decision.simular(texto)
         texto, simulado = ensayo or texto, bool(simulado or ensayo)
         rutina = self.rutinas.por_frase(texto)
         if rutina:

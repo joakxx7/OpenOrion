@@ -516,10 +516,12 @@ def pantalla_completa():
 
 def idioma(preferido):
     """Código de idioma y país, por ejemplo ("es-AR", "Argentina"). "auto" usa el de Windows."""
-    if preferido == "auto":
+    if len(preferido) == 2 or preferido == "auto":
         nombre = ctypes.create_unicode_buffer(85)
         _kernel.GetUserDefaultLocaleName(nombre, 85)
-        preferido = nombre.value if nombre.value.startswith("es-") else "es-MX"
+        suyo = nombre.value[:2]
+        cual = preferido if preferido != "auto" else suyo if suyo in ("es", "en", "pt") else "es"
+        preferido = nombre.value if suyo == cual and "-" in nombre.value else {"es": "es-MX", "en": "en-US", "pt": "pt-BR"}[cual]
     pais = ctypes.create_unicode_buffer(80)
     _kernel.GetLocaleInfoEx(preferido, 0x6, pais, 80)
     return preferido, pais.value

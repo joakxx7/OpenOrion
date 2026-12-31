@@ -1,5 +1,6 @@
 // La ventana chica que queda arriba de todo: en qué anda ORION, lo último que dijo y un lugar para hablarle.
 
+import {traducirTodo} from "./idioma.js";
 import {$, al, boton, el, icono, intentar} from "./nucleo.js";
 import {botonDeHablar} from "./voz.js";
 
@@ -18,7 +19,8 @@ al("modo", e => pintar(e.modo, e.texto, e.dicha));
 export async function flotante(escena, voz) {
   if (documentPictureInPicture.window) return documentPictureInPicture.window.close();
   const v = await documentPictureInPicture.requestWindow({width: 380, height: 172}), d = v.document;
-  d.documentElement.lang = "es";
+  setTimeout(() => traducirTodo(d));
+  d.documentElement.lang = document.documentElement.lang;
   d.head.append(el("link", {rel: "stylesheet", href: new URL("/estilo.css", location).href}));
   const texto = el("input", {placeholder: "Pídele algo a ORION", "aria-label": "Pedido", autocomplete: "off", maxlength: "20000"});
   const micro = boton("", null, {icono: "micro", title: "Hablar", "aria-label": "Hablar"}, "redondo"), orbe = el("i.orbito", {"aria-hidden": "true"});

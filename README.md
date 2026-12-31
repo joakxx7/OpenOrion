@@ -10,7 +10,7 @@ Abre programas, ordena archivos, programa, investiga y recuerda lo que le enseñ
 
 [**Descargar**](https://github.com/joakxx7/OpenOrion/releases/latest) · [Guía de uso](GUIA.md) · [Cómo está hecho](ARQUITECTURA.md) · [Novedades](NOVEDADES.md) · [English](#in-english)
 
-`Windows 10 y 11` · `En español` · `Licencia MIT` · `Creado por Joakxx7 · Jx7`
+`Windows 10 y 11` · `Español · English · Português` · `Licencia MIT` · `Creado por Joakxx7 · Jx7`
 
 <img src="docs/inicio.png" width="860" alt="Inicio de ORION con el espacio Trabajo en dos monitores">
 
@@ -29,7 +29,13 @@ Un chat de IA te explica cómo se hace algo. ORION lo hace: le dices «abre Disc
 
 ## Qué puede hacer
 
-**Nuevo en la 3.6.6** · [Controlar la lectura](GUIA.md#controlar-la-lectura)
+**Nuevo en la 3.6.7** · [ORION en inglés y en portugués](GUIA.md#en-inglés-o-en-portugués)
+
+Elige el idioma en Ajustes → General. Cambian la ventana, las respuestas, la voz y lo que entiende al escucharte. Prueba «what time is it?», «open Spotify» o «abaixe o volume».
+
+![ORION en inglés](docs/idiomas.png)
+
+**Desde la 3.6.6** · [Controlar la lectura](GUIA.md#controlar-la-lectura)
 
 Prueba «habla más despacio», «habla más rápido», «habla a velocidad normal» o «repite lo último». ORION puede volver a leer una respuesta sin volver a ejecutar la tarea. También reconoce mejor su propio eco al decir números y siglas.
 
@@ -155,7 +161,7 @@ De ahí vienen ideas como registrar cada paso de un trabajo, elegir el modelo se
 
 ## In English
 
-OpenOrion is the open source project behind **ORION**, a free voice assistant that gets things done on your own Windows PC. It runs local AI models through Ollama and llama.cpp, so there is no account and your chats stay on your machine. It opens and arranges programs, finds and organizes files, writes code, researches the web and remembers what you teach it, and it always asks before deleting, installing or sending anything. The interface and documentation are in Spanish. It has only been tested on one PC, so expect rough edges.
+OpenOrion is the open source project behind **ORION**, a free voice assistant that gets things done on your own Windows PC. It runs local AI models through Ollama and llama.cpp, so there is no account and your chats stay on your machine. It opens and arranges programs, finds and organizes files, writes code, researches the web and remembers what you teach it, and it always asks before deleting, installing or sending anything. Since version 3.6.7 it speaks **English and Brazilian Portuguese** as well as Spanish: open *Ajustes → General → Idioma* and choose *English*. The installer and the documentation are still in Spanish, and a few rare messages may show up in Spanish too. It has only been tested on one PC, so expect rough edges.
 
 ## Autor y licencia
 

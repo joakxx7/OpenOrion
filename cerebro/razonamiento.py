@@ -6,6 +6,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 import cambios
+import idiomas
 from adjuntos import Adjuntos
 from cerebro import decision, oficio
 from cerebro.proyectos import archivos as archivos_de
@@ -251,6 +252,8 @@ def sistema(idioma, pais, personalidad="clasica", detalle="normal", piensa="", t
     aprendido = "".join(f"\n- {x}" for x in consejos())
     if aprendido:
         base += f"\n\nLo que aprendiste de tus errores:{aprendido}"
+    if idiomas.actual() != "es":
+        return base + (_TRATO.format(trato=idiomas.t(trato)) if trato else "") + idiomas.indicacion()
     return f"{base}\n\nHabla como se habla en {pais}." + (_VOS if idioma in ("es-AR", "es-UY", "es-PY") else "") + (_TRATO.format(trato=trato) if trato else "")
 
 

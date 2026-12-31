@@ -115,9 +115,9 @@ class Voz(_Cargado):
         super().__init__("CreateOfflineTts", "DestroyOfflineTts", c, carpeta)
         self.cuantas = _dll.SherpaOnnxOfflineTtsNumSpeakers(self._m)
 
-    def decir(self, texto, velocidad=1.0, quien=0, pasos=5):
+    def decir(self, texto, velocidad=1.0, quien=0, pasos=5, idioma="es"):
         """(muestras de 16 bits, cuántas por segundo)."""
-        como = _Como(silencio=0.2, velocidad=velocidad, quien=quien, pasos=pasos, mas=b'{"lang": "es"}')
+        como = _Como(silencio=0.2, velocidad=velocidad, quien=quien, pasos=pasos, mas=b'{"lang": "%s"}' % idioma.encode())
         with self._uso:
             a = _dll.SherpaOnnxOfflineTtsGenerateWithConfig(self._en_uso(), texto.encode(), byref(como), None, None)
             if not a:

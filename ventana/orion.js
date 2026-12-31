@@ -10,6 +10,7 @@ import {Escena} from "./escena.js";
 import {conectarInicio} from "./inicio.js";
 import {flotante, sePuede} from "./flotante.js";
 import {Orbe} from "./orbe.js";
+import {idioma, ponerIdioma, t as traducir} from "./idioma.js";
 import {ayuda, buscarTodo} from "./paleta.js";
 import {LISTA, Paneles} from "./paneles.js";
 import {Voz, botonDeHablar} from "./voz.js";
@@ -22,6 +23,7 @@ orbe.sobre($("lugar"));
 const datos = await (async () => {
   for (let n = 1; ; n++) {
     try {
+      ponerIdioma(await api("textos"));
       return await api("estado");
     } catch (e) {
       $("estado").textContent = n < 8 ? "Despertando…" : e.message;
@@ -58,9 +60,9 @@ let proximoMinuto;
 function ponerHora() {
   clearTimeout(proximoMinuto);
   if (document.hidden) return;
-  const a = new Date(), hora = a.toLocaleTimeString("es", {hour: "2-digit", minute: "2-digit", hourCycle: "h23"}), caja = $("hora");
+  const a = new Date(), hora = a.toLocaleTimeString(idioma, {hour: "2-digit", minute: "2-digit", hourCycle: "h23"}), caja = $("hora");
   proximoMinuto = setTimeout(ponerHora, 60000 - a.getTime() % 60000);
-  const fecha = mayuscula(a.toLocaleDateString("es", {weekday: "long", day: "numeric", month: "long"}));
+  const fecha = mayuscula(a.toLocaleDateString(idioma, {weekday: "long", day: "numeric", month: "long"}));
   if ($("fecha").textContent !== fecha) $("fecha").textContent = fecha;
   if (caja.getAttribute("aria-label") === hora) return;
   caja.setAttribute("aria-label", hora);
@@ -123,7 +125,7 @@ $("entrada").onsubmit = e => {
   if (!texto && !adjuntos.lista.length) return;
   escribir("");
   const pasados = adjuntos.tomar();
-  pedir(texto || (pasados.length > 1 ? "Mira lo que te pasé y cuéntame qué es" : "Mira esto que te pasé y cuéntame qué es"), pasados);
+  pedir(texto || traducir(pasados.length > 1 ? "Mira lo que te pasé y cuéntame qué es" : "Mira esto que te pasé y cuéntame qué es"), pasados);
 };
 $("texto").addEventListener("input", () => { crecer(); if ($("texto").value.length === 1) api("calentar", {voz: gustos.hablar === "siempre"}).catch(() => {}); }, {passive: true});
 $("texto").addEventListener("keydown", e => {
@@ -205,7 +207,7 @@ addEventListener("keydown", e => {
 // ---------- Por dónde empezar ----------
 
 const SUGERENCIAS = ["¿Qué puedes hacer?", "¿Cómo está mi PC?", "¿Qué tengo pendiente?", "Mira mi pantalla y dime qué ves"];
-$("sugerencias").replaceChildren(...[...datos.frecuentes, ...SUGERENCIAS].slice(0, 5).map(t => boton(t, () => pedir(t), {}, "sugerencia")));
+$("sugerencias").replaceChildren(...[...datos.frecuentes, ...SUGERENCIAS.map(traducir)].slice(0, 5).map(t => boton(t, () => pedir(t), {}, "sugerencia")));
 
 // ---------- Preferencias ----------
 

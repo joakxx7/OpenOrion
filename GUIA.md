@@ -42,6 +42,16 @@ La bola del centro te muestra en qué anda: se agita cuando te oye, gira cuando 
 
 Para interrumpirlo, háblale encima o di «basta». **Para frenar todo lo que esté haciendo: Ctrl + Mayús + F12**, o el botón «Detener todo».
 
+### En inglés o en portugués
+
+En *Ajustes → General → Idioma* eliges español, inglés o portugués de Brasil. La ventana se vuelve a cargar y empieza una charla nueva. Cambian los textos, las respuestas, la voz, lo que entiende al escucharte y la página del celular.
+
+- Con «El de Windows» usa el idioma de tu PC, si es uno de los tres. Si ya usabas ORION antes de la 3.6.7, sigue en español hasta que lo cambies.
+- Lo más común se resuelve al instante: «open Chrome», «turn the volume to 30», «how much space is left on C?», «abra o Spotify», «que horas são?». Lo demás lo piensa el modelo. Los permisos y tu clic son los mismos.
+- Para frenarlo: «stop» o «pare». Para confirmar o rechazar: «yes», «no», «sim», «não».
+- Las fechas se entienden en tu idioma. Con el inglés de Estados Unidos, 3/5 es el 5 de marzo.
+- Siguen en español el instalador, las guías, las frases de las rutinas de ejemplo y algunos avisos poco comunes. Lo que ya tenías guardado no se traduce.
+
 ### Controlar la lectura
 
 Puedes usar estas frases al hablar con ORION o escribirlas en el chat de la ventana de Windows.

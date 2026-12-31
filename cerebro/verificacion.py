@@ -2,6 +2,7 @@
 
 import re
 
+import idiomas
 from cerebro import decision
 from herramientas import TITULOS
 from herramientas.base import en_infinitivo, para_el_usuario
@@ -201,6 +202,9 @@ def promete_sin_respaldo(texto, trabajo):
 
 def inventa(texto, trabajo, dudosas=True):
     """Si el texto cuenta algo que en este trabajo no pasó, o anuncia algo que todavía falta."""
+    if idiomas.actual() != "es":  # en otro idioma se mira lo esencial: que no cuente como hecho algo que no pasó
+        cambio = any(h.ok and h.cambia for h in trabajo.acciones)
+        return idiomas.da_por_hecho(texto) and not respaldada(trabajo) or idiomas.promete(texto) and not cambio
     if promete_sin_respaldo(texto, trabajo):
         return True
     if _otro_lo_hizo(texto, trabajo) or any(_PRIMERO.search(f) for f in _CORTE.split(texto.strip())):
@@ -555,6 +559,8 @@ class Dicho:
         limpia = re.sub(r"^\s*([#>]+|[-*•]|\d+[.)])\s+", "", frase).strip()
         if not self._formato:
             limpia = _ENFASIS.sub("", limpia).strip()
+        if idiomas.actual() != "es":  # lo que sigue corrige frases en español
+            return self._en_otro_idioma(marca, limpia, separa)
         limpia = _SU_NOMBRE.sub(lambda m: f"«{TITULOS[m[0]].lower()}»" if m[0] in TITULOS else m[0], limpia)
         if not self.texto and not self._espera:
             limpia = self._sin_vueltas(limpia)
@@ -581,6 +587,18 @@ class Dicho:
                    or (self.sin_rendirse and se_rinde(llana)) or (self.sin_negarse and se_niega(llana)))
         if marca:
             limpia = f"{marca[1]} {limpia}"
+        if retener:
+            self._espera.append((limpia, separa, False))
+        else:
+            self._decir(limpia, separa)
+
+    def _en_otro_idioma(self, marca, limpia, separa):
+        limpia = _SU_NOMBRE.sub(lambda m: f"“{idiomas.t(TITULOS[m[0]])}”" if m[0] in TITULOS else m[0], limpia)
+        if not limpia:
+            return self._separar(separa)
+        llana = _ENFASIS.sub("", limpia)
+        retener = self._espera or self.reservar or self.con_cuidado and ("?" in llana or idiomas.da_por_hecho(llana) or idiomas.promete(llana)) or inventa(llana, self._trabajo)
+        limpia = f"{marca[1]} {limpia}" if marca else limpia
         if retener:
             self._espera.append((limpia, separa, False))
         else:
@@ -634,7 +652,8 @@ class Dicho:
         return frase
 
     def _decir(self, frase, separa=" "):
-        frase = self._al_usuario(frase)
+        if idiomas.actual() == "es":
+            frase = self._al_usuario(frase)
         if self.texto and _MULETILLA.search(normal(frase)):
             return self._separar(separa)  # «¿Querés que haga algo más?»
         self._sacar((self._separa if self.texto else "") + frase)
@@ -665,7 +684,7 @@ class Dicho:
 
     def decir(self, texto):
         """Dice algo que ya está verificado, en lugar de lo retenido."""
-        self._espera, desde, texto = [], 0, texto.strip()
+        self._espera, desde, texto = [], 0, idiomas.t(texto.strip())
         for corte in _CORTE.finditer(texto):
             if self._formato and _UN_NUMERO.search(texto[:corte.start()]):
                 continue

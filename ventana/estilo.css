@@ -948,3 +948,13 @@ body.juego #aurora { opacity: .35; }
 
 .quieto *, .quieto *::before, .quieto *::backdrop { animation: none !important; transition: none !important; }
 .quieto .plazo { display: none; }
+
+/* Lo que se escribe desde acá, en los otros idiomas de idioma.js. */
+html:lang(en) #dicho.error::before { content: "I couldn't. "; }
+html:lang(pt) #dicho.error::before { content: "Não consegui. "; }
+html:lang(en) body.soltando::after { content: "Drop it here to give it to me"; }
+html:lang(pt) body.soltando::after { content: "Solte aqui para me passar"; }
+html:lang(en) .espera:empty::before { content: "One moment…"; }
+html:lang(pt) .espera:empty::before { content: "Um momento…"; }
+html:lang(en) .charla:empty::before { content: "The conversation stays here. Type below or tap the orb to talk."; }
+html:lang(pt) .charla:empty::before { content: "A conversa fica aqui. Escreva abaixo ou toque no orbe para falar."; }

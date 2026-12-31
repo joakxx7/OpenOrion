@@ -5,6 +5,7 @@ import queue
 import threading
 from ctypes import byref, wintypes as w
 
+import idiomas
 from windows import entrada
 from windows.ventanas import kernel32, user32
 
@@ -72,7 +73,7 @@ def mostrar_menu(ventana, opciones, lanzar):
     _oscuros()
     menu, donde = user32.CreatePopupMenu(), w.POINT()
     for n, o in enumerate(opciones, 1):
-        user32.AppendMenuW(menu, 0x800 if o is None else 8 * bool(o[2]), n, None if o is None else o[0])
+        user32.AppendMenuW(menu, 0x800 if o is None else 8 * bool(o[2]), n, None if o is None else idiomas.t(o[0]))
     user32.GetCursorPos(byref(donde))
     user32.SetForegroundWindow(ventana)  # sin esto, el menú no se cierra al hacer clic afuera
     elegida = user32.TrackPopupMenu(menu, 0x180, donde.x, donde.y, 0, ventana, None)
@@ -106,6 +107,7 @@ class Bandeja:
         self._en_su_hilo(lambda: self._icono(1, 4))
 
     def globo(self, titulo, texto):
+        titulo, texto = idiomas.t(titulo), idiomas.t(texto)
         self._en_su_hilo(lambda: self._icono(1, 0x10, titulo, texto))
 
     def poner_atajo(self, numero, texto, funcion):

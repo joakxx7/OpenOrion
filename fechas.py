@@ -3,6 +3,7 @@
 import re
 from datetime import date, datetime, timedelta
 
+import idiomas
 from memoria import normal
 
 DIAS = "lunes martes miércoles jueves viernes sábado domingo".split()
@@ -77,7 +78,7 @@ def interpretar(texto, ahora=None, repetir="no", temprano=(9, 0)):
     """Devuelve un datetime futuro, o explica por qué no puede. Si se repite, es la primera vez que toca desde ahora.
     temprano: a qué hora, si dice el día y no la hora."""
     ahora = ahora or datetime.now()
-    t = normal(texto).strip(" .")
+    t = normal(idiomas.fecha(texto)).strip(" .")
     momento = _corrida(t, ahora, temprano) if re.search(r"\b(antes|despues)\b", t) else _momento(t, ahora, temprano)
     if momento is None:
         raise ValueError(f"no entendí la fecha «{texto}». Usa AAAA-MM-DDTHH:MM o «en 20 minutos»")

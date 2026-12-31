@@ -17,6 +17,7 @@ import actualizar
 import autocodigo
 import conectores
 import diagnostico
+import idiomas
 import impacto
 import lugares
 import propio
@@ -99,6 +100,11 @@ class Api:
             "parada": j.parada.activa, "ajustes": j.ajustes.editables(), "charla": j.memoria.esta_charla(),
             "arranque": inicio.leer(), "oido": j.oido.disponible, "boca": j.boca.disponible, "ficha": equipo.ficha(),
             "bolita": self.programa.bolita.contar(), "sin_ver": _o_nada(j.trabajos.sin_ver), "ensenanza": j.ensenanza.estado(), "frecuentes": _o_nada(j.habitos.frecuentes)}
+
+    @ruta
+    def textos(self):
+        """El idioma de la ventana, y su catálogo si no es español. Se pide antes que nada."""
+        return idiomas.catalogo()
 
     @ruta
     def equipo(self):

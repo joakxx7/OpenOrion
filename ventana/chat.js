@@ -1,6 +1,7 @@
 // El chat a ventana completa: a la izquierda las conversaciones, en el medio la de ahora y a la derecha el archivo que estés mirando.
 // La conversación la arma la escena. Acá se la acomoda, y al salir todo vuelve a su lugar.
 
+import {idioma, t as traducir} from "./idioma.js";
 import {$, al, api, avisar, boton, cuando, el, emitir, gustos, icono, intentar, mayuscula} from "./nucleo.js";
 import {pedirArchivos, ponerEnCampo} from "./adjuntos.js";
 import {Lateral} from "./chatlateral.js";
@@ -13,10 +14,10 @@ al("ver_al_lado", ({que}) => abierto ? abierto.verAlLado(que) : emitir({tipo: "a
 
 const ACCESOS = [
   ["clip", "Pasarme un archivo", "Y me preguntas lo que quieras", () => pedirArchivos()],
-  ["proyectos", "Escribir código", "Un programa, una página, un arreglo", () => ponerEnCampo("Escribe un programa que ")],
-  ["imagen", "Crear una imagen", "Cuéntame qué tiene que verse", () => ponerEnCampo("Crea una imagen de ")],
-  ["video", "Crear un video", "Cuéntame qué tiene que pasar", () => ponerEnCampo("Crea un video de ")],
-  ["archivo", "Revisar un archivo", "Te digo qué se puede mejorar", async () => { if (await pedirArchivos()) ponerEnCampo("Revisa este archivo y dime qué mejorarías."); }]];
+  ["proyectos", "Escribir código", "Un programa, una página, un arreglo", () => ponerEnCampo(traducir("Escribe un programa que "))],
+  ["imagen", "Crear una imagen", "Cuéntame qué tiene que verse", () => ponerEnCampo(traducir("Crea una imagen de "))],
+  ["video", "Crear un video", "Cuéntame qué tiene que pasar", () => ponerEnCampo(traducir("Crea un video de "))],
+  ["archivo", "Revisar un archivo", "Te digo qué se puede mejorar", async () => { if (await pedirArchivos()) ponerEnCampo(traducir("Revisa este archivo y dime qué mejorarías.")); }]];
 
 /** En qué grupo de la lista va una fecha. */
 function grupo(iso) {
@@ -24,13 +25,13 @@ function grupo(iso) {
   if (dias < 2) return dias < 1 ? "Hoy" : "Ayer";
   if (dias < 7) return "Esta semana";
   if (dias < 30) return "Este mes";
-  return mayuscula(d.toLocaleDateString("es", {month: "long", ...(d.getFullYear() !== hoy.getFullYear() && {year: "numeric"})}));
+  return mayuscula(d.toLocaleDateString(idioma, {month: "long", ...(d.getFullYear() !== hoy.getFullYear() && {year: "numeric"})}));
 }
 /** De cuándo es, en lo justo: la hora, el día de la semana o la fecha. */
 const corto = (iso, g) => {
   const d = new Date(iso);
-  if (["Hoy", "Ayer"].includes(g)) return d.toLocaleTimeString("es", {hour: "2-digit", minute: "2-digit", hourCycle: "h23"});
-  return d.toLocaleDateString("es", g === "Esta semana" ? {weekday: "short"} : {day: "numeric", month: "short"});
+  if (["Hoy", "Ayer"].includes(g)) return d.toLocaleTimeString(idioma, {hour: "2-digit", minute: "2-digit", hourCycle: "h23"});
+  return d.toLocaleDateString(idioma, g === "Esta semana" ? {weekday: "short"} : {day: "numeric", month: "short"});
 };
 
 export class Chat {

@@ -1,5 +1,6 @@
 // Lo que comparten todas las partes de la ventana: hablar con ORION, enterarse de lo que pasa y crear elementos.
 
+import {idioma} from "./idioma.js";
 const LLAVE = new URLSearchParams(location.search).get("llave") || "";
 const CABECERAS = {"Content-Type": "application/json", "X-Orion": LLAVE};
 
@@ -165,17 +166,17 @@ export const pausa = ms => new Promise(r => setTimeout(r, ms));
 export const llano = t => t.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
 export const mayuscula = t => t.charAt(0).toUpperCase() + t.slice(1);
 export const frase = t => mayuscula(t.trim()).replace(/([^.!?…»)])$/, "$1.");
-export const numero = (n, decimales = 0) => n == null ? "—" : n.toLocaleString("es", {maximumFractionDigits: decimales, minimumFractionDigits: 0});
+export const numero = (n, decimales = 0) => n == null ? "—" : n.toLocaleString(idioma, {maximumFractionDigits: decimales, minimumFractionDigits: 0});
 export const peso = megas => megas < 1000 ? `${numero(megas)} MB` : `${numero(megas / 1024, 1)} GB`;
 
 const hoyA = (d, dias) => { const x = new Date(); x.setDate(x.getDate() + dias); return x.toDateString() === d.toDateString(); };
 
 export function dia(iso) {
   const d = new Date(iso);
-  return hoyA(d, 0) ? "Hoy" : hoyA(d, 1) ? "Mañana" : hoyA(d, -1) ? "Ayer" : mayuscula(d.toLocaleDateString("es", {weekday: "short", day: "numeric", month: "short"}));
+  return hoyA(d, 0) ? "Hoy" : hoyA(d, 1) ? "Mañana" : hoyA(d, -1) ? "Ayer" : mayuscula(d.toLocaleDateString(idioma, {weekday: "short", day: "numeric", month: "short"}));
 }
 
-export const cuando = iso => `${dia(iso)} ${new Date(iso).toLocaleTimeString("es", {hour: "2-digit", minute: "2-digit", hourCycle: "h23"})}`;
+export const cuando = iso => `${dia(iso)} ${new Date(iso).toLocaleTimeString(idioma, {hour: "2-digit", minute: "2-digit", hourCycle: "h23"})}`;
 
 /** Hasta cuándo hay tiempo: «Vence mañana», «Venció ayer», o nada. */
 export const plazo = x => x.cuando ? `${new Date(x.cuando) < new Date() ? "Venció" : "Vence"} ${dia(x.cuando).toLowerCase()}` : "";

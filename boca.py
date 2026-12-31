@@ -11,6 +11,7 @@ from pathlib import Path
 import time
 
 import ajustes as general
+import idiomas
 import perfiles_voz
 from fechas import MESES
 from memoria import normal
@@ -195,6 +196,8 @@ _PASOS = [
 
 def para_decir(texto):
     """El mismo texto, como se lee en voz alta."""
+    if idiomas.actual() != "es":  # los números y las siglas de abajo son los del español: en los otros los dice la propia voz
+        return " ".join(re.sub(r"[«»“”\"()\[\]{}]", " ", texto.replace("ORION", "Orion")).split())
     texto = re.sub(r"(?<!\w)@(?=\w)", "", texto.replace("ORION", "Orión"))  # un usuario se nombra sin decir «arroba»
     for patron, cambio in _PASOS:
         texto = patron.sub(cambio, texto)
@@ -266,7 +269,7 @@ class Boca:
         factor = 1.06 ** max(-5, min(5, tono))  # cada paso ≈ 6 % más agudo o más grave
         with self._candado:
             voz = self._abrir(elegida)
-            muestras, ritmo = voz.decir(para_decir(texto), min(1.6, max(0.7, velocidad / factor)), 0 if self._perfil else min(VOCES - 1, max(0, quien)))
+            muestras, ritmo = voz.decir(para_decir(texto), min(1.6, max(0.7, velocidad / factor)), 0 if self._perfil else min(VOCES - 1, max(0, quien)), idioma=idiomas.actual())
         return muestras, round(ritmo * factor)
 
     def en_voz_alta(self, texto):

@@ -1,15 +1,20 @@
 // La boca y el oído de ORION. Escucha y habla a la vez: por eso se lo puede interrumpir.
 
 import {abrirMicrofono, elegido, microfonos} from "./microfono.js";
+import {idioma, t as traducir} from "./idioma.js";
 import {al, api, avisar, emitir, gustos, mandarAudio, pausa, pedirVoz} from "./nucleo.js";
 
 const limitar = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x));
-const CORTA = /^\W*(par[aáe]|basta|c[aá]llate|callate|silencio|cort[aá]|ya est[aá])\W*$/i;
+const CORTA = /^\W*(par[aáe]|basta|c[aá]llate|callate|silencio|cort[aá]|ya est[aá]|stop(?: it)?|enough|quiet|shut up|cancel|pare|chega|sil[eê]ncio|cala a boca)\W*$/i;
 
 /** Solo frases completas. Repetir la lectura nunca vuelve a ejecutar el pedido. */
 export function ordenDeVoz(texto) {
   const t = texto.toLowerCase().normalize("NFD").replace(/\p{M}/gu, "").replace(/[^a-z0-9]+/g, " ").trim()
-    .replace(/^(?:orion |por favor )+/, "").replace(/ por favor$/, "").replace(/^(?:puedes|podes) /, "");
+    .replace(/^(?:orion |por favor |please )+/, "").replace(/ (?:por favor|please)$/, "").replace(/^(?:puedes|podes|can you|could you|pode|voce pode) /, "");
+  if (/^(?:repeat|say) (?:that|it|the last (?:one|answer|thing)|what you said)(?: again)?$|^(?:repita|repete|repetir) (?:isso|o ultimo|a ultima resposta|o que disse)$/.test(t)) return "repetir";
+  if (/^(?:speak|talk|read) (?:more slowly|slower|slowly)$|^(?:fale|fala|leia) mais (?:devagar|lento)$/.test(t)) return "lento";
+  if (/^(?:speak|talk|read) (?:faster|more quickly)$|^(?:fale|fala|leia) mais rapido$/.test(t)) return "rapido";
+  if (/^(?:speak|talk|read) (?:at )?normal(?: speed)?$|^(?:fale|fala|leia) (?:em |na )?velocidade normal$/.test(t)) return "normal";
   if (/^(?:repite|repeti|repetime|repiteme|repitete) (?:lo ultimo|la ultima respuesta|lo que dijiste)$/.test(t)
       || /^(?:vuelve|volve) a leer (?:lo ultimo|la ultima respuesta)$/.test(t)) return "repetir";
   if (/^(?:habla|hablar|hablame|lee|leer) mas (?:despacio|lento|lenta)$/.test(t)) return "lento";
@@ -20,8 +25,8 @@ export function ordenDeVoz(texto) {
 
 // ---------- Boca ----------
 
-const paraDecir = t => t.replace(/```[\s\S]*?(?:```|$)/g, " ").replace(/\bORION\b/g, "Orión")
-  .replace(/\[([^\]\n]+)\]\(https?:\/\/[^\s)]+\)/g, "$1").replace(/https?:\/\/\S+/g, "el enlace").replace(/[*_`#>|]/g, "")
+const paraDecir = t => t.replace(/```[\s\S]*?(?:```|$)/g, " ").replace(/\bORION\b/g, idioma === "es" ? "Orión" : "Orion")
+  .replace(/\[([^\]\n]+)\]\(https?:\/\/[^\s)]+\)/g, "$1").replace(/https?:\/\/\S+/g, traducir("el enlace")).replace(/[*_`#>|]/g, "")
   .replace(/^\s*[-•]\s+/gm, "").replace(/([^\s.!?…:,;])\s*\n+/g, "$1. ").replace(/\p{Extended_Pictographic}/gu, "")
   .replace(/\s+/g, " ").trim();
 
@@ -64,8 +69,8 @@ class Boca {
 
   voces() {
     const puntos = v => (v.name === gustos.voz) * 16 + /natural/i.test(v.name) * 6 + (v.lang === this.idioma) * 4
-      + /tom[aá]s|jorge|[aá]lvaro|gonzalo/i.test(v.name) * 2 + (v.lang === "es-MX");
-    return speechSynthesis.getVoices().filter(v => v.lang.startsWith("es")).sort((a, b) => puntos(b) - puntos(a));
+      + /tom[aá]s|jorge|[aá]lvaro|gonzalo/i.test(v.name) * 2 + (v.lang === "es-MX") + /aria|guy|jenny|francisca|antonio/i.test(v.name) * 2;
+    return speechSynthesis.getVoices().filter(v => v.lang.startsWith(idioma)).sort((a, b) => puntos(b) - puntos(a));
   }
 
   voz() {
@@ -98,6 +103,7 @@ class Boca {
   /** muda: solo se muestra. oculta: solo se oye. */
   decir(texto, {muda = false, oculta = false} = {}) {
     muda ||= this.callada;
+    texto = traducir(texto);
     for (const o of oraciones(texto)) {
       const frase = {n: ++this.n, texto: o, muda};
       if (!oculta) emitir({tipo: "frase", ...frase});

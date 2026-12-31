@@ -9,6 +9,8 @@ import threading
 import time
 from bisect import bisect_left
 
+import idiomas
+
 from cerebro import decision, nubes, oficio, ordenes, razonamiento
 from cerebro.motores import ErrorMotor, Llamada, Mensaje, SinClave
 from cerebro.planificacion import Paso, Plan, Planificador
@@ -100,9 +102,10 @@ class Cerebro:
     def es_para_mi(self, texto, pregunto=False):
         """Lo oyó sin que lo nombraran, porque seguía atento después de contestar. Si no está claro lo decide el modelo, con la charla a la vista.
         pregunto: había terminado con una pregunta, y una frase corta puede ser la respuesta."""
-        claro = decision.le_hablan(texto)
+        orden = idiomas.entender(texto)
+        claro = decision.le_hablan(orden or texto) if orden or idiomas.actual() == "es" else None if len(texto.split()) > 2 else False
         if pregunto and not claro:
-            if decision.otro_idioma(texto):
+            if idiomas.actual() == "es" and decision.otro_idioma(texto):
                 return False
             if len(texto.split()) <= 4:
                 return True
@@ -179,11 +182,16 @@ class Cerebro:
         dicho, turno = Dicho(t, en_voz=not t.simulado, formato=escrito), [Mensaje("usuario", t.pedido)]
         try:
             with t.midiendo("comprender"):
+                orden = idiomas.entender(t.pedido) or t.pedido  # «open Chrome» y «abrí Chrome» son lo mismo
                 directa = None if t.plan or t.datos.get("adjuntos") else self._percepcion.para_una_ia(t.pedido) or self._sigue_estudiando(t.pedido) or decision.rapida(
-                    t.pedido, programas.buscar_app, programas.abierto) or self._programas(t) or decision.por_sonido(t.pedido, programas.nombres) or self._saludo(t) or self._no_se_entiende(t)
+                    orden, programas.buscar_app, programas.abierto) or self._programas(t, orden)
+                if not directa and not t.plan and not t.datos.get("adjuntos") and idiomas.actual() == "es":
+                    directa = decision.por_sonido(t.pedido, programas.nombres) or self._saludo(t) or self._no_se_entiende(t)
+                elif not directa and orden != t.pedido and not t.plan and t.datos.get("voz") and decision.saludo(orden):
+                    directa = None, decision.saludo(orden)
                 if not t.plan and not directa and not t.datos.get("adjuntos"):
                     self._ya_sabe(t)
-            t.datos["dudoso"] = t.origen == "charla" and not (directa or t.plan or t.datos.get("adjuntos") or self._pregunte(t)) and decision.es_vago(t.pedido)
+            t.datos["dudoso"] = t.origen == "charla" and not (directa or t.plan or t.datos.get("adjuntos") or self._pregunte(t)) and idiomas.actual() == "es" and decision.es_vago(t.pedido)
             if directa:
                 self._al_instante(t, directa if isinstance(directa, list) else [directa], dicho, turno)
             else:
@@ -216,11 +224,11 @@ class Cerebro:
         """Si lo último que le dijo fue una pregunta: «Duki» solo, ahí, es la respuesta."""
         return bool(t.anteriores) and "?" in t.anteriores[-1][-1].texto[-160:]
 
-    def _programas(self, t):
+    def _programas(self, t, orden):
         """Abrir, cerrar o acomodar programas, dicho de cualquier forma: el modelo tarda más, y a veces se enreda."""
         if t.origen not in ("charla", "rutina"):
             return None
-        if decision.abrir_y_reproducir(t.pedido):
+        if decision.abrir_y_reproducir(orden):
             return [("abrir_programa", {"nombre": "Spotify"}), ("controlar_spotify", {"accion": "reproducir"})]
         ultimo, dije, web = "", "", None
         if t.anteriores:
@@ -232,7 +240,7 @@ class Cerebro:
                 if x.nombre in ("abrir_web", "reproducir"):
                     web = ordenes.que_busco(x.argumentos)
                     break
-        return ordenes.resolver(t.pedido, programas, "" if ultimo in ("activa", "todas") else ultimo, dije, bool(t.datos.get("voz")), web)
+        return ordenes.resolver(orden, programas, "" if ultimo in ("activa", "todas") else ultimo, dije, bool(t.datos.get("voz")), web)
 
     def _saludo(self, t):
         """Un «hola» en voz alta se contesta en el momento, aunque el modelo todavía se esté cargando."""
@@ -289,6 +297,8 @@ class Cerebro:
         trato = self._ajustes["trato"] if t.origen == "charla" else ""
 
         def decir(frase):
+            if idiomas.actual() != "es":
+                return dicho.decir(frase)
             dicho.decir(razonamiento.con_trato(frase, "" if dicho.texto else trato))  # una vez por respuesta
         avisado = len(que) == 1 and que[0][0] == "abrir_programa" and bool(t.datos.get("voz")) and not t.simulado
         if avisado:  # un programa puede tardar en aparecer: que se sepa enseguida que lo entendió

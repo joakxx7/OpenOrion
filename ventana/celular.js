@@ -1,6 +1,10 @@
 // ORION en el celular. El código se lee de la pantalla de la PC y queda guardado acá: nunca viaja. Con él se cifra y se firma todo (el mismo sobre que celular.py).
 // Se calcula a mano porque el navegador solo presta su cifrado a las páginas https, y en la red de una casa no hay quien certifique a la PC.
 
+import {ponerIdioma} from "./idioma.js";
+
+await fetch("/textos").then(r => r.json()).then(ponerIdioma).catch(() => {});  // sin catálogo queda en español
+
 const $ = id => document.getElementById(id);
 const letras = t => new TextEncoder().encode(t);
 const unir = (...partes) => { const r = new Uint8Array(partes.reduce((n, p) => n + p.length, 0)); let i = 0; for (const p of partes) { r.set(p, i); i += p.length; } return r; };

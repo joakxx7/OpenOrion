@@ -74,7 +74,7 @@ def empaquetar(trabajo, version):
         return ["--add-data", f"{de}{os.pathsep}{a}"]
     correr([sys.executable, "-m", "PyInstaller", "--noconfirm", "--clean", "--windowed", "--noupx", "--log-level", "ERROR", "--name", "ORION",
             "--icon", ORION / "icono.ico", "--version-file", ficha,
-            *datos(ORION / "ventana", "ventana"), *datos(ORION / "extensiones_de_ejemplo", "extensiones_de_ejemplo"),
+            *datos(ORION / "ventana", "ventana"), *datos(ORION / "textos", "textos"), *datos(ORION / "extensiones_de_ejemplo", "extensiones_de_ejemplo"),
             *datos(codigo, "codigo"), *datos(ORION / "laboratorio" / "imagenes", "laboratorio/imagenes"), *datos(ORION / "config.json"), *datos(ORION / "entrenador.json"), *datos(ORION / "conectores.json"), *datos(ORION / "biblioteca.db"), *datos(ORION / "icono.ico"),
             *(x for b in BIBLIOTECAS for x in datos(SISTEMA / b, "bibliotecas")),
             *(x for m in (*generados, *MODULOS, "_strptime") for x in ("--hidden-import", m)), "--copy-metadata", "anthropic", "--copy-metadata", "comtypes",

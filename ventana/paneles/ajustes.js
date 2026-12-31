@@ -1,5 +1,6 @@
 // Ajustes: la lista de apartados, agrupados, y el que esté abierto. Con lugar se ven los dos a la vez; si no, de a uno. El buscador llega a cualquier ajuste.
 
+import {t as traducir} from "../idioma.js";
 import {ofrecerVersion} from "../avisos.js";
 import {avisar, boton, botonSeguro, conFormato, cuando, el, emitir, frase, gustos, icono, intentar, llano, mayuscula, numero, peso} from "../nucleo.js";
 import {barra, bloque, buscador, campo, campoAtajo, deslizador, elegir, enlace, estado, fila, grupo, hilera, hileras, interruptor, lista, nota, opcion, punteada, rotulado, sinNada} from "../piezas.js";
@@ -20,7 +21,7 @@ const teclas = t => t.split("+").map(mayuscula).join(" + ");
 // Al final, si hace falta, otras palabras con las que se lo puede buscar.
 const APARTADOS = {
   general: ["ajustes", "General", ({datos: d}) => juntos(d.nombre && `Te llamo ${d.nombre}`, d.arranque ? "me abro con la PC" : "me abres tú"),
-    ["Cómo te llamo", "Abrir al encender la PC", "Seguir al cerrar la ventana", "Vigilar la salud de la PC", "Resumen del día"], general],
+    ["Idioma", "Cómo te llamo", "Abrir al encender la PC", "Seguir al cerrar la ventana", "Vigilar la salud de la PC", "Resumen del día"], general],
   apariencia: ["ojear", "Apariencia", ({datos: {ajustes: a}}) => juntos(ESTILOS[a["circulo.estilo"]]?.nombre, COLORES[a["circulo.color"]]?.nombre.toLowerCase(), !gustos.animar && "sin animaciones"),
     ["Estilo del círculo", "Color del círculo", "Animaciones"], apariencia],
   habla: ["ondas", "Cómo te hablo", ({datos: {ajustes: a}}) => juntos(dicho(CARACTERES, a.personalidad), `respuestas ${dicho(LARGOS, a.detalle).toLowerCase()}`, a.silencio && "en silencio"),
@@ -57,7 +58,7 @@ export const losAjustes = p => Object.entries(APARTADOS).flatMap(([id, [dibujo, 
 export function buscarAjuste(texto, p) {
   const palabras = llano(texto).split(/\s+/).filter(Boolean);
   const enNombre = ([, que]) => palabras.filter(w => llano(que).includes(w)).length;
-  return losAjustes(p).filter(([, que, lugar, , otras = ""]) => palabras.every(w => llano(`${que} ${lugar} ${otras}`).includes(w))).sort((a, b) => enNombre(b) - enNombre(a));
+  return losAjustes(p).filter(([, que, lugar, , otras = ""]) => palabras.every(w => llano(`${que} ${lugar} ${otras}`).includes(w) || llano(`${traducir(que)} ${traducir(lugar)}`).includes(w))).sort((a, b) => enNombre(b) - enNombre(a));
 }
 
 /** abierto: un apartado, o [apartado, ajuste] para llegar a uno y marcarlo. */
@@ -85,7 +86,7 @@ export function ajustes(caja, p, abierto = "") {
 
   /** Lleva la vista a ese ajuste. Algunos tardan un momento en aparecer, porque hay que preguntar cómo están. */
   function marcar(hueco, cual, intentos = 30) {
-    const este = [...hueco.querySelectorAll(".opcion > span:first-child, .rotulado > span:first-child, .hilera-titulo, .boton, h2, h3, summary > strong")].find(x => [...x.childNodes].some(n => n.nodeType === 3 && n.textContent === cual));
+    const este = [...hueco.querySelectorAll(".opcion > span:first-child, .rotulado > span:first-child, .hilera-titulo, .boton, h2, h3, summary > strong")].find(x => [...x.childNodes].some(n => n.nodeType === 3 && [cual, traducir(cual)].includes(n.textContent)));
     if (!este) return intentos && hueco.isConnected && setTimeout(() => marcar(hueco, cual, intentos - 1), 100);
     const marcado = este.closest(".opcion, .rotulado, .nube, .hilera") || este;
     if (marcado.matches(".nube")) marcado.open = true;
@@ -117,7 +118,7 @@ export function ajustes(caja, p, abierto = "") {
   dibujar();
   caja.append(todo);
   if (APARTADOS[id]) abrir(id, cual);
-  const mira = new ResizeObserver(() => { if (!actual && doble()) abrir(TRAMOS[0][1][0]); });  // con lugar para los dos, el de la derecha no queda vacío
+  const mira = new ResizeObserver(() => requestAnimationFrame(() => { if (!actual && doble() && todo.isConnected) abrir(TRAMOS[0][1][0]); }));  // con lugar para los dos, el de la derecha no queda vacío. En el cuadro siguiente: al abrirlo puede aparecer la barra y cambiar el ancho que se está midiendo
   mira.observe(caja);
   const ponerAlDia = () => {  // cambió algo, quizá hablando: que lo que se lee sea lo de ahora
     if (actual) como.textContent = APARTADOS[actual][2](p);
@@ -131,6 +132,8 @@ export function ajustes(caja, p, abierto = "") {
 function general(caja, p, guardar) {
   const {datos} = p, a = datos.ajustes;
   caja.append(
+    bloque("Idioma", [opcion("Idioma", "En qué idioma te hablo, te escucho y se ve la ventana.",
+      elegir([["auto", "El de Windows"], ["es", "Español"], ["en", "English"], ["pt", "Português"]], a.idioma, async v => { if (await p.ajustar("idioma", v) === false) return false; location.reload(); }))]),
     bloque("Tú", [opcion("Cómo te llamo", "", campo(datos.nombre, async v => { if (await p.ajustar("nombre", v) === false) return false; datos.nombre = v; }, {maxlength: "40"}))]),
     bloque("Al encender y al cerrar", [
       datos.arranque !== null && opcion("Abrir al encender la PC", "", interruptor(datos.arranque, async v => { if (!await intentar("arranque", {activo: v})) return false; datos.arranque = v; })),
@@ -211,7 +214,7 @@ function atajos(caja, p, guardar) {
 
 // ---------- Cómo habla y cómo escucha ----------
 
-const PAISES = new Intl.DisplayNames("es", {type: "region"});
+const PAISES = new Intl.DisplayNames(navigator.language, {type: "region"});
 
 // Estrellas de la constelación de Orión, en el orden de las voces: las cinco primeras son más agudas.
 const ESTRELLAS = ["Bellatrix", "Mintaka", "Meissa", "Alnilam", "Alnitak", "Tabit", "Betelgeuse", "Rigel", "Saiph", "Hatysa"];

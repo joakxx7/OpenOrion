@@ -1,6 +1,7 @@
 // El centro de la ventana: qué está haciendo ORION ahora, qué dice, el plan, las acciones, las fuentes y los permisos.
 // Todo sale de lo que avisa el programa: acá no se muestra ninguna actividad que no esté pasando.
 
+import {t as traducir} from "./idioma.js";
 import {$, al, api, avisar, boton, el, emitir, frase, gustos, icono, intentar, numero, quitar} from "./nucleo.js";
 import {cuadrosCambios, fichasCambios, lineaDeVista} from "./cambios.js";
 import {ponerFormato} from "./chatformato.js";
@@ -86,7 +87,7 @@ export class Escena {
     al("cambio", de((t, e) => { t.cambios.set(e.ruta, e); this.pintarCambios(t); }));
     al("avance", de((t, e) => { t.avance = e; this.pintarPasos(t); }));
     al("salida", de((t, e) => { t.salida = [...(t.salida || []), e.texto].slice(-5); this.pintarPasos(t); }));
-    al("error", de((t, e) => { t.fallo = true; this.texto(t, frase(e.texto)); }));
+    al("error", de((t, e) => { t.fallo = true; this.texto(t, traducir(frase(e.texto))); }));
     al("fin", de((t, e) => this.terminar(t, e)));
     al("permiso", e => { this.pedirPermiso(e); this.pintar(); });
     al("permiso_cerrado", e => { quitar(this.permisos.get(e.id)); this.permisos.delete(e.id); this.pintar(); });
