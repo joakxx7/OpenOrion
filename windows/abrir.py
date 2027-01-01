@@ -133,6 +133,14 @@ def configuracion(pagina):
     os.startfile(f"ms-settings:{pagina}")
 
 
+def en_spotify(url):
+    """Una dirección de open.spotify.com, en el programa: /search/queen es spotify:search:queen."""
+    camino = url.split("?")[0].removeprefix("https://open.spotify.com/").strip("/")
+    if not re.fullmatch(r"[\w%./~-]*", camino):
+        raise ValueError("esa dirección de Spotify no es válida")
+    os.startfile("spotify:" + camino.replace("/", ":"))
+
+
 def pagina(url, navegador=None):
     """navegador: con qué programa; si no, el de siempre."""
     if navegador:

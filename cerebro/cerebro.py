@@ -11,7 +11,7 @@ from bisect import bisect_left
 
 import idiomas
 
-from cerebro import decision, nubes, oficio, ordenes, razonamiento
+from cerebro import conocidos, decision, nubes, oficio, ordenes, razonamiento
 from cerebro.motores import ErrorMotor, Llamada, Mensaje, SinClave
 from cerebro.planificacion import Paso, Plan, Planificador
 from cerebro.razonamiento import Charla, Razonador
@@ -193,6 +193,7 @@ class Cerebro:
                     self._ya_sabe(t)
             t.datos["dudoso"] = t.origen == "charla" and not (directa or t.plan or t.datos.get("adjuntos") or self._pregunte(t)) and idiomas.actual() == "es" and decision.es_vago(t.pedido)
             if directa:
+                t.datos["dictado"] = isinstance(directa, list) and any(h in ("crear_word", "escribir_texto") for h, _ in directa)
                 self._al_instante(t, directa if isinstance(directa, list) else [directa], dicho, turno)
             else:
                 self._aunque_falte_claude(t, dicho, turno)
@@ -228,7 +229,7 @@ class Cerebro:
         """Abrir, cerrar o acomodar programas, dicho de cualquier forma: el modelo tarda más, y a veces se enreda."""
         if t.origen not in ("charla", "rutina"):
             return None
-        if decision.abrir_y_reproducir(orden):
+        if decision.abrir_y_reproducir(orden) and programas.es_programa("Spotify"):
             return [("abrir_programa", {"nombre": "Spotify"}), ("controlar_spotify", {"accion": "reproducir"})]
         ultimo, dije, web = "", "", None
         if t.anteriores:
@@ -240,7 +241,7 @@ class Cerebro:
                 if x.nombre in ("abrir_web", "reproducir"):
                     web = ordenes.que_busco(x.argumentos)
                     break
-        return ordenes.resolver(orden, programas, "" if ultimo in ("activa", "todas") else ultimo, dije, bool(t.datos.get("voz")), web)
+        return ordenes.resolver(orden, programas, "" if ultimo in ("activa", "todas") else ultimo, dije, bool(t.datos.get("voz")), web) or conocidos.resolver(orden, programas, dije)
 
     def _saludo(self, t):
         """Un «hola» en voz alta se contesta en el momento, aunque el modelo todavía se esté cargando."""
@@ -472,4 +473,7 @@ def _en_una_frase(herramienta, args, r):
         return f"{r.texto.rstrip('.')}."
     if herramienta == "abrir_web" and args["url"].startswith("https://open.spotify.com/search/"):
         return "Te pedí la búsqueda en Spotify. Elige el resultado que quieres reproducir."
-    return "Listo."
+    if herramienta == "abrir_web" and "no está instalado, así que" in r.texto:
+        return f"Listo, {conocidos.contar(herramienta, args)}. Como {args['navegador']} no está instalado, usé el navegador de siempre."
+    que = conocidos.contar(herramienta, args)
+    return f"Listo, {que}." if que else "Listo."

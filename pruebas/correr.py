@@ -23,7 +23,7 @@ QUIETA = 180  # segundos sin que nadie use el mouse ni el teclado para poder usa
 GRUPOS = {
     "nucleo": (["test_nucleo", "test_comun"], 60, False),
     "cerebro": (["test_cerebro"], 60, False),
-    "aprendizaje": (["test_aprendizaje"], 60, False), "cuaderno": (["test_cuaderno"], 90, False), "idiomas": (["test_idiomas"], 60, False), "visor": (["test_visor"], 60, False), "creador": (["test_creador"], 90, False),
+    "aprendizaje": (["test_aprendizaje"], 60, False), "cuaderno": (["test_cuaderno"], 90, False), "idiomas": (["test_idiomas"], 60, False), "conocidos": (["test_conocidos"], 90, False), "visor": (["test_visor"], 60, False), "creador": (["test_creador"], 90, False),
     "rutinas": (["test_rutinas"], 60, False), "condiciones": (["test_condiciones"], 60, False),
     "comandos": (["test_proyectos.ComandosPermitidos", "test_proyectos.Corridas"], 45, False),
     "proyectos": (["test_proyectos.Proyectos", "test_proyectos.Codigo"], 45, False),

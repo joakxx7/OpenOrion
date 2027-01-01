@@ -2,6 +2,13 @@
 
 Lo que cambió en cada versión. Esta lista también la muestran el instalador y el aviso de actualización.
 
+## 3.6.8
+
+- **Abrir programas sin esperar a la IA.** ORION entiende más formas de pedirlo, varios a la vez y los nombres con una letra cambiada: «abre discrod» abre Discord. Si uno conocido no está instalado, te lo dice enseguida. Funciona también con el modelo apagado.
+- **Google, YouTube, Spotify y Word al instante.** «Abre Brave y busca recetas en YouTube», «googlea cuánto mide la Torre Eiffel», «pon una canción de Queen» o «crea un documento de Word que diga Hola». Abre además unos 40 sitios por su nombre, como Gmail, Instagram o Netflix, y cualquier dirección que le digas.
+- **Sin Word o sin Spotify también.** Si no los tienes, abre los de internet. Los documentos los crea ORION y se abren con lo que haya, como WordPad. En Spotify la canción la eliges tú en los resultados: en YouTube la pone directamente.
+- **En inglés y en portugués.** «Search for cats on YouTube» o «pesquise receitas no Google» van por el mismo camino.
+
 ## 3.6.7
 
 - **ORION en inglés y en portugués.** Elige el idioma en Ajustes → General → Idioma. Cambian la ventana, las respuestas, la voz, lo que entiende al escucharte y la página del celular. El catálogo viene incluido: no descarga nada. El instalador sigue en español.

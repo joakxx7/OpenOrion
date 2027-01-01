@@ -170,7 +170,7 @@ class LoDeLaManana(ConEnsayo):
 
     def test_el_volumen_que_nadie_pidio(self):
         e = self.ensayo(usa("abrir_web", url="https://www.youtube.com/results?search_query=roblox"), usa("poner_volumen", porcentaje=30), "Listo, ahí tienes YouTube.")
-        t = e.decir("Abre Brave, agarra YouTube y busca Roblox.")
+        t = e.decir("Abre Brave y fíjate qué hay de Roblox en YouTube.")
         self.assertEqual((e.pc.volumen, t.respuesta, t.estado), (40, "Listo, ahí tienes YouTube.", "hecho"))
         self.assertEqual((e.pc.activa.programa, len(e.pc.de("Google Chrome"))), ("Brave", 0))  # en el que nombró, y sin avisar que «faltó abrir Brave»
         for pedido, queda in (("Poneme algo tranquilo para dormir", 20), ("Bajalo un poco", 25), ("Ponelo a 35", 35)):
@@ -181,7 +181,7 @@ class LoDeLaManana(ConEnsayo):
         e = self.ensayo(usa("reproducir", que="Duki Givenchy"), "Te puse Givenchy, de Duki.", respuesta="no")
         e.web.paginas["https://www.youtube.com/watch?v=abc123"] = ("Duki - Givenchy (Video oficial)", "", "")
         e.web.paginas["https://es.wikipedia.org/wiki/Duki"] = ("Duki, Givenchy", "", "Es un cantante")
-        t = e.decir("busca a Duki en YouTube y reproduce una de sus canciones, la que mejor te parezca a ti")
+        t = e.decir("Ando con ganas de algo de Duki, elige tú una y que suene en YouTube")
         self.assertEqual((e.pc.paginas, t.respuesta, t.estado, e.preguntas), (["https://www.youtube.com/watch?v=abc123"], "Te puse Givenchy, de Duki.", "hecho", []))
         self.assertIn("no encontré ningún video", e.usar("reproducir", e.nuevo("poné algo de nadie"), que="xyzw").texto)
         self.assertIn("reproducir", {h.nombre for h in e.modelo.pedidos[0].herramientas})

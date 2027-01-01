@@ -29,7 +29,12 @@ function uno(texto) {
 }
 
 function entero(texto) {
-  const limpio = texto.trim(), r = limpio && uno(limpio);
+  const limpio = texto.trim(), oraciones = limpio.split(/((?<=[.!?…])\s+(?=[A-ZÁÉÍÓÚÑ¿¡]))/);
+  if (oraciones.length > 1 && !Object.hasOwn(exactos, limpio)) {  // si cada una tiene la suya, ningún hueco se come dos
+    const cada = oraciones.map((x, i) => i % 2 ? x : uno(x));
+    if (!cada.includes(null)) return texto.replace(limpio, () => cada.join(""));
+  }
+  const r = limpio && uno(limpio);
   if (r != null && limpio) return texto.replace(limpio, () => r);
   for (const corte of [/(\n)/, /( · )/, /((?<=[.!?…])\s+)/]) {
     const partes = texto.split(corte);

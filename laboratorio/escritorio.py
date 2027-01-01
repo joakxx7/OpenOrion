@@ -184,7 +184,7 @@ class Escritorio:
                           tecla_de_musica=self.musica.append)),
             (captura, dict(de_ventana=self._foto, de_monitor=self._foto_de_monitor, miniatura=lambda id: str(self[id].imagen).encode(),
                            distintas=lambda a, b: a != b)),
-            (abrir, dict(instalados=lambda: [(n, exe) for n, (exe, _, _) in PROGRAMAS.items()], programa=self._programa, archivo=self._archivo, pagina=self._pagina, navegadores=lambda: dict(self.navegadores),
+            (abrir, dict(instalados=lambda: [(n, exe) for n, (exe, _, _) in PROGRAMAS.items()], programa=self._programa, archivo=self._archivo, pagina=self._pagina, en_spotify=self._en_spotify, navegadores=lambda: dict(self.navegadores),
                          con_que=lambda tipo: [(n, n) for n, tipos in _ABRE.items() if tipo.lower() in tipos.split()], archivo_con=self._archivo_con, en_su_carpeta=self._en_su_carpeta,
                          con_programa=lambda exe, ruta: self._archivo(ruta),
                          configuracion=lambda pagina: self.paginas.append((f"ms-settings:{pagina}", "Configuración")))),
@@ -475,6 +475,10 @@ class Escritorio:
             return
         programa = next((n for n, tipos in _ABRE.items() if Path(ruta).suffix.lower() in tipos.split()), "Bloc de notas")
         self.abrir(programa, f"{Path(ruta).name} - {programa}")
+
+    def _en_spotify(self, url):
+        self.paginas.append(url)
+        self._programa("spotify.exe")
 
     def _pagina(self, url, navegador=None):
         cual = next((n for n, exe in self.navegadores.items() if exe == navegador), "Google Chrome")

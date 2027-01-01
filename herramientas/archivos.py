@@ -446,6 +446,35 @@ def crear_archivo(ruta, contenido):
                      {"con": "a_papelera", "rutas": [str(p)]})
 
 
+def _nombre_de_word(nombre, contenido):
+    """El que le puso, o cómo empieza lo que dice."""
+    dicho = re.sub(r"\.docx?$", "", nombre.strip(), flags=re.IGNORECASE) or " ".join(re.sub(r"^#+\s*", "", contenido.strip()).split()[:6])
+    limpio = " ".join(re.sub(r'[<>:"/\\|?*\x00-\x1f]', " ", dicho).split())[:60].strip(" .,;")
+    return limpio or "Documento"
+
+
+@herramienta("Creando un documento de Word",
+             "Crea un documento de Word (.docx) con el texto que le pases, lo guarda en Documentos y lo deja abierto. Una línea que empieza con # es un título. "
+             "Sirve también si Word no está instalado.", "ordenar", manos=True, alcance=lambda **_: _alcance(ruta="Documentos/Documento.docx", nueva=True),
+             nombre=texto("Cómo se llama, sin la carpeta. Si no lo dijo, déjalo vacío", largo=80, opcional=True), texto=texto("Todo lo que tiene que decir. Vacío, para un documento en blanco", largo=200_000, opcional=True))
+def crear_word(nombre="", texto=""):
+    base = _nombre_de_word(nombre, texto)
+    p = next(x for n in range(1, 1000) if not (x := _ubicar(f"Documentos/{base}{f' ({n})' if n > 1 else ''}.docx", nueva=True)).exists())
+    _cuidar(p)
+    p.parent.mkdir(parents=True, exist_ok=True)
+    antes = ventanas.ventanas()
+    documentos.crear(p, texto or " ")
+    cambios.mostrar(trabajo(), p, None, texto)
+    vuelta = {"con": "a_papelera", "rutas": [str(p)]}
+    try:
+        abrir.archivo(p)
+    except OSError:
+        return Resultado(f"Creé {p}. Windows no tiene con qué abrir documentos de Word", True, vuelta, dicho=f"Creé «{p.stem}» en Documentos, pero Windows no tiene con qué abrirlo.")
+    v = esperar_ventana(antes, lambda v: normal(p.stem) in normal(v.titulo))
+    con = f" y lo abrí con {v.programa}" if v else ". Le pedí a Windows que lo abra, pero todavía no veo su ventana"
+    return Resultado(f"Creé {p}{con}", True, vuelta, dicho=f"Listo, creé «{p.stem}» en Documentos{con}.")
+
+
 _NO_SE_SACAN = {".lnk", ".url", ".scf", ".library-ms", ".searchconnector-ms"}  # Windows los abre solo con mirar la carpeta
 
 

@@ -9,7 +9,7 @@ Todo lo que puedes hacer con ORION, desde instalarlo hasta desinstalarlo. Si rec
 3. Abre **Chat** y pídele «escribe un programa que sume mis gastos».
 4. En **Permisos**, elige cuánto quieres que haga sin preguntarte.
 
-**En esta guía:** [Instalarlo](#instalarlo) · [Hablarle](#hablarle) · [Qué pedirle](#qué-pedirle) · [GitHub, Spotify y voces](#github-spotify-y-voces) · [Panel de inicio](#panel-de-inicio) · [Dónde está cada cosa](#dónde-está-cada-cosa) · [Celular](#desde-el-celular) · [Permisos](#permisos) · [Skills y conectores](#skills-y-conectores) · [Encargos](#encargos-largos) · [Programar](#programar) · [Crear cosas](#crear-cosas) · [Imágenes y videos](#imágenes-y-videos) · [Privacidad](#privacidad) · [Consumo](#consumo) · [Si algo anda mal](#si-algo-anda-mal) · [Desinstalarlo](#desinstalarlo)
+**En esta guía:** [Instalarlo](#instalarlo) · [Hablarle](#hablarle) · [Qué pedirle](#qué-pedirle) · [Sin esperar a la IA](#sin-esperar-a-la-ia) · [GitHub, Spotify y voces](#github-spotify-y-voces) · [Panel de inicio](#panel-de-inicio) · [Dónde está cada cosa](#dónde-está-cada-cosa) · [Celular](#desde-el-celular) · [Permisos](#permisos) · [Skills y conectores](#skills-y-conectores) · [Encargos](#encargos-largos) · [Programar](#programar) · [Crear cosas](#crear-cosas) · [Imágenes y videos](#imágenes-y-videos) · [Privacidad](#privacidad) · [Consumo](#consumo) · [Si algo anda mal](#si-algo-anda-mal) · [Desinstalarlo](#desinstalarlo)
 
 ## Instalarlo
 
@@ -108,6 +108,20 @@ Si no sabe algo, lo averigua. Si algo no salió, te lo dice primero. Y si pides 
 
 **Ctrl + K** en la ventana encuentra cualquier panel, ajuste o acción. **Ctrl + 1, 2, 3…** cambia de panel.
 
+## Sin esperar a la IA
+
+Estos pedidos los entiende el programa, sin usar el modelo. Salen al instante y funcionan aunque esté apagado. Los permisos son los de siempre.
+
+- **Programas.** «Abre Discord y Steam», «abre Brave y cierra Spotify». Si escribes mal una letra lo reconoce igual.
+- **Google.** «Busca recetas de pan en Google», «googlea el clima», «busca imágenes de gatos en Google», «busca el Obelisco en Google Maps».
+- **YouTube.** «Busca guitarras en YouTube» abre los resultados. «Pon Bohemian Rhapsody en YouTube» o «pon una canción de Queen» pone el video. También «abre mi historial de YouTube» y «abre mis suscripciones».
+- **Spotify.** «Abre Spotify y pon jazz» abre la búsqueda en el programa o, si no lo tienes, en el navegador. La canción la eliges tú: Spotify no deja que otro programa la ponga.
+- **Word.** «Crea un documento de Word llamado Compras que diga pan y leche» lo guarda en Documentos y lo abre. Si tienes Word abierto, «escribe en Word: hola» escribe donde está el cursor. Si no tienes Word, se abre con WordPad o lo que haya.
+- **Otros sitios.** Gmail, WhatsApp, Instagram, TikTok, Netflix, Wikipedia y unos 40 en total, por su nombre. O cualquier dirección: «entra a ejemplo.com».
+- **Con qué navegador.** Agrega «en Brave», «en Chrome» o «en Edge».
+
+Lo que hay que pensar o redactar sigue yendo al modelo: «escribe en Word una carta para mi jefe», «busca el precio del dólar y dime cuánto está».
+
 ## GitHub, Spotify y voces
 
 ### Buscar programas e instalarlos
@@ -123,7 +137,7 @@ También puedes decir «busca 7zip en winget» y, si el identificador coincide, 
 
 Con tu sesión iniciada en la aplicación de escritorio, di «abre Spotify y pon música». Si Windows aún no detecta una sesión de reproducción, elige la primera pista en la app. Después prueba «pausa Spotify», «reanuda Spotify», «siguiente canción en Spotify», «anterior en Spotify» o «estado de Spotify». ORION usa la sesión multimedia de Windows y evita las teclas globales que afectarían a otro reproductor.
 
-«Busca jazz en Spotify» abre los resultados en el reproductor web para que elijas. La consulta llega a Spotify. Para instalar la app mediante el catálogo de Windows, pide «instala Spotify» y revisa la ficha antes de confirmar.
+«Busca jazz en Spotify» abre los resultados en el programa o, si no lo tienes, en el reproductor web, para que elijas. La consulta llega a Spotify. Para instalar la app mediante el catálogo de Windows, pide «instala Spotify» y revisa la ficha antes de confirmar.
 
 ### Elegir o combinar voces
 
@@ -258,7 +272,7 @@ Tus charlas, recuerdos, archivos, capturas y lo que dices al micrófono se queda
 | Cuándo | Qué | A quién |
 |---|---|---|
 | Al consultar repositorios o versiones | El término o identificador que pediste | GitHub |
-| Al buscar música en Spotify | La búsqueda que pediste | Spotify |
+| Al buscar en un sitio por su nombre | La búsqueda que pediste | Ese sitio: Google, YouTube, Spotify… |
 | Al buscar en internet | Solo la consulta | Parallel, Firecrawl, Microsoft Learn, Stack Exchange, GitHub, Wikipedia y YouTube |
 | Al buscar imágenes | Solo la búsqueda | Openverse y Wikimedia Commons |
 | Al buscar o bajar un modelo de IA | El nombre del modelo | Ollama y Hugging Face |

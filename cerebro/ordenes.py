@@ -115,7 +115,7 @@ def que_busco(args):
     if args.get("que"):
         return str(args["que"])
     pedido = parse_qs(urlsplit(str(args.get("url", ""))).query)
-    return next((pedido[c][0] for c in ("search_query", "q", "query") if pedido.get(c)), "")
+    return next((pedido[c][0] for c in ("search_query", "q", "query", "term", "k", "search") if pedido.get(c)), "")
 
 
 def _de_la_web(m, pc, web):
@@ -232,8 +232,9 @@ def _resolver(texto, pc, ultimo, dije, hablado, web):
 
 def contar(hechas):
     """«Listo, abrí Brave y cerré Discord.» hechas: las (herramienta, argumentos) que salieron bien."""
+    from cerebro import conocidos
     dichas = []
     for herramienta, args in hechas:
-        dichas.append(f"abrí {args['nombre']}" if herramienta == "abrir_programa" else f"cerré {args['programa']}" if herramienta == "cerrar_programa" else
-                      f"{ {'minimizar': 'minimicé', 'maximizar': 'maximicé', 'activar': 'traje'}.get(args['accion'], 'acomodé')} {args['ventana']}" if herramienta == "acomodar_ventana" else "ajusté el sonido")
+        dichas.append(conocidos.contar(herramienta, args) or (f"abrí {args['nombre']}" if herramienta == "abrir_programa" else f"cerré {args['programa']}" if herramienta == "cerrar_programa" else
+                      f"{ {'minimizar': 'minimicé', 'maximizar': 'maximicé', 'activar': 'traje'}.get(args['accion'], 'acomodé')} {args['ventana']}" if herramienta == "acomodar_ventana" else "ajusté el sonido"))
     return f"Listo, {', '.join(dichas[:-1])}{' y ' * bool(dichas[1:])}{dichas[-1]}." if dichas else ""

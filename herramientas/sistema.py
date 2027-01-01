@@ -5,6 +5,7 @@ import time
 
 import cuentas
 from herramientas.base import MalPedido, Resultado, entero, herramienta, servicios, texto, trabajo
+from herramientas.programas import es_programa
 from memoria import normal
 from seguridad.registro import reversion
 from windows import apagado, equipo, sonido
@@ -16,6 +17,8 @@ from windows import spotify
 def controlar_spotify(accion):
     estado = spotify.controlar(accion)
     if estado == "sin_sesion":
+        if not es_programa("Spotify"):
+            raise ValueError("Spotify no está instalado en esta PC. Si lo tienes abierto en el navegador, dime «pausá la música» o «siguiente canción»")
         raise ValueError("necesito una sesión de Spotify para Windows. Abre Spotify y elige qué escuchar")
     if estado == "rechazado":
         raise ValueError("Spotify no aceptó esa acción. Revisa la reproducción en la aplicación")

@@ -156,7 +156,7 @@ def buscar_app(nombre):
         if buscado in apps:
             return apps[buscado]
         parciales = [n for n in apps if buscado and buscado in n and "desinstal" not in n
-                     and "uninstall" not in n]
+                     and "uninstall" not in n and (buscado, n) != ("word", "wordpad")]  # empiezan igual, y no es ese
         if parciales:
             return apps[min(parciales, key=len)]
         parecidas = difflib.get_close_matches(buscado, list(apps), 1, 0.75)
@@ -207,10 +207,32 @@ def _el_que_dice(dicho, hay):
     return empiezan[0] if len(empiezan) == 1 else None
 
 
+def _letras_de_mas(a, b):
+    """Cuántas letras hay que cambiar, sumar, sacar o dar vuelta para pasar de uno al otro."""
+    antes, fila = [], list(range(len(b) + 1))
+    for i, x in enumerate(a, 1):
+        antes, previa, fila = fila, antes, [i]
+        for j, y in enumerate(b, 1):
+            fila.append(min(antes[j] + 1, fila[-1] + 1, antes[j - 1] + (x != y)))
+            if i > 1 and j > 1 and x == b[j - 2] and a[i - 2] == y:
+                fila[j] = min(fila[j], previa[j - 2] + 1)
+    return fila[-1]
+
+
+def _mal_escrito(dicho, hay):
+    """«Discrod», «administardor de tareas»: una letra cambiada, o dos si es largo, y uno solo que se le parezca."""
+    n = " ".join(_sin_marca(dicho))
+    if len(n) < 6:
+        return None
+    cerca = {x for x in hay if not _ACCESORIO.search(normal(x)) and _letras_de_mas(n, " ".join(_sin_marca(x))) <= (2 if len(n) > 11 else 1)}
+    return cerca.pop() if len(cerca) == 1 else None
+
+
 def cual(dicho):
     """Cómo se llama el programa instalado que nombró, si no hay dudas. Si no, None."""
     try:
-        return _el_que_dice(dicho, [n for n, _ in _lista_apps()])
+        hay = [n for n, _ in _lista_apps()]
+        return _el_que_dice(dicho, hay) or _mal_escrito(dicho, hay)
     except (OSError, ValueError, subprocess.SubprocessError):
         return None
 

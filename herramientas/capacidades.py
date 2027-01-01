@@ -38,7 +38,7 @@ GRUPOS = {
                       r"musica|reprodu|play|cancion|tema|pausa|siguiente|anterior|reanuda|estado"),
     "archivos": _grupo(
         "crear carpetas, y mover, copiar, renombrar, ordenar, cambiar o borrar archivos",
-        "crear_carpeta cambiar_archivo organizar_archivos ordenar_carpeta borrar_archivos descomprimir_archivo",
+        "crear_carpeta cambiar_archivo organizar_archivos ordenar_carpeta borrar_archivos descomprimir_archivo crear_word",
         r"archiv|carpet|descargas\b|escritorio\b|documentos?\b|papelera|imagen|fotos?\b|videos?\b|audios?\b|musica\b|canciones|pdfs?\b|txt\b|docx?\b|xlsx?\b|csv\b|"
         r"zip\b|jpe?g\b|png\b|mp[34]\b|word\b|excel\b|informe|duplicad|repetid|pendrive|[a-z]:\\",
         r"descompr|extra[ei]|abri|mov[eai]|muev|copi|pas[aeo]|pon[eg]?|junt|separ|orden|organi|acomod|clasific|renombr|borr|elimin|limpi|sac[ao]|mand|reempla|cambi|agreg|anot|suma|escrib|"

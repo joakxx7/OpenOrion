@@ -79,6 +79,9 @@ def t(texto):
 
 def _entero(texto):
     limpio = texto.strip()
+    oraciones = re.split(r"((?<=[.!?…])\s+(?=[A-ZÁÉÍÓÚÑ¿¡]))", limpio)
+    if len(oraciones) > 1 and limpio not in _exactos and None not in (cada := [_uno(x) if i % 2 == 0 else x for i, x in enumerate(oraciones)]):
+        return texto.replace(limpio, "".join(cada), 1)  # si cada una tiene la suya, ningún hueco se come dos
     r = _uno(limpio)
     if r is not None:
         return texto.replace(limpio, r, 1)
@@ -108,8 +111,23 @@ def recuerda():
 _CORTESIA = {"en": (r"(?:(?:hey|hi|ok|okay|please|orion|can you|could you|would you|will you|i want you to|i need you to|just|now)[\s,]+)+", r"(?:[\s,]+(?:please|now|right now|orion|for me|thanks|thank you))+"),
              "pt": (r"(?:(?:ei|oi|ok|por favor|orion|órion|você pode|voce pode|pode|poderia|dá para|quero que você|quero que voce|agora)[\s,]+)+", r"(?:[\s,]+(?:por favor|agora|já|orion|órion|para mim|pra mim|obrigado|obrigada))+")}
 _NO_ES_PROGRAMA = r"(?!(?:the |a |an |my |this |that |o |a |os |as |um |uma |meu |minha |este |esta )?(?:files?|folders?|doors?|windows?$|tabs?|page|link|project|arquivos?|pastas?|portas?|janelas?|abas?|página|pagina|projeto)\b)"
+_SITIOS = "youtube music|youtube|google maps|google (?:images|imagens)|google|spotify|wikipedia|amazon|reddit|tiktok|twitch|netflix|facebook|pinterest|twitter"
 _ORDENES = {
     "en": [
+        (rf"(?:open|launch|start) (.{{2,30}}?) and (?:search|look)(?: up)?(?: for)? (.+?) (?:on|in) ({_SITIOS})", "abrí {0} y buscá {1} en {2}"),
+        (rf"(?:open|launch|start|go to) (.{{2,30}}?) and (?:search|look)(?: up)?(?: for)? (.+)", "abrí {0} y buscá {1}"),
+        (r"(?:open|go to) (youtube|spotify|youtube music) and (?:play|put on) (.+)", "abrí {0} y poné {1}"),
+        (rf"(?:search|look up|find)(?: for)? (.+?) (?:on|in) ({_SITIOS})", "buscá {0} en {1}"),
+        (rf"(?:search|look on|look in)(?: on| in)? ({_SITIOS}) for (.+)", "buscá {1} en {0}"),
+        (r"google (?!chrome\b|maps\b|images\b|drive\b|docs\b|photos\b|translate\b|news\b|calendar\b)(.+)", "googleá {0}"),
+        (r"(?:play|put on) (.+?) (?:on|in) (youtube music|youtube|spotify)", "poné {0} en {1}"),
+        (r"(?:play|put on)(?: me)? (?:a |some |the |any )?(?:songs?|music|tracks?|videos?) (?:by|from|of) (.+)", "poné una canción de {0}"),
+        (r"(?:create|make|start|open)(?: me)? (?:a |an )?(?:new |blank |empty )*word (?:document|doc|file)", "creá un documento de Word"),
+        (r"(?:create|make|write|start)(?: me)? (?:a |an )?(?:new )?word (?:document|doc|file) (?:called|named|titled) (.+?) (?:that says|saying|with the text)[:\s]+(.+)", "creá un documento de Word llamado {0} que diga: {1}"),
+        (r"(?:create|make|write|start)(?: me)? (?:a |an )?(?:new )?word (?:document|doc|file) (?:that says|saying|with the text)[:\s]+(.+)", "creá un documento de Word que diga: {0}"),
+        (r"(?:open word and )?(?:write|type) (?!(?:a|an|the|my|some|about|me|something|it|this|that)\b)(.+) in (?:microsoft )?word", "escribí en Word: {0}"),
+        (r"(?:open|show)(?: me)? (?:my |the )?(downloads|documents|desktop|pictures|videos)(?: folder)?", "abrí la carpeta {}"),
+        (r"(?:go to|visit|browse to) (.{2,60})", "entrá a {0}"),
         (r"stop|stop it|stop talking|be quiet|quiet|shut up|silence|cancel|cancel (?:it|that)|enough|that's enough", "pará"),
         (r"(?:stop|cancel) (?:everything|all)", "pará todo"),
         (r"yes|yeah|yep|yup|sure|ok|okay|go ahead|do it|allow|allow it|i confirm|confirm|yes,? (?:do it|go ahead|please)", "sí"),
@@ -153,6 +171,19 @@ _ORDENES = {
         (rf"(?:move|send|put|take) {_NO_ES_PROGRAMA}(.{{2,50}}?) (?:to|on) (?:the |my )?other (?:monitor|screen|display)", "pasá {} al otro monitor"),
     ],
     "pt": [
+        (rf"(?:abra|abre|abrir|inicie|inicia) (?:o |a )?(.{{2,30}}?) e (?:procure|procura|pesquise|pesquisa|busque|busca)(?: por)? (.+?) n[oa] ({_SITIOS})", "abrí {0} y buscá {1} en {2}"),
+        (r"(?:abra|abre|abrir|inicie|inicia) (?:o |a )?(.{2,30}?) e (?:procure|procura|pesquise|pesquisa|busque|busca)(?: por)? (.+)", "abrí {0} y buscá {1}"),
+        (r"(?:abra|abre|abrir) (?:o )?(youtube music|youtube|spotify) e (?:toque|toca|coloque|coloca|ponha|põe|bote|bota) (.+)", "abrí {0} y poné {1}"),
+        (rf"(?:procure|procura|procurar|pesquise|pesquisa|pesquisar|busque|busca|buscar)(?: por)? (.+?) n[oa] ({_SITIOS})", "buscá {0} en {1}"),
+        (rf"(?:procure|procura|pesquise|pesquisa|busque|busca) n[oa] ({_SITIOS})(?: por)? (.+)", "buscá {1} en {0}"),
+        (r"(?:toque|toca|tocar|coloque|coloca|ponha|põe|bote|bota) (.+?) n[oa] (youtube music|youtube|spotify)", "poné {0} en {1}"),
+        (r"(?:toque|toca|tocar|coloque|coloca|ponha|põe|bote|bota) (?:uma |um |a |o |alguma )?(?:músicas?|musicas?|canção|cancao|vídeos?|videos?) d[aeo] (.+)", "poné una canción de {0}"),
+        (r"(?:crie|cria|criar|faça|faz|abra) (?:um )?(?:novo )?(?:documento|arquivo) (?:novo |em branco )?(?:do |de |no )?word(?: novo| em branco)?", "creá un documento de Word"),
+        (r"(?:crie|cria|criar|faça|faz) (?:um )?(?:novo )?(?:documento|arquivo) (?:do |de |no )?word (?:chamado|com o nome(?: de)?) (.+?) (?:que diga|dizendo|com o texto|escrito)[:\s]+(.+)", "creá un documento de Word llamado {0} que diga: {1}"),
+        (r"(?:crie|cria|criar|faça|faz) (?:um )?(?:novo )?(?:documento|arquivo) (?:do |de |no )?word (?:que diga|dizendo|com o texto|escrito)[:\s]+(.+)", "creá un documento de Word que diga: {0}"),
+        (r"(?:escreva|escreve|digite|digita) (?!(?:um|uma|o|a|os|as|meu|minha|sobre|algo|isso)\b)(.+) no word", "escribí en Word: {0}"),
+        (r"(?:abra|abre|abrir|mostre|mostra) (?:a |as |os |o |meus |minhas )?(?:pasta (?:de |dos? |das? )?)?(downloads|documentos|área de trabalho|imagens|vídeos)", "abrí la carpeta {}"),
+        (r"(?:vá para|va para|vai para|entre no|entra no|entre na|entra na|acesse|acessa) (?:o |a )?(?!modo\b)(.{2,60})", "entrá a {0}"),
         (r"pare|para|pari|parar|chega|silêncio|silencio|quieto|cala a boca|cancele?|cancela(?: isso)?|pare com isso|basta", "pará"),
         (r"(?:pare|para|parar|cancele?|cancela) tudo", "pará todo"),
         (r"sim|claro|ok|okay|pode|pode fazer|vai em frente|permitir|permito|confirmo|faça|faz isso|isso mesmo|sim,? (?:pode|faça|por favor)", "sí"),
@@ -196,7 +227,9 @@ _ORDENES = {
         (rf"(?:mova|move|passe|passa|mande|manda|leve|leva) (?:o |a )?{_NO_ES_PROGRAMA}(.{{2,50}}?) (?:para|pra|ao) (?:o |a )?outr[oa] (?:monitor|tela)", "pasá {} al otro monitor"),
     ]}
 _ORDENES = {i: [(re.compile(patron, re.IGNORECASE), orden) for patron, orden in filas] for i, filas in _ORDENES.items()}
-_VALOR = {"memory": "ram", "video memory": "vram", "processor": "cpu", "memória": "ram", "memoria": "ram", "memória de vídeo": "vram", "memoria de video": "vram", "processador": "cpu"}
+_VALOR = {"memory": "ram", "video memory": "vram", "processor": "cpu", "memória": "ram", "memoria": "ram", "memória de vídeo": "vram", "memoria de video": "vram", "processador": "cpu",
+          "downloads": "descargas", "documents": "documentos", "desktop": "escritorio", "área de trabalho": "escritorio", "pictures": "imágenes", "imagens": "imágenes", "vídeos": "videos",
+          "google images": "google imágenes", "google imagens": "google imágenes"}
 _ENSAYO = {"en": re.compile(r"(?:orion[\s,:]+)?(?:simulate|rehearse|dry run|what would you do if i asked you to|pretend to)[\s,:]+(.{4,})", re.I | re.S),
            "pt": re.compile(r"(?:orion[\s,:]+)?(?:simule|simula|ensaie|ensaia|o que você faria se eu pedisse para|faça de conta que vai)[\s,:]+(.{4,})", re.I | re.S)}
 
@@ -210,6 +243,8 @@ def entender(texto):
     for t_ in dict.fromkeys((limpio, re.sub(f"^{antes}", "", limpio + " ", flags=re.I).strip(" ,"), re.sub(f"{despues}$", "", re.sub(f"^{antes}", "", limpio + " ", flags=re.I).strip(" ,"), flags=re.I).strip(" ,"))):
         for patron, orden in _ORDENES[_actual]:
             if m := patron.fullmatch(t_):
+                if "{0}" in orden:
+                    return re.sub(r"\{(\d)\}", lambda h: _VALOR.get(m[int(h[1]) + 1].lower(), m[int(h[1]) + 1]), orden)
                 que = next((x for x in m.groups() if x), "")
                 que = _VALOR.get(que.lower(), que)
                 if "{}" in orden and not que:

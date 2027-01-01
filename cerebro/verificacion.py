@@ -326,6 +326,8 @@ def _por_que(fallas):
 
 def _sin_hacer(trabajo):
     """Lo que pidió y nadie intentó, cuando otra parte sí se hizo. Si no se hizo nada, puede que lo preguntara o que no correspondiera."""
+    if trabajo.datos.get("dictado"):  # «un Word que diga: cerrá la puerta»: eso se escribe, no se hace
+        return []
     if trabajo.plan or not any(h.ok and h.cambia for h in trabajo.acciones):
         return []
     return decision.sin_atender(trabajo.pedido, trabajo.acciones)

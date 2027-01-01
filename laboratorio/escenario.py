@@ -34,7 +34,7 @@ REVISADAS = set("""
     agregar_tarea guardar_nota crear_recordatorio programar_tarea ver_guardado quitar_guardado recordar_dato buscar_recuerdos
     corregir_recuerdo deshacer_ultimo abrir_programa ver_abiertos acomodar_ventana cerrar_programa ver_controles usar_control
     leer_ventana presionar_teclas escribir_texto buscar_instalable instalar_programa buscar_archivos ver_carpeta leer_archivo
-    abrir_archivo crear_archivo crear_carpeta cambiar_archivo organizar_archivos ordenar_carpeta borrar_archivos abrir_web
+    abrir_archivo crear_archivo crear_word crear_carpeta cambiar_archivo organizar_archivos ordenar_carpeta borrar_archivos abrir_web
     buscar_internet leer_pagina ver_video investigar clima diagnosticar_pc ver_espacio crear_mision avisar_cuando estudiar
     crear_rutina ver_misiones controlar_mision ejecutar_rutina preparar_imagenes mirar_pantalla mirar_imagen clic_en_pantalla
     ver_proyecto cambiar_proyecto buscar_codigo leer_codigo editar_codigo probar_pagina ejecutar_comando detener_comando respaldar_proyecto consultar_guia

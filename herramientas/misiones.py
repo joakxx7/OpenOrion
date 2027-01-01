@@ -2,13 +2,13 @@
 
 import re
 
-from cerebro import condiciones, decision, rutinas
+from cerebro import condiciones, conocidos, decision, rutinas
 from cerebro.investigacion import en_papel
 from cerebro.motores import Llamada
 from cerebro.planificacion import Paso, Plan
 from cerebro.trabajos import DE_FONDO, URGENCIA
 from fechas import UNA_SEMANA
-from herramientas import archivos
+from herramientas import archivos, programas
 from herramientas.base import Resultado, entero, herramienta, lista, servicios, si_no, texto, trabajo
 from herramientas.programas import buscar_app
 from seguridad.registro import reversion
@@ -153,6 +153,7 @@ def _paso_directo(orden):
     """Lo que ya es una orden simple queda como acción fija, y así la rutina no depende del modelo."""
     try:
         directa = decision.rapida(re.sub(r"^(\w+[aeiáéí])r\b", r"\1", orden.strip()), buscar_app)  # «abrir Spotify» es «abrí Spotify»
+        directa = directa or conocidos.sola(orden, programas)
     except OSError:
         directa = None
     return {"tipo": "accion", "herramienta": directa[0], "argumentos": directa[1]} if directa and directa[0] in rutinas.ACCIONES else orden

@@ -70,7 +70,7 @@ def _cuidar(modulo, nombre):
 
 if "ORION_PRUEBA" not in os.environ:
     for _modulo, _nombres in ((sonido, "poner_volumen silenciar tecla_de_musica"), (apagado, "bloquear suspender programar"), (entrada, "teclas escribir clic apuntar arrastrar rueda"),
-                              (abrir, "programa archivo archivo_con con_programa en_su_carpeta pagina"), (inicio, "poner"), (ollama, "_poner_variable"), (ventanas, "activar acomodar cerrar"), (elevado, "correr"),
+                              (abrir, "programa archivo archivo_con con_programa en_su_carpeta pagina en_spotify"), (inicio, "poner"), (ollama, "_poner_variable"), (ventanas, "activar acomodar cerrar"), (elevado, "correr"),
                               (credenciales, "guardar lista valor borrar llave guardar_llave borrar_llave borrar_llaves"), (habla, "sonar decir"), (spotify, "controlar")):
         for _nombre in _nombres.split():
             _cuidar(_modulo, _nombre)

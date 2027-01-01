@@ -95,6 +95,14 @@ GUIAS = {
         "Missing Permissions (50013): su rol está por debajo del que quiere tocar, o le falta ese permiso. Missing Access (50001): no ve ese canal. 4014: faltan los intents en el portal. Los comandos / nuevos pueden tardar una hora. "
         "Revisar un servidor: quién tiene Administrador, qué canales del equipo ve @everyone, el lugar del rol del bot, roles que no usa nadie y webhooks viejos. "
         "Los permisos se suman por rol, y en un canal lo negado a un rol pierde contra lo permitido a otro."),
+    "programas": Guia("Google, YouTube, Spotify y Word", r"\b(?:en|con) (?:el |un )?(?:google|you ?tube|spotify|word)\b",
+        "Cada búsqueda tiene su dirección, y abrirla con abrir_web es más rápido y seguro que escribir en la página: google.com/search?q=…, con udm=2 para imágenes; google.com/maps/search/…; youtube.com/results?search_query=…; open.spotify.com/search/…. "
+        "Google: «frase exacta» entre comillas, -palabra para sacarla, site:sitio.com para buscar en uno solo, filetype:pdf para documentos. "
+        "YouTube: reproducir pone un video directamente. Con el video adelante: k o espacio pausa, j y l atrasan y adelantan 10 segundos, f es pantalla completa, m silencia, c subtítulos, Shift+N el siguiente, Shift+punto más rápido. "
+        "Spotify: desde afuera se abre la búsqueda, y la canción la elige el usuario. Con la sesión abierta, controlar_spotify pausa, sigue y cambia de tema. No pongas en YouTube lo que pidió en Spotify sin decírselo. "
+        "Word: para un documento nuevo, crear_word con el texto completo y los títulos con #. En uno abierto, escribir_texto escribe donde está el cursor: antes comprueba en el título de la ventana que sea ese. "
+        "Ctrl+Inicio y Ctrl+Fin van al principio y al final, y F12 es Guardar como; en Word en español, guardar es Ctrl+G, no Ctrl+S. "
+        "Si Word o Spotify no están instalados, dilo y usa lo que hay: los .docx se abren con WordPad, y Spotify en el navegador.", True),
     "automatizar": Guia("Automatizar y juntar datos", r"automatiz|scrap|scrapp|extraer datos|renombr|organiz\w* archivos|carpetas?\b|excel|\bcsv\b|planilla|\bpdfs?\b|tarea programada|macro",
         "Con archivos, pathlib. Primero muestra qué haría y recién con --aplicar lo hace; nunca pisa uno que existe: agrega (2). Lo que borra va a la papelera. "
         "Lee los CSV con el módulo csv y encoding utf-8-sig; en países de habla hispana el separador suele ser punto y coma. Excel con openpyxl; los cálculos, como fórmulas y no como números sueltos. "

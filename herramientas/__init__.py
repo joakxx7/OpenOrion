@@ -30,7 +30,7 @@ TITULOS = {
     "buscar_instalable": "Buscar un programa para instalar", "instalar_programa": "Instalar un programa", "diagnosticar_pc": "Revisar la salud de la PC",
     "medir_rendimiento": "Medir el rendimiento", "ver_espacio": "Ver qué ocupa lugar",
     "buscar_archivos": "Buscar archivos", "ver_carpeta": "Ver una carpeta", "leer_archivo": "Leer un archivo", "abrir_archivo": "Abrir un archivo o una carpeta",
-    "crear_archivo": "Crear un archivo", "crear_carpeta": "Crear una carpeta", "cambiar_archivo": "Cambiar un archivo",
+    "crear_word": "Crear un documento de Word", "crear_archivo": "Crear un archivo", "crear_carpeta": "Crear una carpeta", "cambiar_archivo": "Cambiar un archivo",
     "organizar_archivos": "Mover o copiar archivos", "ordenar_carpeta": "Ordenar una carpeta", "borrar_archivos": "Mandar archivos a la Papelera",
     "ver_proyecto": "Ver un proyecto", "cambiar_proyecto": "Actualizar los datos de un proyecto", "buscar_codigo": "Buscar en el código",
     "leer_codigo": "Leer código", "consultar_guia": "Repasar cómo se hace", "editar_codigo": "Cambiar código", "probar_pagina": "Probar una página", "ejecutar_comando": "Ejecutar un comando de un proyecto",

@@ -404,14 +404,15 @@ def _consulta_equipo(t):
         return "ver_equipo", {"dato": "programas_cpu" if m[1] in ("cpu", "procesador") else "programas_ram"}
 
 
-def _servicios(t):
+def _servicios(t, buscar_app=None):
     """Órdenes completas. Una consulta jamás se convierte en un comando de consola."""
     if "spotify" in t or "espotif" in t or "spotifai" in t:
         t = re.sub(r"\b(?:espotifai|espotify|spotifai|espotifi)\b", "spotify", t)
         if t in ("instala spotify", "instalar spotify", "instalame spotify"):
             return "instalar_programa", {"id": "Spotify.Spotify"}
+        esta = buscar_app is None or _esta("spotify", buscar_app)  # si no, sigue por el de internet
         if t in ("abre spotify", "abri spotify", "abrir spotify"):
-            return "abrir_programa", {"nombre": "Spotify"}
+            return ("abrir_programa", {"nombre": "Spotify"}) if esta else None
         for patron, accion in (
                 (r"(?:reproduc[ei]|reproducir|reanuda|reanudar|dale play|play|pon|pone|poneme|ponme|segui)(?: (?:la )?(?:musica|reproduccion|playlist))?", "reproducir"),
                 (r"(?:pausa|pausar|para|deten|frena)(?: (?:la )?(?:musica|reproduccion))?", "pausar"),
@@ -419,7 +420,7 @@ def _servicios(t):
                 (r"(?:volve a la )?anterior(?: (?:tema|cancion|pista))?", "anterior"),
                 (r"(?:estado|que suena|esta sonando)", "estado")):
             if re.fullmatch(rf"(?:{patron}) (?:(?:en|de|a) )?spotify", t):
-                return "controlar_spotify", {"accion": accion}
+                return ("controlar_spotify", {"accion": accion}) if esta or accion != "reproducir" else None
         m = re.fullmatch(r"(?:busca(?:me)?|pon(?:e|eme|me)?|reproduc[ei]) (.{1,140}) en spotify|busca en spotify (.{1,140})", t)
         if m:
             q = m[1] or m[2]
@@ -466,7 +467,7 @@ def rapida(texto, buscar_app=None, abierto=None):
         return None, _SIN_TRAMPAS
     if pide_guardar_una_clave(texto):
         return None, _SIN_CLAVES
-    if servicio := _servicios(t):
+    if servicio := _servicios(t, buscar_app):
         return servicio
     if consulta := _consulta_equipo(t):
         return consulta
@@ -525,6 +526,13 @@ def _recordatorio(texto):
     except ValueError:
         return None
     return "crear_recordatorio", {"texto": que[0].upper() + que[1:], "cuando": cuando}
+
+
+def _esta(nombre, buscar_app):
+    try:
+        return normal(buscar_app(nombre)[0]) == nombre
+    except (ValueError, OSError):
+        return False
 
 
 def _programa(t, buscar_app):
@@ -1029,7 +1037,7 @@ _DE_A_VARIAS = {"abri|abre", "cerra|cierra", "maximiza(?:do|da)?", "minimiza|esc
 _CUMPLEN = [(re.compile(rf"(?<!\bno )(?<!\bsin )(?<!\bni )\b(?:{v})(?P<r>r?)(?P<suyo>(?:me|te|se|le|les|nos)?(?:lo|la|los|las)?)\b"), set(c.split()),
              v in _DE_A_VARIAS) for v, c in (
     (r"(?:ejecuta|corre)(?= (?:del|rmdir|rd|format|git|npm|npx|pip|python|node|dotnet|cargo|go|php|flutter|yarn|pnpm)\b)", "ejecutar_comando consola correr_programa probar_proyecto crear_mision"),
-    ("abri|abre", "abrir_programa abrir_archivo abrir_web acomodar_ventana crear_archivo cambiar_proyecto controlar_dispositivo abrir_instalador antivirus consola"),
+    ("abri|abre", "abrir_programa abrir_archivo abrir_web acomodar_ventana crear_archivo cambiar_proyecto controlar_dispositivo abrir_instalador antivirus consola reproducir crear_word"),
     ("cerra|cierra", "cerrar_programa energia cambiar_proyecto detener_comando quitar_guardado controlar_mision controlar_dispositivo consola cerrar_orion terminar_proceso"),
     ("maximiza(?:do|da)?", "acomodar_ventana:maximizar"), ("minimiza|esconde", "acomodar_ventana:minimizar"),
     ("borra|elimina", "borrar_archivos quitar_guardado editar_codigo cambiar_archivo controlar_mision deshacer_ultimo cambiar_proyecto consola cambiar_registro borrar_charla quitar_modelo liberar_espacio desinstalar_programa"),
@@ -1039,8 +1047,8 @@ _CUMPLEN = [(re.compile(rf"(?<!\bno )(?<!\bsin )(?<!\bni )\b(?:{v})(?P<r>r?)(?P<
     ("silencia|mutea", "control_multimedia poner_volumen"), ("recorda|recuerda|avisa|acorda", _AGENDA),
     ("reproduci|reproduce", "reproducir control_multimedia ver_video"),
     ("anota|agrega|agenda(?=me|lo|la)|guarda", _AGENDA + "convertir_archivos procesar_documento hacer_grafico hacer_diagrama crear_archivo cambiar_archivo editar_codigo escribir_texto organizar_archivos respaldar_proyecto cambiar_proyecto guardar_captura"),
-    ("escribi|escribe", "escribir_texto crear_archivo cambiar_archivo guardar_nota editar_codigo"),
-    ("que(?: adentro)? (?:diga|ponga)", "escribir_texto crear_archivo cambiar_archivo guardar_nota editar_codigo abrir_archivo abrir_web"),
+    ("escribi|escribe", "escribir_texto crear_word crear_archivo cambiar_archivo guardar_nota editar_codigo"),
+    ("que(?: adentro)? (?:diga|ponga)", "escribir_texto crear_word crear_archivo cambiar_archivo guardar_nota editar_codigo abrir_archivo abrir_web"),
     (r"de ahora en mas|de ahora en adelante|a partir de (?:ahora|hoy)(?!.*(?:\?|\b(?:hasta|dias)\b))|quiero que me (?:digas|llames)(?= \w+\W*$)",
      _AGENDA + "modo_gaming"),
     (r"(?:^|(?<=[.,;!] ))nunca (?:mas )?(?:(?:me|te|le|lo|la|los|las) )?\w{3,}[ae]s", _AGENDA + "modo_gaming cambiar_permiso"))]

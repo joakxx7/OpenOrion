@@ -29,7 +29,16 @@ Un chat de IA te explica cómo se hace algo. ORION lo hace: le dices «abre Disc
 
 ## Qué puede hacer
 
-**Nuevo en la 3.6.7** · [ORION en inglés y en portugués](GUIA.md#en-inglés-o-en-portugués)
+**Nuevo en la 3.6.8** · [Programas, Google, YouTube, Spotify y Word sin esperar a la IA](GUIA.md#sin-esperar-a-la-ia)
+
+| Pídele | Qué hace |
+|---|---|
+| «Abre Brave y busca recetas en YouTube» | Abre la búsqueda en ese navegador |
+| «Googlea cuánto mide la Torre Eiffel» | Abre los resultados de Google |
+| «Pon una canción de Queen» | Pone un video de YouTube |
+| «Crea un documento de Word que diga Hola» | Lo guarda en Documentos y lo abre, también si no tienes Word |
+
+**Desde la 3.6.7** · [ORION en inglés y en portugués](GUIA.md#en-inglés-o-en-portugués)
 
 Elige el idioma en Ajustes → General. Cambian la ventana, las respuestas, la voz y lo que entiende al escucharte. Prueba «what time is it?», «open Spotify» o «abaixe o volume».
 

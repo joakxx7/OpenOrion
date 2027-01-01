@@ -7,7 +7,7 @@ from pathlib import Path
 import red
 from cerebro.investigacion import PROFUNDIDAD
 from herramientas.base import MalPedido, Resultado, entero, herramienta, lo_dijo_el_usuario, servicios, si_no, texto, trabajo
-from herramientas.programas import NAVEGADORES, esperar_ventana, sin_abrir_para_cerrar
+from herramientas.programas import NAVEGADORES, es_programa, esperar_ventana, sin_abrir_para_cerrar
 from memoria import normal
 from seguridad.permisos import Alcance
 from web import videos
@@ -70,6 +70,11 @@ def abrir_web(url, navegador=""):
     sin_abrir_para_cerrar()
     url = direccion(url)
     nombre, exe = _en_cual(navegador)
+    if url.startswith("https://open.spotify.com/") and not exe and not navegador and es_programa("Spotify"):  # si tiene el programa, ahí
+        antes = ventanas.ventanas()
+        abrir.en_spotify(url)
+        v = esperar_ventana(antes, lambda v: v.exe == "spotify.exe", 8) or next((v for v in ventanas.ventanas() if v.exe == "spotify.exe"), None)
+        return Resultado(f"Abrí eso en Spotify{f': {v}' if v else ''}", True if v else None)
     v = _mostrar(url, exe)
     falta = f". {navegador} no está instalado, así que usé el de siempre" if navegador and not exe else ""
     return Resultado(f"Abrí {sitio(url)} en {nombre or 'el navegador'}{f': {v}' if v else ''}{falta}", True if v else None, preciso={"navegador": nombre} if nombre else None)
