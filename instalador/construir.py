@@ -98,7 +98,8 @@ def revisar(programa):
         faltan = {d for d in usa - propios if not d.startswith(("api-ms-", "ext-ms-")) and (_NO_VIENEN_CON_WINDOWS.match(d) or not (SISTEMA / d).is_file())}
         if faltan:
             raise SystemExit(f"{p.name} necesita algo que no va incluido: {', '.join(sorted(faltan))}")
-    privados = {x for x in (getpass.getuser(), Path.home().name) if len(x) > 3}
+    # «runneradmin» es el usuario de las máquinas de GitHub: lo nombran también las bibliotecas que otros arman ahí.
+    privados = {x for x in (getpass.getuser(), Path.home().name) if len(x) > 3 and x.lower() != "runneradmin"}
     for p in archivos:
         crudo = p.read_bytes().lower()
         for x in privados:
