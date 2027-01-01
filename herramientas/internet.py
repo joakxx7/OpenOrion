@@ -1,19 +1,20 @@
 """Internet: buscar, leer páginas, ver videos, investigar y consultar el clima."""
 
 import re
+import time
 import urllib.parse
 from pathlib import Path
 
 import red
 from cerebro.investigacion import PROFUNDIDAD
 from herramientas.base import MalPedido, Resultado, entero, herramienta, lo_dijo_el_usuario, servicios, si_no, texto, trabajo
-from herramientas.programas import NAVEGADORES, es_programa, esperar_ventana, sin_abrir_para_cerrar
+from herramientas.programas import NAVEGADORES, con_resultados, con_youtube, es_programa, esperar_ventana, revisar_ventana, sin_abrir_para_cerrar
 from memoria import normal
 from seguridad.permisos import Alcance
 from web import videos
 from web.buscadores import DONDE
 from web.paginas import direccion, pasajes, sitio
-from windows import abrir, equipo, ventanas
+from windows import abrir, controles, equipo, reproductor, ventanas
 
 _PARTE = 7000
 
@@ -93,6 +94,106 @@ def reproducir(que, navegador=""):
     w = _mostrar(v.url, exe)
     return Resultado(f"Puse «{v.titulo}» en {nombre or 'el navegador'}: {v.url}", True if w else None, ajeno="internet", publico=True,
                      preciso={"navegador": nombre} if nombre else None, dicho=f"Te puse «{v.titulo}».")
+
+
+def _a_la_vista(hallar, falta):
+    """La ventana que hace falta. Si la página se abrió recién, en este mismo pedido, se la espera."""
+    t = trabajo()
+    fin = time.monotonic() + (10 if any(h.nombre in ("abrir_web", "reproducir", "abrir_resultado") for h in t.acciones[-2:]) else 0)
+    while not (v := hallar()):
+        if time.monotonic() > fin:
+            raise ValueError(falta)
+        t.dormir(0.3)
+    return v
+
+
+def _youtube():
+    return _a_la_vista(con_youtube, "no veo ningún video de YouTube a la vista")
+
+
+def _lista():
+    return _a_la_vista(con_resultados, "no veo resultados de YouTube ni de Google para elegir")
+
+
+def _cuando_cargue(hacer):
+    """Con la página recién abierta, el video tarda en aparecer."""
+    t = trabajo()
+    fin = time.monotonic() + (10 if t.acciones else 0)
+    while True:
+        try:
+            return hacer()
+        except reproductor.SinVideo:
+            if time.monotonic() > fin:
+                raise
+        except controles.Error:
+            if time.monotonic() > fin:
+                raise RuntimeError("esa página no contesta") from None
+        t.dormir(0.5)
+
+
+_MANEJAN = ["pantalla completa", "salir de pantalla completa", "adelantar", "atrasar", "ir a", "siguiente", "volver", "poner subtitulos", "sacar subtitulos"]
+
+
+@herramienta("Manejando YouTube",
+             "Maneja el video de YouTube que está a la vista: pantalla completa, adelantar, atrasar, ir a un momento, el siguiente, subtítulos, o volver a la página anterior. "
+             "Para pausarlo usa control_multimedia.", lambda accion, segundos=10: revisar_ventana(_youtube()), manos=True, repetible=True,
+             vista=lambda accion, segundos=10: [f"Ventana: {_youtube()}", f"Qué hace: {accion}"], alcance=lambda **_: [Alcance("programa", _youtube().exe, f"en {_youtube().programa}")],
+             accion=texto("Qué hacer", _MANEJAN), segundos=entero("Cuántos segundos adelantar o atrasar, o a qué segundo ir", 0, 36000, opcional=True))
+def controlar_youtube(accion, segundos=10):
+    v = _youtube()
+    if accion in ("pantalla completa", "salir de pantalla completa"):
+        si = accion == "pantalla completa"
+        quedo, ya = _cuando_cargue(lambda: reproductor.pantalla_completa(v.id, si))
+        if si and not ya:
+            ventanas.activar(v.id)
+        dicho = ("Ya estaba en pantalla completa." if ya else "Listo, en pantalla completa.") if si else "No estaba en pantalla completa." if ya else "Listo, salí de la pantalla completa."
+        return Resultado(dicho if quedo else f"Apreté el botón y el video {'no quedó en' if si else 'sigue en'} pantalla completa", quedo, dicho=dicho if quedo else "")
+    if accion in ("poner subtitulos", "sacar subtitulos"):
+        si = accion == "poner subtitulos"
+        quedo, ya = _cuando_cargue(lambda: reproductor.subtitulos(v.id, si))
+        dicho = f"{'Ya estaba' if ya else 'Listo,'} {'con' if si else 'sin'} subtítulos."
+        return Resultado(dicho if quedo else "Apreté el botón de los subtítulos y no cambió nada", quedo, dicho=dicho if quedo else "")
+    if accion in ("adelantar", "atrasar"):
+        if not 5 <= segundos <= 1800:
+            raise ValueError("puedo adelantar o atrasar entre 5 segundos y media hora. Para ir más lejos, dime a qué minuto")
+        va = _cuando_cargue(lambda: reproductor.mover(v.id, segundos if accion == "adelantar" else -segundos))
+        return _va_por("Listo, lo adelanté." if accion == "adelantar" else "Listo, lo atrasé.", va)
+    if accion == "ir a":
+        va = _cuando_cargue(lambda: reproductor.ir_a(v.id, segundos))
+        return _va_por("Listo, desde el principio." if not segundos else "Listo.", va if segundos else None if va is None else -1)
+    titulo = _cuando_cargue(lambda: reproductor.siguiente(v.id)) if accion == "siguiente" else reproductor.volver(v.id)
+    if not titulo:
+        raise ValueError("no cambió el video" if accion == "siguiente" else "esa pestaña no tiene una página anterior")
+    titulo = reproductor.sin_navegador(titulo)
+    return Resultado(f"{'Puse' if accion == 'siguiente' else 'Volví a'} «{titulo}»", True, ajeno="internet", publico=True,
+                     dicho=f"Te puse «{titulo}»." if accion == "siguiente" else f"Listo, volví a «{titulo}».")
+
+
+def _va_por(dicho, va):
+    """va: el segundo por el que quedó, None si no se pudo ver, o -1 si no hace falta decirlo."""
+    dicho += f" Va por {reproductor.reloj(va)}." if va is not None and va >= 0 else ""
+    return Resultado(dicho, None if va is None else True, dicho=dicho)
+
+
+@herramienta(lambda numero=1: f"Abriendo el resultado {numero}",
+             "Abre uno de los videos o resultados que se ven ahora en YouTube o en una búsqueda de Google, por su lugar en la lista, sin contar los anuncios.",
+             lambda numero=1: revisar_ventana(_lista()), manos=True, vista=lambda numero=1: [f"Ventana: {_lista()}", f"Cuál: el {numero}"],
+             alcance=lambda **_: [Alcance("programa", _lista().exe, f"en {_lista().programa}")], numero=entero("Cuál: 1 es el primero", 1, 50))
+def abrir_resultado(numero):
+    v = _lista()
+
+    def cuales():
+        hay = reproductor.enlaces(v.id)
+        if not hay:
+            raise reproductor.SinVideo("no encontré resultados en esa página")
+        return hay
+    hay = _cuando_cargue(cuales)
+    if numero > len(hay):
+        raise ValueError(f"en esa página solo veo {len(hay)}")
+    titulo = reproductor.seguir(v.id, hay[numero - 1][1])
+    cual = reproductor.sin_navegador(titulo) or hay[numero - 1][0]
+    return Resultado(f"Abrí «{cual}»" if titulo else f"Apreté «{cual}», pero la página no cambió", bool(titulo) or None, ajeno="internet", publico=True,
+                     dicho=f"Listo, abrí «{cual}»." if titulo else "")
 
 
 @herramienta("Buscando «{consulta}» en internet",

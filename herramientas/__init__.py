@@ -42,7 +42,7 @@ TITULOS = {
     "estudiar": "Estudiar un tema", "ver_misiones": "Ver las misiones", "controlar_mision": "Pausar, seguir o cancelar una misión",
     "crear_rutina": "Crear una rutina", "ejecutar_rutina": "Lanzar una rutina",
     "ver_dispositivos": "Ver los dispositivos de la casa", "controlar_dispositivo": "Controlar algo de la casa",
-    "abrir_web": "Abrir una página web", "buscar_internet": "Buscar en internet", "leer_pagina": "Leer una página", "ver_video": "Ver un video",
+    "abrir_web": "Abrir una página web", "controlar_youtube": "Manejar un video de YouTube", "abrir_resultado": "Abrir un resultado de la lista", "buscar_internet": "Buscar en internet", "leer_pagina": "Leer una página", "ver_video": "Ver un video",
     "investigar": "Investigar algo", "clima": "Consultar el clima", "preparar_imagenes": "Recortar y convertir imágenes",
     "mirar_pantalla": "Mirar la pantalla", "mirar_imagen": "Mirar una imagen", "clic_en_pantalla": "Hacer clic en la pantalla",
     "arrastrar_en_pantalla": "Arrastrar con el mouse", "mover_rueda": "Girar la rueda del mouse", "descomprimir_archivo": "Descomprimir un archivo", "cambiar_autonomia": "Cambiar cuánto hace solo",

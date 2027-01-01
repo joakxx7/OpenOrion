@@ -55,8 +55,9 @@ GRUPOS = {
         r"imagen|fotos?\b|png\b|jpe?g\b|webp\b|gif\b|miniatura|captura|dibuj|recort|wallpaper|fondo de pantalla|logo\b|graficos?\b|grafica (?:de|con|sobre)|meme|diagrama|organigrama|"
         r"esquema|mapa (?:conceptual|mental)|flujo"),
     "videos": _grupo(
-        "crear un video corto, poner una canción o un video, y ver uno para contar qué dice o qué muestra", "crear_video reproducir ver_video",
-        r"videos?\b|youtube|youtu\.be|tutorial|clips?\b|twitch|transcri|reproduc|"
+        "crear un video corto, poner una canción o un video, manejar el de YouTube que está abierto o abrir uno de la lista, y ver uno para contar qué dice o qué muestra",
+        "crear_video reproducir controlar_youtube abrir_resultado ver_video",
+        r"videos?\b|youtube|youtu\.be|subtitulos?\b|resultados?\b|tutorial|clips?\b|twitch|transcri|reproduc|"
         r"(?:pon(?:e|eme|er|me|gas)?|escuchar) (?:(?:un|el|algun) tema|(?:una|la|alguna) cancion|musica|algo|temas|canciones) de\b|escuchar a\b"),
     "programacion": _grupo(
         "proyectos de programación del usuario: leer, escribir y probar código, y correr sus comandos; y tus guías de programación y ciberseguridad",

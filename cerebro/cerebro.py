@@ -241,6 +241,8 @@ class Cerebro:
                 if x.nombre in ("abrir_web", "reproducir"):
                     web = ordenes.que_busco(x.argumentos)
                     break
+        if hecho := conocidos.en_pantalla(orden, programas, dije, web):
+            return [hecho]
         return ordenes.resolver(orden, programas, "" if ultimo in ("activa", "todas") else ultimo, dije, bool(t.datos.get("voz")), web) or conocidos.resolver(orden, programas, dije)
 
     def _saludo(self, t):

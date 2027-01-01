@@ -1037,7 +1037,7 @@ _DE_A_VARIAS = {"abri|abre", "cerra|cierra", "maximiza(?:do|da)?", "minimiza|esc
 _CUMPLEN = [(re.compile(rf"(?<!\bno )(?<!\bsin )(?<!\bni )\b(?:{v})(?P<r>r?)(?P<suyo>(?:me|te|se|le|les|nos)?(?:lo|la|los|las)?)\b"), set(c.split()),
              v in _DE_A_VARIAS) for v, c in (
     (r"(?:ejecuta|corre)(?= (?:del|rmdir|rd|format|git|npm|npx|pip|python|node|dotnet|cargo|go|php|flutter|yarn|pnpm)\b)", "ejecutar_comando consola correr_programa probar_proyecto crear_mision"),
-    ("abri|abre", "abrir_programa abrir_archivo abrir_web acomodar_ventana crear_archivo cambiar_proyecto controlar_dispositivo abrir_instalador antivirus consola reproducir crear_word"),
+    ("abri|abre", "abrir_programa abrir_archivo abrir_web acomodar_ventana crear_archivo cambiar_proyecto controlar_dispositivo abrir_instalador antivirus consola reproducir crear_word abrir_resultado"),
     ("cerra|cierra", "cerrar_programa energia cambiar_proyecto detener_comando quitar_guardado controlar_mision controlar_dispositivo consola cerrar_orion terminar_proceso"),
     ("maximiza(?:do|da)?", "acomodar_ventana:maximizar"), ("minimiza|esconde", "acomodar_ventana:minimizar"),
     ("borra|elimina", "borrar_archivos quitar_guardado editar_codigo cambiar_archivo controlar_mision deshacer_ultimo cambiar_proyecto consola cambiar_registro borrar_charla quitar_modelo liberar_espacio desinstalar_programa"),
@@ -1045,7 +1045,7 @@ _CUMPLEN = [(re.compile(rf"(?<!\bno )(?<!\bsin )(?<!\bni )\b(?:{v})(?P<r>r?)(?P<
     ("instala", "instalar_programa abrir_web ejecutar_comando abrir_instalador descargar_archivo controladores instalar_modelo"),
     (r"(?:prende|encende|enciende|apaga|destraba|desbloquea|traba|bloquea|(?<=me )(?:abris|abres|cerras|cierras|prendes|encendes|enciendes|apagas|destrabas|desbloqueas))(?=r?(?:me|te|nos)? (?:(?:el|la|los|las|mi|mis|todas|todos) )+(?:luz|luces|lampara|velador|puerta|porton|persiana|cerradura|ventilador|aire|calefaccion|estufa|alarma|enchufe)s?\b)", "controlar_dispositivo modo_gaming consola"),
     ("silencia|mutea", "control_multimedia poner_volumen"), ("recorda|recuerda|avisa|acorda", _AGENDA),
-    ("reproduci|reproduce", "reproducir control_multimedia ver_video"),
+    ("reproduci|reproduce", "reproducir control_multimedia ver_video abrir_resultado controlar_youtube"),
     ("anota|agrega|agenda(?=me|lo|la)|guarda", _AGENDA + "convertir_archivos procesar_documento hacer_grafico hacer_diagrama crear_archivo cambiar_archivo editar_codigo escribir_texto organizar_archivos respaldar_proyecto cambiar_proyecto guardar_captura"),
     ("escribi|escribe", "escribir_texto crear_word crear_archivo cambiar_archivo guardar_nota editar_codigo"),
     ("que(?: adentro)? (?:diga|ponga)", "escribir_texto crear_word crear_archivo cambiar_archivo guardar_nota editar_codigo abrir_archivo abrir_web"),

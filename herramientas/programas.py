@@ -15,7 +15,7 @@ from memoria import normal, raices
 from seguridad.permisos import Alcance, Bloqueo
 from seguridad.registro import reversion
 from web.paginas import pide_robot
-from windows import abrir, captura, controles, entrada, ventanas
+from windows import abrir, captura, controles, entrada, reproductor, ventanas
 
 # ---------- Qué se puede tocar ----------
 
@@ -490,10 +490,24 @@ def en_pestana(que):
     return bool(_en_una_pestana(f"pestaña de {que}"))
 
 
+_UNA_BUSQUEDA = re.compile(r" - (?:Buscar con Google|Búsqueda de Google|Google Search|Pesquisa Google)\b")
+
+
 def viendo_una_pagina():
     """Si lo que tiene adelante el usuario es un navegador."""
     v = next((v for v in ventanas.ventanas() if v.id not in ventanas.propias and v.estado != "minimizada"), None)
     return bool(v) and v.exe in NAVEGADORES
+
+
+def con_youtube():
+    """La ventana donde se está viendo YouTube, la de más adelante. None si no hay. Firefox no muestra sus botones igual que los otros."""
+    return next((v for v in ventanas.ventanas() if v.exe in NAVEGADORES - {"firefox.exe"} and v.estado != "minimizada" and reproductor.es_youtube(v.titulo)), None)
+
+
+def con_resultados():
+    """El navegador que tiene adelante, si muestra una lista para elegir: YouTube o una búsqueda de Google."""
+    v = next((v for v in ventanas.ventanas() if v.exe in NAVEGADORES - {"firefox.exe"} and v.estado != "minimizada"), None)
+    return v if v and (reproductor.es_youtube(v.titulo) or _UNA_BUSQUEDA.search(v.titulo)) else None
 
 
 def abierto(nombre):

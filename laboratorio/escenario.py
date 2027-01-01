@@ -40,7 +40,7 @@ REVISADAS = set("""
     ver_proyecto cambiar_proyecto buscar_codigo leer_codigo editar_codigo probar_pagina ejecutar_comando detener_comando respaldar_proyecto consultar_guia
     ver_equipo modo_gaming poner_volumen control_multimedia energia calcular ver_dispositivos controlar_dispositivo
     consola ver_registro cambiar_registro usar_clave pedir_ayuda cambiar_permiso borrar_charla descargar_archivo abrir_instalador crear_herramienta
-    aprobar_herramienta mi_codigo cambiar_mi_codigo mejorarse ver_orion cerrar_orion cambiar_voz reproducir
+    aprobar_herramienta mi_codigo cambiar_mi_codigo mejorarse ver_orion cerrar_orion cambiar_voz reproducir controlar_youtube abrir_resultado
     convertir_archivos procesar_documento hacer_grafico hacer_diagrama buscar_imagenes
     planear_proyecto ver_tiempo_de_pantalla ejercicio_de_pausa ver_modelos buscar_modelos instalar_modelo usar_modelo quitar_modelo
     crear_ia preguntar_a_ia ensenar_a_ia manejar_ia guardar_aprendido

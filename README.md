@@ -29,7 +29,7 @@ Un chat de IA te explica cómo se hace algo. ORION lo hace: le dices «abre Disc
 
 ## Qué puede hacer
 
-**Nuevo en la 3.6.8** · [Programas, Google, YouTube, Spotify y Word sin esperar a la IA](GUIA.md#sin-esperar-a-la-ia)
+**Nuevo en la 3.6.9** · [Maneja el video de YouTube y elige resultados sin esperar a la IA](GUIA.md#sin-esperar-a-la-ia)
 
 | Pídele | Qué hace |
 |---|---|
@@ -132,7 +132,7 @@ La lista completa está en la [guía de uso](GUIA.md).
 
 Después te avisa cuando hay una versión nueva, y la instalas con un clic.
 
-Como el instalador todavía no tiene firma digital, Windows puede avisar «Windows protegió su PC». Se sigue con *Más información → Ejecutar de todas formas*. En cada versión está su huella `sha256`, para comprobar que el archivo es el mismo.
+Como el instalador todavía no tiene firma digital, Windows puede avisar «Windows protegió su PC». Se sigue con *Más información → Ejecutar de todas formas*. En cada versión está su huella `sha256`, para comprobar que el archivo es el mismo. Cómo se arma y quién lo aprueba está en la [política de firma](FIRMA.md).
 
 | Perfil | Para una PC con | Descarga |
 |---|---|---|
@@ -142,7 +142,7 @@ Como el instalador todavía no tiene firma digital, Windows puede avisar «Windo
 
 ## Privacidad y seguridad
 
-- **Tus charlas, recuerdos y archivos se quedan en tu PC.** Sale solo lo necesario cuando le pides algo de internet. La [tabla completa](GUIA.md#privacidad) dice qué, cuándo y a quién.
+- **Tus charlas, recuerdos y archivos se quedan en tu PC.** Sale lo necesario cuando le pides algo de internet. Por su cuenta mira si hay versiones y modelos nuevos, y estudia un tema por día: se apaga al instalarlo o después. La [política de privacidad](PRIVACIDAD.md) dice qué, cuándo y a quién.
 - **Siempre pregunta** antes de borrar, instalar, usar la consola o mandar algo en tu nombre.
 - **Lo que lee no le da órdenes.** Una página o un archivo es información, nada más.
 - **Nunca** apaga el antivirus ni el firewall, y no resuelve los «no soy un robot».
@@ -171,6 +171,10 @@ De ahí vienen ideas como registrar cada paso de un trabajo, elegir el modelo se
 ## In English
 
 OpenOrion is the open source project behind **ORION**, a free voice assistant that gets things done on your own Windows PC. It runs local AI models through Ollama and llama.cpp, so there is no account and your chats stay on your machine. It opens and arranges programs, finds and organizes files, writes code, researches the web and remembers what you teach it, and it always asks before deleting, installing or sending anything. Since version 3.6.7 it speaks **English and Brazilian Portuguese** as well as Spanish: open *Ajustes → General → Idioma* and choose *English*. The installer and the documentation are still in Spanish, and a few rare messages may show up in Spanish too. It has only been tested on one PC, so expect rough edges.
+
+## Code signing policy
+
+Releases are not signed yet. What will be signed, how it is built and who approves it: [code signing policy](FIRMA.md). Privacy policy: [PRIVACIDAD.md](PRIVACIDAD.md#english).
 
 ## Autor y licencia
 

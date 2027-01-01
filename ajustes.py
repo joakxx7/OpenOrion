@@ -13,7 +13,7 @@ from pathlib import Path
 import mudanza
 from cerebro import nubes
 
-VERSION = "3.6.8"
+VERSION = "3.6.9"
 AQUI = Path(__file__).parent
 CARPETA = Path(os.environ.get("ORION_HOME") or mudanza.carpeta())
 OIDO = Path(os.environ.get("ORION_OIDO") or CARPETA / "oido")  # el programa y los modelos de voz
@@ -77,6 +77,10 @@ _REGLAS = {
     "home_assistant_url": str,
     "actualizaciones_url": str,
 }
+
+
+# Todo lo que hace por internet sin que se lo pidan. Al instalarlo se puede apagar junto.
+SIN_SALIR_SOLO = {"avisos.versiones": False, "estudiar_solo": False, "modelos_solo": "no"}
 
 
 class Ajustes:

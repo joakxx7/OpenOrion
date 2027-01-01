@@ -98,7 +98,7 @@ GUIAS = {
     "programas": Guia("Google, YouTube, Spotify y Word", r"\b(?:en|con) (?:el |un )?(?:google|you ?tube|spotify|word)\b",
         "Cada búsqueda tiene su dirección, y abrirla con abrir_web es más rápido y seguro que escribir en la página: google.com/search?q=…, con udm=2 para imágenes; google.com/maps/search/…; youtube.com/results?search_query=…; open.spotify.com/search/…. "
         "Google: «frase exacta» entre comillas, -palabra para sacarla, site:sitio.com para buscar en uno solo, filetype:pdf para documentos. "
-        "YouTube: reproducir pone un video directamente. Con el video adelante: k o espacio pausa, j y l atrasan y adelantan 10 segundos, f es pantalla completa, m silencia, c subtítulos, Shift+N el siguiente, Shift+punto más rápido. "
+        "YouTube: reproducir pone un video directamente, abrir_resultado abre uno de la lista, y controlar_youtube maneja el que está a la vista. Lo que eso no hace va con teclas: m silencia, t modo cine, Shift+punto más rápido. "
         "Spotify: desde afuera se abre la búsqueda, y la canción la elige el usuario. Con la sesión abierta, controlar_spotify pausa, sigue y cambia de tema. No pongas en YouTube lo que pidió en Spotify sin decírselo. "
         "Word: para un documento nuevo, crear_word con el texto completo y los títulos con #. En uno abierto, escribir_texto escribe donde está el cursor: antes comprueba en el título de la ventana que sea ese. "
         "Ctrl+Inicio y Ctrl+Fin van al principio y al final, y F12 es Guardar como; en Word en español, guardar es Ctrl+G, no Ctrl+S. "

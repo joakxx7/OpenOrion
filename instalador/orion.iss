@@ -81,7 +81,7 @@ DiskSpaceMBLabel=El programa necesita [mb] MB.
 DirExistsTitle=La carpeta ya existe
 DirExists=Esta carpeta ya existe:%n%n%1%n%n¿Me instalo ahí igual?
 WizardSelectTasks=Últimos detalles
-SelectTasksDesc=El inicio con Windows también se cambia después, en Ajustes.
+SelectTasksDesc=Todo esto también se cambia después.
 SelectTasksLabel2=Elige lo que quieras:
 WizardReady=Todo listo
 ReadyLabel1=Esto es lo que voy a hacer:
@@ -147,11 +147,13 @@ StatusRollback=Deshaciendo los cambios…
 [Tasks]
 Name: "escritorio"; Description: "Poner un acceso en el Escritorio"
 Name: "inicio"; Description: "Abrirme al encender la PC"
+Name: "internet"; Description: "Usar internet por mi cuenta: avisarte de versiones nuevas, estudiar y buscar modelos"; Check: EsNueva
 
 [InstallDelete]
 Type: filesandordirs; Name: "{app}\_internal"; Check: YaEstaba
 
 [Files]
+Source: "privacidad.txt"; Flags: dontcopy
 Source: "{#Programa}\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
 
 [Icons]
@@ -175,6 +177,7 @@ const
 
 var
   PaginaQue, PaginaPC: TWizardPage;
+  PaginaPrivacidad: TOutputMsgMemoWizardPage;
   Revisando: TOutputMarqueeProgressWizardPage;
   Preparando: TOutputProgressWizardPage;
   BotonDespues: TNewButton;
@@ -256,6 +259,20 @@ end;
 function YaEstaba: Boolean;
 begin
   Result := Anterior <> '';
+end;
+
+function EsNueva: Boolean;   { al actualizar, manda lo que ya eligió en Ajustes }
+begin
+  Result := not YaEstaba;
+end;
+
+function Privacidad: String;
+var
+  Crudo: AnsiString;
+begin
+  ExtractTemporaryFile('privacidad.txt');
+  if LoadStringFromFile(ExpandConstant('{tmp}\privacidad.txt'), Crudo) then
+    Result := UTF8Decode(Crudo);
 end;
 
 function Desinstalador: String;
@@ -639,6 +656,9 @@ begin
 
   Revisando := CreateOutputMarqueeProgressPage('Revisando tu PC', 'Son unos segundos.');
   PaginaQue := CreateCustomPage(wpWelcome, 'Ya estoy en esta PC', 'Tienes la versión ' + Anterior + '. ¿Qué quieres hacer?');
+  PaginaPrivacidad := CreateOutputMsgMemoPage(PaginaQue.ID, 'Tu privacidad', 'Qué se queda en tu PC y qué sale a internet.', '', '');
+  PaginaPrivacidad.RichEditViewer.UseRichEdit := False;
+  PaginaPrivacidad.RichEditViewer.Lines.Text := Privacidad;
   PaginaPC := CreateCustomPage(wpSelectDir, 'Tu PC y los modelos', 'Pienso con modelos que quedan en tu PC, sin cuentas ni cuotas. Elige cuánto quieres descargar.');
   Preparando := CreateOutputProgressPage('Preparando todo', 'Descargo lo que falta y pruebo que ande. Si se corta, después sigue desde donde quedó.');
   BotonDespues := TNewButton.Create(Preparando);
@@ -651,6 +671,8 @@ function ShouldSkipPage(PageID: Integer): Boolean;
 begin
   if PageID = PaginaQue.ID then
     Result := not YaEstaba
+  else if PageID = PaginaPrivacidad.ID then
+    Result := YaEstaba
   else if PageID = wpInfoBefore then
     Result := not YaEstaba or (MasNueva <= 0) or Repara
   else
@@ -913,6 +935,8 @@ begin
     ForceDirectories(Datos + '\instaladores');
     SaveStringToFile(Datos + '\arranque_configurado', '', False);   { que el programa no active solo el inicio con Windows }
     PonerInicio;
+    if EsNueva and not WizardIsTaskSelected('internet') then
+      Exec(Instalado, '--sin-internet-solo', '', SW_HIDE, ewWaitUntilTerminated, Codigo);
     Copia := Datos + '\instaladores\ORION-Setup-{#Version}.exe';   { para poder volver a esta versión }
     if CompareText(ExpandConstant('{srcexe}'), Copia) <> 0 then
       CopyFile(ExpandConstant('{srcexe}'), Copia, False);

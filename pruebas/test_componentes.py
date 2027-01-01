@@ -124,6 +124,18 @@ class AjustesDePrueba(dict):
     cambiar = dict.__setitem__
 
 
+class SinSalirSolo(unittest.TestCase):
+    def test_apaga_lo_que_hace_por_internet_sin_que_se_lo_pidan(self):
+        from ajustes import SIN_SALIR_SOLO, Ajustes
+        with tempfile.TemporaryDirectory() as casa:
+            a = Ajustes(Path(casa))
+            self.assertEqual([a[c] for c in SIN_SALIR_SOLO], [True, True, "proponer"])
+            for clave, valor in SIN_SALIR_SOLO.items():
+                a.cambiar(clave, valor)
+            otra = Ajustes(Path(casa))
+            self.assertEqual({c: otra[c] for c in SIN_SALIR_SOLO}, SIN_SALIR_SOLO)
+
+
 class Preparar(unittest.TestCase):
     """Todo el recorrido con un Ollama de mentira. El de verdad se prueba con el instalador."""
 

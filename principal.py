@@ -40,7 +40,7 @@ try:
     import componentes
     import red
     import servidor
-    from ajustes import AQUI, CARPETA, Ajustes, cargar_claves, escribir, leer
+    from ajustes import AQUI, CARPETA, SIN_SALIR_SOLO, Ajustes, cargar_claves, escribir, leer
     from api import Api
     from arranque import Orion
     from canal import Canal
@@ -377,6 +377,7 @@ def main():
     p.add_argument("--mirar", default="")  # el instalador, antes de copiar nada: qué PC es y si ORION puede andar acá
     p.add_argument("--mudar", action="store_true")  # solo pasa los datos de Jarvis, y ya se hizo al empezar
     p.add_argument("--elegir", action="store_true")  # guarda el perfil y no descarga nada
+    p.add_argument("--sin-internet-solo", action="store_true")  # eligió, al instalar, que no salga a internet si no se lo piden
     p.add_argument("--quitar-modelos", action="store_true")
     p.add_argument("--quitar-los-mios", action="store_true")  # los que no son de Ollama: esos no los usa nadie más
     p.add_argument("--quitar-claves", action="store_true")  # las contraseñas que guardó en Windows
@@ -412,6 +413,11 @@ def main():
             return componentes.mirar_la_pc(Ajustes(Path(vacia)), Path(a.mirar), problema)
     if a.elegir:
         return componentes.Preparador(Ajustes()).elegir(a.perfil)
+    if a.sin_internet_solo:
+        ajustes = Ajustes()
+        for clave, valor in SIN_SALIR_SOLO.items():
+            ajustes.cambiar(clave, valor)
+        return None
     if a.quitar_modelos or a.quitar_los_mios:
         return componentes.Preparador(Ajustes()).quitar_modelos(de_ollama=a.quitar_modelos)
     if a.quitar_claves:

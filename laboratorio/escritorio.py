@@ -20,7 +20,7 @@ from red import SinRed
 from seguridad import comandos, consola
 from web import catalogos
 from web.catalogos import HF, OLLAMA, Modelo, NoEsta
-from windows import abrir, apagado, captura, controles, credenciales, elevado, entrada, equipo, hijos, imagenes, papelera, preferencias, salud, sonido, spotify, ventanas
+from windows import abrir, apagado, captura, controles, credenciales, elevado, entrada, equipo, hijos, imagenes, papelera, preferencias, reproductor, salud, sonido, spotify, ventanas
 from herramientas import github
 from windows.preferencias import AJUSTES as _AJUSTES
 from windows.ventanas import Monitor, Ventana
@@ -124,6 +124,8 @@ class Escritorio:
         self.servicios = {"Spooler": ["Cola de impresión", "Running", "Auto"], "WinDefend": ["Antivirus de Microsoft Defender", "Running", "Auto"]}
         self.sobra = {"papelera": (12, 300 * 2**20), "temporales": (800, 2 * 2**30)}
         self.copiado = ""
+        self.video = {"va": 100, "dura": 600, "grande": False, "subtitulos": False, "anuncio": False}  # el de YouTube que se está viendo
+        self.enlaces = []                   # los títulos que muestra la página, para elegir uno
 
     def __getitem__(self, id):
         for v in self.abiertas:
@@ -178,6 +180,10 @@ class Escritorio:
                                  llave=lambda nombre: self.llaves.get(nombre, ""), guardar_llave=self.llaves.__setitem__, borrar_llave=lambda nombre: self.llaves.pop(nombre, None))),
             (descargas, dict(_mirar=self._hay_para_bajar, bajar=self._bajar, _marcar=lambda p, url: None, _antivirus=lambda p: "limpio", _de_donde=lambda p: "ejemplo.com",
                              _firma=lambda p: next((f for n, _, f in self.sitios.values() if n == Path(p).name), ""))),
+            (reproductor, dict(mover=lambda id, s: self._en_el_video(id, va=max(0, min(self.video["dura"], self.video["va"] + s)))["va"], ir_a=self._ir_a, pantalla_completa=lambda id, si: self._poner_video(id, "grande", si),
+                               subtitulos=lambda id, si: self._poner_video(id, "subtitulos", si), siguiente=lambda id: self._otra_pagina(id, self._en_el_video(id) and "El que sigue - YouTube"),
+                               volver=lambda id: self._otra_pagina(id, self.anterior), enlaces=lambda id: [(x, x) for x in self.enlaces],
+                               seguir=lambda id, x: self._otra_pagina(id, f"{x} - YouTube" if reproductor.es_youtube(self[id].titulo) else x))),
             (spotify, dict(controlar=lambda accion: "sin_sesion")),
             (github, dict(_leer=lambda ruta: {"items": []} if ruta.startswith("search/") else {"tag_name": "v1"})),
             (sonido, dict(volumen=lambda: (self.volumen, self.silencio), poner_volumen=self._volumen, silenciar=lambda si: self._volumen(None, si),
@@ -285,6 +291,34 @@ class Escritorio:
         self.abiertas.remove(v)
         self.cerradas.append(v)
         return True
+
+    # --- El video de YouTube ---
+
+    anterior = ""  # cómo se llama la página a la que se puede volver
+
+    def _en_el_video(self, id, **cambia):
+        if not re.search(r".{3,} - YouTube", self[id].titulo):
+            raise reproductor.SinVideo("no veo ningún video de YouTube en esa ventana")
+        if self.video["anuncio"]:
+            raise reproductor.SinVideo("está pasando un anuncio, y hasta que termine YouTube no deja moverse por el video")
+        self.video.update(cambia)
+        return self.video
+
+    def _ir_a(self, id, segundo):
+        if segundo and segundo >= self._en_el_video(id)["dura"]:
+            raise reproductor.SinVideo(f"ese video dura {reproductor.reloj(self.video['dura'])}")
+        return self._en_el_video(id, va=segundo)["va"]
+
+    def _poner_video(self, id, que, si):
+        ya = self._en_el_video(id)[que] == si
+        self.video[que] = si
+        return True, ya
+
+    def _otra_pagina(self, id, titulo):
+        if titulo:
+            navegador = self[id].titulo.rpartition(" - ")[2]
+            self.anterior, self[id].titulo = self[id].titulo.rpartition(" - ")[0], f"{titulo} - {navegador}"
+        return titulo and self[id].titulo
 
     # --- Controles, teclado y mouse ---
 
@@ -489,6 +523,10 @@ class Escritorio:
         else:
             self.abrir(cual)
         self.abiertas[0].titulo = f"{url.split('/')[2]} - {cual}"
+        if re.match(r"https://www\.youtube\.com/(?:watch|results)", url):
+            self.abiertas[0].titulo = f"{'Un video' if '/watch' in url else 'Una búsqueda'} - YouTube - {cual}"
+        elif url.startswith("https://www.google.com/search"):
+            self.abiertas[0].titulo = f"Una búsqueda - Buscar con Google - {cual}"
 
     def _borrar(self, rutas):
         for r in map(Path, rutas):

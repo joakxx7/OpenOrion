@@ -115,10 +115,12 @@ Estos pedidos los entiende el programa, sin usar el modelo. Salen al instante y 
 - **Programas.** «Abre Discord y Steam», «abre Brave y cierra Spotify». Si escribes mal una letra lo reconoce igual.
 - **Google.** «Busca recetas de pan en Google», «googlea el clima», «busca imágenes de gatos en Google», «busca el Obelisco en Google Maps».
 - **YouTube.** «Busca guitarras en YouTube» abre los resultados. «Pon Bohemian Rhapsody en YouTube» o «pon una canción de Queen» pone el video. También «abre mi historial de YouTube» y «abre mis suscripciones».
+- **El video que estás viendo.** «Pantalla completa», «adelanta 30 segundos», «vuelve 10 segundos», «ve al minuto 5», «pon el video desde el principio», «siguiente video», «video anterior», «pon subtítulos». Mientras pasa un anuncio, YouTube no deja moverse por el video.
+- **Elegir de la lista.** «Abre el segundo resultado» o «pon el primer video», en YouTube y en Google. Cuenta los que se ven en la página, sin los anuncios. «Vuelve a los resultados» regresa a la lista. También todo junto: «busca gatos en YouTube, abre el segundo y ponlo en pantalla completa».
 - **Spotify.** «Abre Spotify y pon jazz» abre la búsqueda en el programa o, si no lo tienes, en el navegador. La canción la eliges tú: Spotify no deja que otro programa la ponga.
 - **Word.** «Crea un documento de Word llamado Compras que diga pan y leche» lo guarda en Documentos y lo abre. Si tienes Word abierto, «escribe en Word: hola» escribe donde está el cursor. Si no tienes Word, se abre con WordPad o lo que haya.
 - **Otros sitios.** Gmail, WhatsApp, Instagram, TikTok, Netflix, Wikipedia y unos 40 en total, por su nombre. O cualquier dirección: «entra a ejemplo.com».
-- **Con qué navegador.** Agrega «en Brave», «en Chrome» o «en Edge».
+- **Con qué navegador.** Agrega «en Brave», «en Chrome» o «en Edge». Manejar el video y elegir de la lista no va en Firefox sin la IA.
 
 Lo que hay que pensar o redactar sigue yendo al modelo: «escribe en Word una carta para mi jefe», «busca el precio del dólar y dime cuánto está».
 
@@ -277,6 +279,8 @@ Tus charlas, recuerdos, archivos, capturas y lo que dices al micrófono se queda
 | Al buscar imágenes | Solo la búsqueda | Openverse y Wikimedia Commons |
 | Al buscar o bajar un modelo de IA | El nombre del modelo | Ollama y Hugging Face |
 | Una vez por día, para saber si hay una versión nueva. Se apaga en *Ajustes → Versión y actualizaciones* | Nada tuyo | GitHub |
+| Una vez por día, con la PC quieta, para estudiar un tema que sirva para ayudarte. Se apaga en *Evolución → Estudiar por mi cuenta* | Búsquedas sobre ese tema. Nunca sobre ti, pero pueden dejar ver qué te interesa | Los buscadores de arriba y las páginas que lee |
+| Una vez por semana, con la PC quieta, para ver si hay un modelo mejor. Se apaga en *Ajustes → Modelos de IA* | Nada tuyo | Ollama |
 | Al pedir el clima | El nombre del lugar | Open-Meteo |
 | Si usas una herramienta que se programó | Lo que esa herramienta necesite, y solo a los sitios que aprobaste | Esos sitios |
 | Al buscar una skill o un conector | Solo la búsqueda | skills.sh, GitHub y el registro de MCP |
@@ -285,6 +289,8 @@ Tus charlas, recuerdos, archivos, capturas y lo que dices al micrófono se queda
 | Si eliges una voz en línea en lugar de la suya | El texto que dice | Microsoft, por medio de Edge |
 | Si activas Claude, que es opcional y de pago | La charla y lo que necesite para contestar | Anthropic |
 | Si activas la extensión del dólar | Nada tuyo | dolarapi.com |
+
+Lo que hace por su cuenta se puede apagar todo junto al instalarlo, en «Últimos detalles». La [política de privacidad](PRIVACIDAD.md) lo explica entero.
 
 En **modo privado** habla solo con una voz de tu PC, y no escucha, no mira la pantalla y no guarda recuerdos.
 

@@ -92,7 +92,7 @@ _CREA = r"(?:cre(?:a|ar|ame|arme|es)|hace(?:r|me|rme)?|haz(?:me)?|hagas|arma(?:r
 _EL = r"(?:(?:el|la|los|las|mi|mis|tu|un|una) )?"
 # Donde termina una orden y empieza otra: solo si lo que sigue es un verbo, así «rock y pop» no se parte.
 _CORTE = re.compile(rf"(?:\s*[,.;]\s*(?:y\s+|e\s+)?|\s+(?:y|e)\s+)(?:(?:luego|despues|ahi|tambien|ahora|entonces|me|que)[\s,]+)*(?=(?:{_ABRE}|agarra|{_BUSCA}|{_PONE}|googlea|{_ESCRIBE}|"
-                    r"cerra|cierra|cerrar|minimiza|maximiza|sub[ie]|baja|silencia|pasa)(?:\s|$))|(?<=\S)\s+(?:luego|despues)\s+(?=\w)")
+                    r"ponel[oa]|ponl[oa]|ponele|ponle|adelant(?:a|alo)|activa(?:le)?|cerra|cierra|cerrar|minimiza|maximiza|sub[ie]|baja|silencia|pasa)(?:\s|$))|(?<=\S)\s+(?:luego|despues)\s+(?=\w)")
 
 _MUY_LARGO = 160
 _SIN_DECIR = re.compile(r"(?:(?:lo|la|los|las|el|un|una|algo|alguna?|algun|eso|esto|ese|esa|esta|este|ahi|aca|cosas?|mismo|misma|otra?|otro|video|videos|cancion|canciones|tema|temas|pagina) ?)+|(?:lo|la|el) que .*")
@@ -327,6 +327,88 @@ def _word(texto, pc):
     return [("crear_word", {"nombre": nombre.strip(" \"'«»“”.,"), "texto": suyo})]
 
 
+# ---------- Lo que ya está en pantalla ----------
+
+_N = {n: i for i, n in enumerate("cero un dos tres cuatro cinco seis siete ocho nueve diez once doce trece catorce quince dieciseis diecisiete dieciocho diecinueve veinte".split())} | {
+    "uno": 1, "una": 1, "veinticinco": 25, "treinta": 30, "cuarenta": 40, "cuarenta y cinco": 45, "cincuenta": 50, "sesenta": 60, "medio": 0.5, "media": 0.5}
+_CUANTO = rf"(?:\d{{1,4}}|{'|'.join(sorted(_N, key=len, reverse=True))})"
+_ORDEN = {**{n: i for i, x in enumerate("primer[oa]? segund[oa] tercer[oa]? cuart[oa] quint[oa] sext[oa] septim[oa] octav[oa] noven[oa] decim[oa]".split(), 1) for n in (x,)}}
+_VIDEO = r"(?:(?:el |este |ese |al |del )?(?:video|youtube)|(?:el |este )?video de youtube)"
+_PONLO = r"(?:pon(?:e|er|es|gas|elo|erlo|eme|emelo|lo|melo|me|ela|la)?|pas(?:a|ar|alo|arlo)|dej(?:a|ar|alo)|ve(?:r|rlo)|abr(?:i|e|ilo|elo)|activ(?:a|ar|ame)|agrand(?:a|ar|alo|ame)|hace(?:lo)?|haz(?:lo)?|mostr(?:a|ame|amelo)|muestra(?:me)?(?:lo)?)"
+_TIEMPO = rf"(?:unos |como )?(?P<n>{_CUANTO}) (?P<u>segundos?|seg|minutos?|min|horas?)(?P<m> y medi[oa])?"
+_POCO = r"(?: (?:un (?:poco|poquito|toque|cachito|rato|pedazo)))?"
+_IR = r"(?:and(?:a|ate)|ve(?:te)?|ir|salt(?:a|ar|ate)|pas(?:a|alo)|pon(?:e|elo|lo|eme|me|emelo)?|llev(?:a|alo|ame)|adelant(?:a|alo|ame)|avanza|vol(?:ve|ver)|vuelve|empeza|arranca)"
+_DE_LA_LISTA = r"(?:resultado|video|videito|enlace|link|sitio|tema|cancion|opcion|pagina)"
+_ELEGIR = rf"(?:{_ABRE}|(?:entra|entrar|metete)(?: en)?|pon(?:e|er|es|eme|me)?|reproduc(?:i|e|ir|ime|eme)|mostra(?:me)?|muestra(?:me)?|toca|(?:hace|haz|dale|da)(?: un)? clic(?: en)?|dale|quiero(?: ver)?|ver|eleg(?:i|ir)|elige|anda|ve)"
+_EN_PANTALLA = [  # (cómo se dice, qué es). Solo valen si se está viendo YouTube, o una lista para elegir
+    (rf"(?:{_PONLO} )?(?:{_VIDEO} )?(?:a |en |la )?pantalla completa(?: (?:en |a )?{_VIDEO})?|agrand(?:a|ar|ame) {_VIDEO}|{_PONLO} {_VIDEO} (?:en|mas) grande", "pantalla completa"),
+    (rf"(?:sal(?:i|ir|e|ite|te|gas)?|quit(?:a|ar|ale|ame|alo)|sac(?:a|ar|ale|ame|alo)|cerra|cierra|termina|desactiv(?:a|ar))(?: {_VIDEO})? (?:de )?(?:la )?pantalla completa(?: (?:de(?:l)? )?{_VIDEO})?|achic(?:a|ar|ame) {_VIDEO}|"
+     r"(?:volve|vuelve|pasa) a (?:la )?pantalla normal", "salir de pantalla completa"),
+    (rf"(?:adelant(?:a|ar|ame|alo|e)|avanz(?:a|ar|alo)|corre(?:lo)?)(?: {_VIDEO})?(?:{_POCO}|(?: {_TIEMPO})?)(?: (?:mas|hacia adelante|para adelante))?(?: (?:en )?{_VIDEO})?", "adelantar"),
+    (rf"salt(?:a|ar|ate|ea|ear)(?: {_VIDEO})? {_TIEMPO}(?: (?:hacia|para) adelante)?", "adelantar"),
+    (rf"{_TIEMPO} (?:mas )?(?:hacia |para )?adelante", "adelantar"),
+    (rf"(?:retroced(?:e|er|elo)|rebobin(?:a|ar|alo)|atras(?:a|ar|alo))(?: {_VIDEO})?(?:{_POCO}|(?: {_TIEMPO})?)(?: (?:hacia |para )?atras)?(?: (?:en )?{_VIDEO})?", "atrasar"),
+    (rf"(?:anda|salta|ve)(?: {_VIDEO})? {_TIEMPO} (?:hacia |para )?atras", "atrasar"),
+    (rf"(?:volve|vuelve|volver|regresa)(?: {_VIDEO})? {_TIEMPO}(?: (?:hacia |para )?atras)?", "atrasar"),
+    (rf"{_TIEMPO} (?:hacia |para )?atras", "atrasar"),
+    (rf"(?:{_IR} )(?:{_VIDEO} )?(?:al?|en el|hasta el|desde el) minuto (?P<min>{_CUANTO})(?:(?P<m> y medio)|(?: (?:con|y) |:)(?P<seg>{_CUANTO})(?: segundos)?)?(?: (?:de(?:l)? )?{_VIDEO})?", "ir a"),
+    (rf"{_IR} (?:{_VIDEO} )?(?:al?|en el|hasta el|desde el) (?P<reloj>\d{{1,2}}:\d\d(?::\d\d)?)(?: (?:de(?:l)? )?{_VIDEO})?", "ir a"),
+    (rf"{_IR} (?:{_VIDEO} )?al? segundo (?P<solo>{_CUANTO})(?: (?:de(?:l)? )?{_VIDEO})?", "ir a"),
+    (rf"(?:{_IR}(?: {_VIDEO})? )?(?:al?|desde el) (?:principio|comienzo|inicio)(?: (?:de(?:l)? )?{_VIDEO})?|(?:volve|vuelve) a (?:empezar|poner|arrancar) {_VIDEO}|(?:reinici(?:a|ar)|repeti|repite) {_VIDEO}|(?:empeza|empieza|arranca|pone|pon) (?:de nuevo {_VIDEO}|{_VIDEO} de nuevo)",
+     "principio"),
+    (r"(?:(?:pon(?:e|er|eme|me)?|pas(?:a|ar|ame)(?: de)?|salt(?:a|ar)|abr(?:i|e)|cambi(?:a|ar|ame)(?: de)?|quiero(?: ver)?|ver|dale|anda|ve) )?(?:(?:el |al |a el |a otro |otro )?(?:(?:siguiente|proximo) )?video(?: siguiente| que sigue)?)(?: (?:de|en) youtube)?", "siguiente"),
+    (r"(?:(?:pon(?:e|eme|er|me)?|volve|vuelve|volver|regresa|abr(?:i|e)) )?(?:(?:el |al |a el )?(?:video anterior|anterior video|video de antes))|(?:(?:volve|vuelve|volver|regresa|anda|ve)(?: para atras| atras)? )?a (?:los resultados|la busqueda|la lista(?: de (?:videos|resultados))?|la pagina (?:anterior|de antes))|"
+     r"pagina anterior|(?:volve|vuelve|volver|regresa) a la pagina (?:anterior|de antes)", "volver"),
+    (rf"(?:{_PONLO}|pon(?:ele|le|emele)|prend(?:e|ele|eme)|agreg(?:a|ale)|quiero(?: ver(?:lo)?)?)(?: {_VIDEO})? (?:con )?(?:los |unos )?subtitulos(?: (?:al?|en|de(?:l)?) ?{_VIDEO})?", "poner subtitulos"),
+    (rf"(?:sac(?:a|ar|ale|ame)|quit(?:a|ar|ale|ame)|desactiv(?:a|ar)|apag(?:a|ar)|{_PONLO})(?: {_VIDEO})? (?:los |sin (?:los )?)subtitulos(?: (?:al?|en|de(?:l)?) ?{_VIDEO})?", "sacar subtitulos")]
+_CUAL = rf"{_ELEGIR} (?:el |la |al )?(?:(?P<o>{'|'.join(_ORDEN)})(?P<que> {_DE_LA_LISTA})?|(?P<que2>{_DE_LA_LISTA}) (?:numero |n )?(?P<num>\d{{1,2}}|{'|'.join(list(_N)[2:11])}))(?: (?:de (?:la lista|los resultados|la busqueda|(?:la pagina de )?youtube|google)|que (?:aparece|sale|encontraste|buscaste|se ve)))?"
+
+
+def _valor(n):
+    return float(n) if n.isdigit() else _N[n]
+
+
+def en_pantalla(texto, pc, dije="", busco=None, viene=""):
+    """(herramienta, argumentos) para lo que se está viendo: «pantalla completa», «adelantá 30 segundos», «abrí el segundo resultado». None si no es eso, o si no hay con qué.
+    busco: lo que se buscó recién en el navegador, o None. viene: «video» o «lista» si eso lo abre la misma frase."""
+    o = _sin_cortesia(texto)
+    if not o or len(o) > 90 or "?" in texto and not re.match(r"\W*(?:me |pod|pued)", _llano(texto)):
+        return None
+    if g := _encaja(_CUAL, o):
+        if not (g.get("que") or g.get("que2") or busco or viene == "lista") or _HAY_UNA_LISTA.search(dije) or not (viene or pc.con_resultados()):
+            return None
+        n = g.get("num")
+        return "abrir_resultado", {"numero": int(_valor(_llano(n))) if n else next(i for x, i in _ORDEN.items() if re.fullmatch(x, _llano(g["o"])))}
+    for patron, que in _EN_PANTALLA:
+        g = _encaja(patron, o)
+        if g is None:
+            continue
+        if que == "siguiente" and not re.search(r"siguiente|proximo|sigue|otro|(?:pas|cambi)\w+ de", _llano(o)) or not (viene or pc.con_youtube() or que == "volver" and pc.con_resultados()):
+            return None
+        return _manejar(que, {k: _llano(v) for k, v in g.items()})
+    return None
+
+
+_HAY_UNA_LISTA = re.compile(r"(?m)^\s*(?:2[.)]|[-*•]) ")  # «el segundo» puede ser de lo que acaba de contestar
+
+
+def _manejar(que, g):
+    args = {}
+    if que in ("adelantar", "atrasar"):
+        n = _valor(g["n"]) + 0.5 * ("m" in g) if "n" in g else 10
+        args["segundos"] = round(n * {"s": 1, "m": 60, "h": 3600}[g.get("u", "s")[0]])
+        if not 5 <= args["segundos"] <= 1800:
+            return None
+    elif que == "ir a":
+        partes = [int(x) for x in g["reloj"].split(":")] if "reloj" in g else [0, _valor(g["solo"])] if "solo" in g else [_valor(g["min"]), _valor(g.get("seg", "cero")) + 30 * ("m" in g)]
+        args["segundos"] = round(sum(x * 60 ** i for i, x in enumerate(reversed(partes))))
+        if args["segundos"] > 36000:
+            return None
+    elif que == "principio":
+        que, args["segundos"] = "ir a", 0
+    return "controlar_youtube", {"accion": que, **args}
+
+
 # ---------- La frase entera ----------
 
 _LE_OFRECI = re.compile(r"¿Quieres que abra (.+), o buscas otra cosa\?\s*$")
@@ -356,6 +438,7 @@ def _frase(texto, pc):
     if not o:
         return None
     va, hechas = _Va(), []
+    viene = ""  # qué va a haber en la pantalla cuando se haga lo de antes
     partes, desde = [], 0
     for m in _CORTE.finditer(_llano(o)):
         partes.append(o[desde:m.start()])
@@ -366,6 +449,10 @@ def _frase(texto, pc):
     for n, parte in enumerate(partes):
         hay_mas, antes = n + 1 < len(partes), va.falta
         busco = va.busco
+        if hechas and (hecho := en_pantalla(parte, pc, viene=viene)):
+            hechas.append(hecho)
+            viene = "video" if hecho[0] == "abrir_resultado" else viene
+            continue
         hecho = _buscar(parte, va) or _poner(parte, va)
         if hecho is None:
             hecho = _abrir(parte, va, pc, hay_mas)
@@ -384,6 +471,7 @@ def _frase(texto, pc):
             hechas.pop()  # «buscá a Queen y poné una»: con el video alcanza, sin abrir también la búsqueda
         if hecho:
             hechas.append(hecho)
+            viene = "video" if hecho[0] == "reproducir" else "lista" if hecho[0] == "abrir_web" and va.busco and va.sitio and va.sitio.nombre in ("YouTube", "Google") else viene
     return hechas + _lo_que_falta(va, pc) or None
 
 
@@ -437,6 +525,11 @@ def contar(herramienta, args):
     if herramienta == "abrir_web":
         donde, que = busco(args["url"])
         return f"busqué «{que}» en {donde}" if que else f"abrí {donde or urlsplit(args['url']).hostname.removeprefix('www.')}"
+    if herramienta == "abrir_resultado":
+        return f"abrí el resultado {args['numero']}"
+    if herramienta == "controlar_youtube":
+        return {"pantalla completa": "lo puse en pantalla completa", "salir de pantalla completa": "salí de la pantalla completa", "adelantar": "adelanté el video", "atrasar": "atrasé el video", "ir a": "fui a ese momento",
+                "siguiente": "puse el que sigue", "volver": "volví atrás", "poner subtitulos": "puse los subtítulos", "sacar subtitulos": "saqué los subtítulos"}[args["accion"]]
     if herramienta == "abrir_archivo":
         return f"abrí {args['ruta']}"
     if herramienta == "crear_word":

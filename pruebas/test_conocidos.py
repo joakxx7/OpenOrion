@@ -8,10 +8,10 @@ from comun import ensayo
 import idiomas
 from cerebro import conocidos, decision, ordenes
 from herramientas import misiones, programas
-from windows import documentos
+from windows import documentos, reproductor
 
 
-class SinModelo(unittest.TestCase):
+class _Simulado(unittest.TestCase):
     """De punta a punta en el Windows simulado: si llegara a preguntarle al modelo, falla."""
 
     def setUp(self):
@@ -33,6 +33,8 @@ class SinModelo(unittest.TestCase):
             self.assertEqual(t.respuesta, respuesta, dicho)
         return t
 
+
+class SinModelo(_Simulado):
     def test_abre_sitios_y_busca(self):
         for dicho, url, respuesta in (
                 ("Abrí YouTube", "https://www.youtube.com", "Listo, abrí YouTube."),
@@ -137,6 +139,110 @@ class SinModelo(unittest.TestCase):
         for dicho, herramienta in (("abrir YouTube", "abrir_web"), ("buscar noticias en Google", "abrir_web"), ("abrir Spotify", "abrir_programa")):
             self.assertEqual(misiones._paso_directo(dicho)["herramienta"], herramienta, dicho)
         self.assertEqual(misiones._paso_directo("escribir una carta en Word"), "escribir una carta en Word")
+
+
+class EnPantalla(_Simulado):
+    """Lo que se está viendo en YouTube, y elegir de una lista."""
+
+    def ve(self, url="https://www.youtube.com/watch?v=abc", **video):
+        self.e.pc.abiertas.clear()
+        self.e.pc._pagina(url)
+        self.e.pc.video.update({"va": 100, "dura": 600, "grande": False, "subtitulos": False, "anuncio": False}, **video)
+
+    def manda(self, dicho, respuesta=None, estado="hecho"):
+        t = self.e.decir(dicho)
+        self.assertEqual(self.e.modelo.pedidos, [], dicho)
+        self.assertEqual(t.estado, estado, (dicho, t.respuesta))
+        if respuesta is not None:
+            self.assertEqual(t.respuesta, respuesta, dicho)
+        return t
+
+    def test_maneja_el_video(self):
+        for dicho, queda, respuesta in (
+                ("pantalla completa", {"grande": True}, "Listo, en pantalla completa."), ("¿Me ponés el video en pantalla completa?", {"grande": True}, "Listo, en pantalla completa."),
+                ("adelantá 30 segundos", {"va": 130}, "Listo, lo adelanté. Va por 2:10."), ("adelantalo un poco", {"va": 110}, "Listo, lo adelanté. Va por 1:50."),
+                ("adelantá dos minutos y medio", {"va": 250}, None), ("volvé 15 segundos", {"va": 85}, "Listo, lo atrasé. Va por 1:25."), ("10 segundos atrás", {"va": 90}, None),
+                ("andá al minuto 5", {"va": 300}, "Listo. Va por 5:00."), ("ponelo en el minuto 3 con 20", {"va": 200}, None), ("volvé al minuto uno y medio", {"va": 90}, None), ("andá al 1:05", {"va": 65}, None),
+                ("poné el video desde el principio", {"va": 0}, "Listo, desde el principio."), ("poné subtítulos", {"subtitulos": True}, "Listo, con subtítulos.")):
+            self.ve()
+            self.manda(dicho, respuesta)
+            self.assertEqual({k: self.e.pc.video[k] for k in queda}, queda, dicho)
+        self.ve(grande=True, subtitulos=True)
+        self.manda("poneme pantalla completa", "Ya estaba en pantalla completa.")
+        self.manda("salí de pantalla completa", "Listo, salí de la pantalla completa.")
+        self.manda("sacá los subtítulos", "Listo, sin subtítulos.")
+
+    def test_cambia_de_video_y_vuelve(self):
+        self.ve()
+        self.manda("poné el siguiente video", "Te puse «El que sigue».")
+        self.manda("volvé al video anterior", "Listo, volví a «Un video».")
+
+    def test_lo_que_no_se_puede_lo_dice(self):
+        self.ve(anuncio=True)
+        self.assertIn("está pasando un anuncio", self.manda("adelantá 30 segundos", estado="falló").respuesta)
+        self.ve()
+        self.assertEqual(self.manda("andá al minuto 50", estado="falló").respuesta, "No pude: ese video dura 10:00.")
+
+    def test_elige_de_la_lista(self):
+        self.e.pc.enlaces = ["Gatos uno", "Gatos dos", "Gatos tres"]
+        for dicho, cual in (("abrí el segundo resultado", "Gatos dos"), ("poneme el primer video", "Gatos uno"), ("entrá al tercer link", "Gatos tres"), ("abrí el video número 2", "Gatos dos")):
+            for url in ("https://www.youtube.com/results?search_query=gatos", "https://www.google.com/search?q=gatos"):
+                self.ve(url)
+                self.manda(dicho, f"Listo, abrí «{cual}».")
+        self.ve("https://www.youtube.com/results?search_query=gatos")
+        self.assertEqual(self.manda("abrí el quinto video", estado="falló").respuesta, "No pude: en esa página solo veo 3.")
+
+    def test_todo_en_una_frase(self):
+        self.e.pc.enlaces = ["Gatos uno", "Gatos dos"]
+        self.e.pc.abiertas.clear()
+        self.manda("buscá gatos en YouTube, abrí el segundo y ponelo en pantalla completa", "Listo, busqué «gatos» en YouTube, abrí el resultado 2 y lo puse en pantalla completa.")
+        self.assertTrue(self.e.pc.video["grande"])
+        self.assertIn("Gatos dos - YouTube", self.e.pc.activa.titulo)
+
+    def test_el_segundo_despues_de_buscar(self):
+        self.e.pc.enlaces = ["Gatos uno", "Gatos dos"]
+        self.manda("buscá gatos en YouTube")
+        self.manda("abrí el segundo", "Listo, abrí «Gatos dos».")
+        self.manda("volvé a los resultados", "Listo, volví a «Una búsqueda».")
+
+    def test_sin_youtube_a_la_vista_no_se_mete(self):
+        self.e.pc.abiertas.clear()
+        self.e.pc.abrir("Discord")
+        for dicho in ("pantalla completa", "adelantá 30 segundos", "abrí el segundo resultado", "poné subtítulos", "volvé al principio", "siguiente video"):
+            self.assertIsNone(conocidos.en_pantalla(dicho, programas, "", "gatos"), dicho)
+
+    def test_con_youtube_a_la_vista_tampoco_agarra_otra_cosa(self):
+        self.ve()
+        for dicho in ("poné un video", "video", "adelantá la alarma 10 minutos", "andá al escritorio", "poné Chrome en pantalla completa", "volvé atrás", "siguiente canción", "abrí el archivo 2", "¿cómo pongo pantalla completa?",
+                      "¿cuál es el segundo resultado?", "recordame en 10 minutos", "borrá el segundo video", "descargá el segundo video", "poné subtítulos en inglés", "abrí el segundo resultado y resumilo", "no pongas pantalla completa",
+                      "30 segundos", "abrí la primera carpeta", "abrí el segundo proyecto", "adelantá dos segundos", "andá al minuto 5 cuando termine"):
+            self.assertIsNone(conocidos.en_pantalla(dicho, programas, "", "gatos"), dicho)
+        self.assertIsNone(conocidos.en_pantalla("abrí el segundo resultado", programas, "Encontré esto:\n1. Uno\n2. Otro", "gatos"))  # habla de lo que acaba de contestar
+        self.assertIsNone(conocidos.en_pantalla("abrí el segundo", programas))  # ¿el segundo qué?
+
+    def test_en_ingles_y_portugues(self):
+        self.addCleanup(idiomas.poner, "es")
+        self.e.pc.enlaces = ["Gatos uno", "Gatos dos"]
+        for cual, dicho, queda, respuesta in (
+                ("en", "full screen", {"grande": True}, "Done, full screen."), ("en", "skip ahead 30 seconds", {"va": 130}, "Done, I skipped ahead. It's at 2:10."), ("en", "go back 10 seconds", {"va": 90}, None),
+                ("en", "turn on subtitles", {"subtitulos": True}, None), ("en", "go to minute 5", {"va": 300}, None), ("en", "open the second video", {}, "Done, I opened “Gatos dos”."), ("en", "next video", {}, "I put on “El que sigue”."),
+                ("pt", "tela cheia", {"grande": True}, "Pronto, em tela cheia."), ("pt", "avance 30 segundos", {"va": 130}, None), ("pt", "volte 10 segundos", {"va": 90}, None), ("pt", "próximo vídeo", {}, None),
+                ("pt", "coloque legendas", {"subtitulos": True}, "Pronto, com legendas."), ("pt", "abra o segundo vídeo", {}, "Pronto, abri «Gatos dos».")):
+            idiomas.poner(cual)
+            self.ve()
+            t = self.manda(dicho)
+            self.assertEqual({k: self.e.pc.video[k] for k in queda}, queda, dicho)
+            if respuesta:
+                self.assertEqual(idiomas.t(t.respuesta), respuesta, dicho)
+        idiomas.poner("en")
+        self.assertEqual(idiomas.t("Listo, busqué «gatos» en YouTube y abrí el resultado 2."), "Done, I searched for “gatos” on YouTube and opened result 2.")
+
+    def test_el_titulo_de_la_ventana(self):
+        for titulo, suyo, es in (("Pan casero - YouTube - Perfil 1: Microsoft\u200b Edge", "Pan casero", True), ("(3) Pan - casero - YouTube y 3 páginas más - Personal: Microsoft\u200b Edge", "Pan - casero", True),
+                                 ("Pan - YouTube - Brave", "Pan", True), ("YouTube - Google Chrome", "YouTube", True), ("Cómo usar YouTube - Blog - Brave", "Cómo usar YouTube - Blog", False),
+                                 ("Canción - YouTube Music - Brave", "Canción - YouTube Music", False), ("Pan - YouTube and 2 more pages - Personal: Microsoft\u200b Edge", "Pan", True)):
+            self.assertEqual((reproductor.sin_navegador(titulo), reproductor.es_youtube(titulo)), (suyo, es), titulo)
+        self.assertEqual([reproductor.reloj(s) for s in (0, 65, 3725)], ["0:00", "1:05", "1:02:05"])
 
 
 class LoPiensaElModelo(unittest.TestCase):

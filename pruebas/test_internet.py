@@ -335,6 +335,7 @@ def preparar(lab, urls=tuple(FUENTES)):
     lab.investigador._buscador = mock.Mock(buscar=mock.Mock(return_value=[Hallazgo(FUENTES[u][0], u) for u in urls]))
 
     def leer(url, trabajo=None):
+        time.sleep(0.03 * [*FUENTES].index(url))  # se numeran según llegan: sin esto, a veces otra ganaba por milésimas
         return paginas.Leida(url, FUENTES[url][0], FUENTES[url][1], "2026-01-10")
     lab.investigador._lector = mock.Mock(leer=leer)
 

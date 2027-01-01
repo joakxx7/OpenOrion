@@ -2,7 +2,7 @@
 
     python instalador/construir.py --salida CARPETA --inno CARPETA_DE_INNO_SETUP
 
-Pide Python 3.14 de 64 bits con anthropic, comtypes y pyinstaller, e Inno Setup 7. Trabaja en una carpeta temporal: del
+Pide Python 3.14 de 64 bits con lo de requisitos.txt, e Inno Setup 7. En GitHub lo corre .github/workflows/armar.yml. Trabaja en una carpeta temporal: del
 proyecto solo lee. Antes de armar el instalador comprueba el programa ya empaquetado, sin nada de Python a mano.
 """
 

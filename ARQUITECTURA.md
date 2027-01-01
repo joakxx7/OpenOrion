@@ -98,6 +98,7 @@ Son los 34 casos básicos, entre tres y diez minutos en una RTX 3060. Sin `--rap
 ## Armar el instalador
 
 ```powershell
+python -m pip install -r instalador\requisitos.txt
 python instalador\construir.py --salida salida
 ```
 

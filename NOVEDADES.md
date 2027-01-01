@@ -2,6 +2,15 @@
 
 Lo que cambió en cada versión. Esta lista también la muestran el instalador y el aviso de actualización.
 
+## 3.6.9
+
+- **Maneja YouTube sin esperar a la IA.** Con un video a la vista, di «pantalla completa», «adelanta 30 segundos», «vuelve 10 segundos», «ve al minuto 5», «pon el video desde el principio», «siguiente video» o «pon subtítulos». Te dice por dónde va. No mueve tu mouse ni usa tu teclado.
+- **Elige de la lista.** Después de buscar en YouTube o en Google, di «abre el segundo resultado» o «pon el primer video». Cuenta los que ves en la página, sin los anuncios, y te dice cuál abrió. Con «vuelve a los resultados» regresa a la lista.
+- **Todo en una frase.** «Busca gatos en YouTube, abre el segundo y ponlo en pantalla completa».
+- **En inglés y en portugués.** «Skip ahead 30 seconds», «open the second video», «tela cheia» o «próximo vídeo».
+- Probado en Brave y Edge. Chrome, Opera y Vivaldi usan la misma base y deberían responder igual. En Firefox, estos pedidos siguen pasando por la IA.
+- **Tú decides si sale a internet por su cuenta.** Al instalarlo de cero te muestra qué se queda en tu PC y qué no, y puedes apagar todo junto: avisarte de versiones nuevas, estudiar y buscar modelos. Si ya lo usabas, sigue como lo tenías. La explicación completa está en la política de privacidad del proyecto.
+
 ## 3.6.8
 
 - **Abrir programas sin esperar a la IA.** ORION entiende más formas de pedirlo, varios a la vez y los nombres con una letra cambiada: «abre discrod» abre Discord. Si uno conocido no está instalado, te lo dice enseguida. Funciona también con el modelo apagado.

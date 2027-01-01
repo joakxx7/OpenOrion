@@ -112,8 +112,26 @@ _CORTESIA = {"en": (r"(?:(?:hey|hi|ok|okay|please|orion|can you|could you|would 
              "pt": (r"(?:(?:ei|oi|ok|por favor|orion|órion|você pode|voce pode|pode|poderia|dá para|quero que você|quero que voce|agora)[\s,]+)+", r"(?:[\s,]+(?:por favor|agora|já|orion|órion|para mim|pra mim|obrigado|obrigada))+")}
 _NO_ES_PROGRAMA = r"(?!(?:the |a |an |my |this |that |o |a |os |as |um |uma |meu |minha |este |esta )?(?:files?|folders?|doors?|windows?$|tabs?|page|link|project|arquivos?|pastas?|portas?|janelas?|abas?|página|pagina|projeto)\b)"
 _SITIOS = "youtube music|youtube|google maps|google (?:images|imagens)|google|spotify|wikipedia|amazon|reddit|tiktok|twitch|netflix|facebook|pinterest|twitter"
+_LUGARES = "primer segundo tercer cuarto quinto sexto séptimo octavo noveno décimo".split()
 _ORDENES = {
-    "en": [
+    "en": [  # Lo que se está viendo en YouTube
+        (r"(?:(?:go|make it|put it|switch to|enter|play it|watch it)(?: in| to)? )?full ?screen(?: (?:mode|the video))?|(?:make|put) the video (?:in )?full ?screen", "pantalla completa"),
+        (r"(?:exit|leave|quit|close|get out of) full ?screen(?: mode)?", "salí de pantalla completa"),
+        (r"(?:skip|fast forward|forward|go forward|jump|jump forward|skip ahead|skip forward)(?: ahead| forward)?(?: by)? (\d{1,4}) (?:seconds?|secs?)", "adelantá {0} segundos"),
+        (r"(?:skip|fast forward|forward|go forward|jump|jump forward|skip ahead|skip forward)(?: ahead| forward)?(?: by)? (\d{1,3}) (?:minutes?|mins?)", "adelantá {0} minutos"),
+        (r"fast forward|skip ahead|skip forward", "adelantá el video"),
+        (r"(?:go back|rewind|jump back|skip back)(?: by)? (\d{1,4}) (?:seconds?|secs?)", "retrocedé {0} segundos"),
+        (r"(?:go back|rewind|jump back|skip back)(?: by)? (\d{1,3}) (?:minutes?|mins?)", "retrocedé {0} minutos"),
+        (r"rewind(?: (?:the video|a bit|a little))?", "retrocedé el video"),
+        (r"(?:go|skip|jump) to minute (\d{1,3})", "andá al minuto {0}"),
+        (r"(?:go|skip|jump) to (\d{1,2}:\d\d(?::\d\d)?)", "andá al {0}"),
+        (r"(?:restart|replay) the video|(?:play|start) (?:it|the video) (?:again )?from the (?:beginning|start)|(?:go )?back to the (?:beginning|start)(?: of the video)?", "volvé al principio del video"),
+        (r"(?:play |go to |skip to )?(?:the )?next video|skip (?:this|the) video|another video", "siguiente video"),
+        (r"(?:play |go (?:back )?to )?(?:the )?previous video|(?:go )?back to the (?:results|search|list)|(?:go (?:back )?to )?(?:the )?previous page", "volvé a los resultados"),
+        (r"(?:turn on|enable|show|put on|add)(?: the)? (?:subtitles|captions)|(?:subtitles|captions) on", "poné subtítulos"),
+        (r"(?:turn off|disable|hide|remove)(?: the)? (?:subtitles|captions)|(?:subtitles|captions) off", "sacá los subtítulos"),
+        *[(rf"(?:open|play|watch|click(?: on)?|show(?: me)?|go to) (?:the )?{en} (?:result|video|link|one)", f"abrí el {es} resultado") for en, es in zip("first second third fourth fifth sixth seventh eighth ninth tenth".split(), _LUGARES)],
+        (r"(?:open|play|watch|click(?: on)?) (?:result|video|link)(?: number)? (\d{1,2})", "abrí el resultado {0}"),
         (rf"(?:open|launch|start) (.{{2,30}}?) and (?:search|look)(?: up)?(?: for)? (.+?) (?:on|in) ({_SITIOS})", "abrí {0} y buscá {1} en {2}"),
         (rf"(?:open|launch|start|go to) (.{{2,30}}?) and (?:search|look)(?: up)?(?: for)? (.+)", "abrí {0} y buscá {1}"),
         (r"(?:open|go to) (youtube|spotify|youtube music) and (?:play|put on) (.+)", "abrí {0} y poné {1}"),
@@ -170,7 +188,24 @@ _ORDENES = {
         (rf"maximi[sz]e {_NO_ES_PROGRAMA}(.{{2,50}})", "maximizá {}"),
         (rf"(?:move|send|put|take) {_NO_ES_PROGRAMA}(.{{2,50}}?) (?:to|on) (?:the |my )?other (?:monitor|screen|display)", "pasá {} al otro monitor"),
     ],
-    "pt": [
+    "pt": [  # Lo que se está viendo en YouTube
+        (r"(?:(?:coloque|coloca|ponha|põe|bote|bota|deixe|deixa)(?: (?:o vídeo|o video|isso))? )?(?:em |na )?tela cheia", "pantalla completa"),
+        (r"(?:saia|sai|sair|tire|tira) (?:da |de |a )?tela cheia", "salí de pantalla completa"),
+        (r"(?:avance|avança|avançar|adiante|adianta|adiantar|pule|pula|pular)(?: o vídeo| o video)? (\d{1,4}) segundos?", "adelantá {0} segundos"),
+        (r"(?:avance|avança|avançar|adiante|adianta|adiantar|pule|pula|pular)(?: o vídeo| o video)? (\d{1,3}) minutos?", "adelantá {0} minutos"),
+        (r"(?:avance|avança|avançar|adiante|adianta|adiantar)(?: o vídeo| o video| um pouco)?", "adelantá el video"),
+        (r"(?:volte|volta|voltar|retroceda|retrocede|retroceder)(?: o vídeo| o video)? (\d{1,4}) segundos?", "retrocedé {0} segundos"),
+        (r"(?:volte|volta|voltar|retroceda|retrocede|retroceder)(?: o vídeo| o video)? (\d{1,3}) minutos?", "retrocedé {0} minutos"),
+        (r"(?:retroceda|retrocede|retroceder|rebobine|rebobina)(?: o vídeo| o video| um pouco)?", "retrocedé el video"),
+        (r"(?:vá|va|vai|ir|pule|pula|volte|volta) (?:para o|pro|ao|até o) minuto (\d{1,3})", "andá al minuto {0}"),
+        (r"(?:vá|va|vai|ir|pule|pula|volte|volta) (?:para|pra|até) (?:o )?(\d{1,2}:\d\d(?::\d\d)?)", "andá al {0}"),
+        (r"(?:reinicie|reinicia) o v[íi]deo|(?:volte|volta|voltar) (?:ao|para o|pro) (?:começo|início|inicio)(?: do v[íi]deo)?|(?:coloque|coloca|ponha|põe) o v[íi]deo do (?:começo|início|inicio)", "volvé al principio del video"),
+        (r"(?:(?:toque|toca|coloque|coloca|ponha|põe|vá para|vai para|pule para|passe para) )?(?:o )?pr[óo]ximo v[íi]deo|(?:pule|pula|pular) (?:este|esse|o) v[íi]deo|outro v[íi]deo", "siguiente video"),
+        (r"(?:(?:volte|volta|voltar) (?:ao|para o|pro) |(?:o )?)v[íi]deo anterior|(?:volte|volta|voltar) (?:aos|para os|pros) resultados|(?:volte|volta|voltar) (?:à|a|para a|pra) (?:busca|pesquisa|lista|página anterior|pagina anterior)", "volvé a los resultados"),
+        (r"(?:ative|ativa|ativar|ligue|liga|coloque|coloca|ponha|põe|mostre|mostra)(?: as)? legendas?", "poné subtítulos"),
+        (r"(?:desative|desativa|desativar|desligue|desliga|tire|tira|remova|remove)(?: as)? legendas?", "sacá los subtítulos"),
+        *[(rf"(?:abra|abre|abrir|toque|toca|coloque|coloca|ponha|põe|clique n|clica n) ?o {pt} (?:resultado|v[íi]deo|link)", f"abrí el {es} resultado") for pt, es in zip("primeiro segundo terceiro quarto quinto sexto sétimo oitavo nono décimo".split(), _LUGARES)],
+        (r"(?:abra|abre|abrir|toque|toca) o (?:resultado|v[íi]deo|link)(?: número)? (\d{1,2})", "abrí el resultado {0}"),
         (rf"(?:abra|abre|abrir|inicie|inicia) (?:o |a )?(.{{2,30}}?) e (?:procure|procura|pesquise|pesquisa|busque|busca)(?: por)? (.+?) n[oa] ({_SITIOS})", "abrí {0} y buscá {1} en {2}"),
         (r"(?:abra|abre|abrir|inicie|inicia) (?:o |a )?(.{2,30}?) e (?:procure|procura|pesquise|pesquisa|busque|busca)(?: por)? (.+)", "abrí {0} y buscá {1}"),
         (r"(?:abra|abre|abrir) (?:o )?(youtube music|youtube|spotify) e (?:toque|toca|coloque|coloca|ponha|põe|bote|bota) (.+)", "abrí {0} y poné {1}"),

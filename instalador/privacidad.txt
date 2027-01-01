@@ -1,0 +1,20 @@
+Tus charlas, recuerdos, archivos, capturas y lo que dices al micrófono se quedan en tu PC. ORION no tiene publicidad, no te pide crear una cuenta y no manda estadísticas de uso a quien lo hizo.
+
+Qué sale a internet
+
+Lo que le pides. Si le pides buscar algo, ver el clima, bajar un modelo o abrir un sitio, a ese servicio le llega esa consulta. Por ejemplo: Google, YouTube, Wikipedia, GitHub, Open-Meteo, Ollama o Hugging Face.
+
+Lo que ahora descargue este instalador. Los modelos y las piezas se bajan de los sitios de quienes los hacen, sobre todo Ollama, Hugging Face y GitHub. Como en cualquier descarga, ellos ven tu dirección de internet.
+
+Lo que hace por su cuenta, si lo dejas:
+- Una vez por día mira en GitHub si salió una versión nueva. No manda ningún dato tuyo.
+- Con la PC quieta, elige un tema que le sirva para ayudarte y lo busca en internet. Lo elige mirando tus últimos pedidos, en tu PC. Las búsquedas evitan nombres, salud, dinero y familia, pero pueden dejar ver qué temas te interesan.
+- Una vez por semana mira si hay modelos nuevos en Ollama. Si encuentra uno mejor, te pregunta antes de bajarlo.
+
+Las tres se apagan en «Últimos detalles», más adelante, y también después, en Ajustes y en Evolución.
+
+Lo que activas tú. Claude u otra IA por internet, una voz en línea o un conector reciben lo que necesitan para funcionar. Vienen apagados.
+
+Tus datos están en la carpeta .orion de tu usuario, sin cifrar. Al desinstalar puedes elegir borrarlos.
+
+La política completa: github.com/joakxx7/OpenOrion/blob/main/PRIVACIDAD.md
